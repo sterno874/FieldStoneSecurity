@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 // SandboxClient is the subset of *sandbox.Client used by the panel server & engine.
@@ -48,7 +48,7 @@ func (s *Server) pauseTaskForSandboxFailure(taskID string, runnerErr error) {
 }
 
 // WithSandbox configures the panel's sandbox execution mode ("required" or "off")
-// and its artex-runner client (CONTRACT.md §6).
+// and its fieldstone-runner client (CONTRACT.md §6).
 func WithSandbox(client SandboxClient, mode string) Option {
 	return func(s *Server) {
 		s.sandboxClient = client
@@ -56,14 +56,14 @@ func WithSandbox(client SandboxClient, mode string) Option {
 	}
 }
 
-// LogSandboxOffBanner logs one prominent startup warning when ARTEX_SANDBOX=off
+// LogSandboxOffBanner logs one prominent startup warning when FIELDSTONE_SANDBOX=off
 // is explicitly selected (CONTRACT.md §6).
 func LogSandboxOffBanner() {
 	bar := strings.Repeat("!", 78)
 	log.Print("[sandbox] " + bar)
-	log.Print("[sandbox] !! WARNING: SANDBOX IS OFF (ARTEX_SANDBOX=off) — EXPLICIT DEGRADED MODE.")
+	log.Print("[sandbox] !! WARNING: SANDBOX IS OFF (FIELDSTONE_SANDBOX=off) — EXPLICIT DEGRADED MODE.")
 	log.Print("[sandbox] !! Agent commands will execute locally on the panel container instead of")
-	log.Print("[sandbox] !! isolated per-task artex-worker containers. Do not use with untrusted targets.")
+	log.Print("[sandbox] !! isolated per-task fieldstone-worker containers. Do not use with untrusted targets.")
 	log.Print("[sandbox] " + bar)
 }
 
@@ -81,7 +81,7 @@ func probeSandbox(ctx context.Context, mode string, client SandboxClient) sandbo
 	}
 	r := sandboxReadiness{required: true}
 	if client == nil {
-		r.err = fmt.Errorf("%w: ARTEX_SANDBOX=required but no runner client is configured (set ARTEX_RUNNER_URL and ARTEX_RUNNER_TOKEN)", sandbox.ErrRunnerUnavailable)
+		r.err = fmt.Errorf("%w: FIELDSTONE_SANDBOX=required but no runner client is configured (set FIELDSTONE_RUNNER_URL and FIELDSTONE_RUNNER_TOKEN)", sandbox.ErrRunnerUnavailable)
 		return r
 	}
 	hctx, cancel := context.WithTimeout(ctx, 5*time.Second)
@@ -103,7 +103,7 @@ func (r sandboxReadiness) check(profile string) error {
 		return r.err
 	}
 	if !r.required {
-		return fmt.Errorf("worker_memory_profile=heavy requires ARTEX_SANDBOX=required")
+		return fmt.Errorf("worker_memory_profile=heavy requires FIELDSTONE_SANDBOX=required")
 	}
 	p := r.health.WorkerMemoryProfiles
 	if p == nil || !p.HeavyEnabled || p.StandardMiB <= 0 || p.HeavyMiB <= p.StandardMiB ||

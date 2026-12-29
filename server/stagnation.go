@@ -12,11 +12,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/jepa"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/jepa"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // egressAuditScanEvery bounds how often the incremental egress audit reader

@@ -406,25 +406,25 @@ func TestKVNamesConnectTimeout(t *testing.T) {
 // provisioning fault.
 func TestMaintenanceCreateFailure(t *testing.T) {
 	t.Parallel()
-	if err := maintenanceCreateFailure("artex", errors.New("connection refused")); err != nil {
+	if err := maintenanceCreateFailure("fieldstone", errors.New("connection refused")); err != nil {
 		t.Fatalf("a non-timeout ping error was surfaced: %v", err)
 	}
 	wrapped := fmt.Errorf("failed to connect: %w", context.DeadlineExceeded)
-	err := maintenanceCreateFailure("artex", wrapped)
+	err := maintenanceCreateFailure("fieldstone", wrapped)
 	if err == nil {
 		t.Fatal("a deadline-exceeded ping was swallowed")
 	}
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("deadline lost: %v", err)
 	}
-	if !strings.Contains(err.Error(), `"artex"`) {
+	if !strings.Contains(err.Error(), `"fieldstone"`) {
 		t.Fatalf("database name missing from %q", err)
 	}
 
 	// A healthy target is not gated by the diagnostic: with no provisioning
 	// error the report is the ping failure alone.
 	const dsn = "postgres://artex:pw@db.example:5432/artex"
-	pingErr := errors.New(`database "artex" does not exist`)
+	pingErr := errors.New(`database "fieldstone" does not exist`)
 	plain := targetPingError(dsn, pingErr, nil)
 	if !strings.Contains(plain.Error(), "does not exist") {
 		t.Fatalf("ping error lost: %v", plain)
@@ -439,7 +439,7 @@ func TestMaintenanceCreateFailure(t *testing.T) {
 	// When both routes failed, the provisioning text explains the target ping
 	// instead of replacing it.
 	both := targetPingError(dsn, pingErr, err)
-	for _, want := range []string{"does not exist", "automatic database creation", "maintenance database", `"artex"`} {
+	for _, want := range []string{"does not exist", "automatic database creation", "maintenance database", `"fieldstone"`} {
 		if !strings.Contains(both.Error(), want) {
 			t.Fatalf("%q missing from %v", want, both)
 		}

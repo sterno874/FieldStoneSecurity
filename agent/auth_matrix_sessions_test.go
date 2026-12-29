@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

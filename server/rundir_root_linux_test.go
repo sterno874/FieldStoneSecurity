@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	pgdb "github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	pgdb "github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 // Root tests of the run-directory layout: no agent working directory is an ancestor
@@ -196,7 +196,7 @@ func TestRunDirSandboxWorkspaceWritableAsRoot(t *testing.T) {
 		return string(out), err
 	}
 
-	// The state artex-runner leaves when it starts the containers of the task.
+	// The state fieldstone-runner leaves when it starts the containers of the task.
 	if err := os.Chown(task, sandbox.WorkerUID, sandbox.WorkerGID); err != nil {
 		t.Fatal(err)
 	}

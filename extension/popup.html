@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ARTEX Traffic Capture</title>
+  <title>FIELDSTONE Traffic Capture</title>
   <style>
     body { font: 13px system-ui, sans-serif; width: 350px; margin: 0; padding: 12px; color: #1f2937; }
     .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -30,14 +30,14 @@
 </head>
 <body>
   <div class="header">
-    <h1>ARTEX Traffic Capture</h1>
+    <h1>FIELDSTONE Traffic Capture</h1>
     <span id="jarBadge" class="badge badge-normal">Normal window</span>
   </div>
 
-  <label for="serverUrl">ARTEX URL</label>
+  <label for="serverUrl">FIELDSTONE URL</label>
   <input id="serverUrl" placeholder="http://localhost:8787" />
   <label for="token">Token</label>
-  <input id="token" type="password" placeholder="ARTEX JWT (localStorage artex_token)" />
+  <input id="token" type="password" placeholder="FIELDSTONE JWT (localStorage artex_token)" />
   <label for="accountLabel">Account label (e.g. account_a, admin, customer)</label>
   <input id="accountLabel" placeholder="account_a" maxlength="24" />
   <label for="allowedHosts">Allowed hosts (optional; defaults to active tab host)</label>
@@ -69,8 +69,8 @@
     For two-account testing, enable <strong>Allow in Incognito</strong> in
     <code>chrome://extensions</code>, open an Incognito window for your second
     account (<code>account_b</code>), and start capture in both windows.
-    Scoped cookies and auth/CSRF headers stay RAM-only on the ARTEX server and
-    are revoked on Stop. Remote ARTEX URLs require <code>https://</code>
+    Scoped cookies and auth/CSRF headers stay RAM-only on the FIELDSTONE server and
+    are revoked on Stop. Remote FIELDSTONE URLs require <code>https://</code>
     (plain <code>http://</code> is allowed for loopback only). Binary bodies
     are skipped.
   </p>

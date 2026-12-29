@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // Weaknesses of a server's configuration show on every page of a host. Reported
@@ -45,7 +45,7 @@ var systemicCWEs = map[string]bool{
 	"16":   true, // Configuration
 	"200":  true, // Exposure of Sensitive Information (e.g. server banner)
 	"311":  true, // Missing Encryption of Sensitive Data
-	"319":  true, // Cleartext Transmission of Sensitive Information (HSTS)
+	"319":  true, // Clefieldstonet Transmission of Sensitive Information (HSTS)
 	"326":  true, // Inadequate Encryption Strength (TLS)
 	"327":  true, // Use of a Broken or Risky Cryptographic Algorithm (TLS)
 	"328":  true, // Use of Weak Hash

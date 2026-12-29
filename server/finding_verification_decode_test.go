@@ -17,8 +17,8 @@ import (
 	"testing"
 	"testing/iotest"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/evidence"
 	"github.com/andybalholm/brotli"
 )
 

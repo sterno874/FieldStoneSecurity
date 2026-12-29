@@ -22,10 +22,10 @@ import (
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/mcphttp"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/mcphttp"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 // gatedMCP is a local MCP server over HTTP that counts what it is asked for.

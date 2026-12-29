@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ARTEX install script: 1) all-Docker  2) local build & run
+# FIELDSTONE install script: 1) all-Docker  2) local build & run
 set -euo pipefail
 cd "$(cd "$(dirname "$0")" && pwd)"
 
@@ -28,18 +28,18 @@ set_env(){
 }
 
 # stamp_version records the commit the image or binary is built from. Without it
-# docker-compose.yml passes ARTEX_VERSION=dev and every local install reports the
+# docker-compose.yml passes FIELDSTONE_VERSION=dev and every local install reports the
 # same meaningless version in the UI and the startup banner.
 stamp_version(){
   if ! command -v git >/dev/null 2>&1 || ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    warn "not a git working copy: leaving ARTEX_VERSION in .env unchanged"
+    warn "not a git working copy: leaving FIELDSTONE_VERSION in .env unchanged"
     return 0
   fi
   BUILD_VERSION="$(git describe --tags --always --dirty 2>/dev/null || git rev-parse --short HEAD)"
   BUILD_REVISION="$(git rev-parse HEAD 2>/dev/null || true)"
   if [ -f .env ]; then
-    set_env ARTEX_VERSION "$BUILD_VERSION"
-    [ -n "$BUILD_REVISION" ] && set_env ARTEX_REVISION "$BUILD_REVISION"
+    set_env FIELDSTONE_VERSION "$BUILD_VERSION"
+    [ -n "$BUILD_REVISION" ] && set_env FIELDSTONE_REVISION "$BUILD_REVISION"
   fi
   ok "Build identity: ${BUILD_VERSION}${BUILD_REVISION:+ (${BUILD_REVISION:0:12})}"
 }
@@ -54,7 +54,26 @@ normalize_env(){
   ok ".env converted from CRLF to LF"
 }
 
-# ensure_runner_token fills ARTEX_RUNNER_TOKEN in .env once. The panel and the
+# promote_legacy_env copies ARTEX_* keys in .env onto FIELDSTONE_* when the new
+# name is missing, so an existing .env keeps working after the rename.
+promote_legacy_env(){
+  [ -f .env ] || return 0
+  local line key value new
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in
+      ARTEX_*=*)
+        key="${line%%=*}"
+        value="${line#*=}"
+        new="FIELDSTONE_${key#ARTEX_}"
+        if ! grep -q "^${new}=" .env; then
+          printf '%s=%s\n' "$new" "$value" >> .env
+        fi
+        ;;
+    esac
+  done < .env
+}
+
+# ensure_runner_token fills FIELDSTONE_RUNNER_TOKEN in .env once. The panel and the
 # runner authenticate the internal execution API with it; an empty value makes
 # the panel fail closed, so the token is generated with the rest of the setup.
 # A token that nothing expands is replaced too: Compose hands over as written a
@@ -63,14 +82,15 @@ normalize_env(){
 # Compose expands it. Neither the old value nor the new one is printed.
 ensure_runner_token(){
   [ -f .env ] || return 0
-  if grep -Eq "^ARTEX_RUNNER_TOKEN=([^#]*[$][(]|'[^']*[$][{])" .env; then
-    set_env ARTEX_RUNNER_TOKEN "$(rand)"
-    warn "ARTEX_RUNNER_TOKEN in .env held an unexpanded command or variable: it was regenerated in .env. A runner deployed elsewhere needs the new value."
+  if grep -Eq "^FIELDSTONE_RUNNER_TOKEN=([^#]*[$][(]|'[^']*[$][{])" .env; then
+    set_env FIELDSTONE_RUNNER_TOKEN "$(rand)"
+    warn "FIELDSTONE_RUNNER_TOKEN in .env held an unexpanded command or variable: it was regenerated in .env. A runner deployed elsewhere needs the new value."
     return 0
   fi
+  grep -q '^FIELDSTONE_RUNNER_TOKEN=[^[:space:]]' .env && return 0
   grep -q '^ARTEX_RUNNER_TOKEN=[^[:space:]]' .env && return 0
-  set_env ARTEX_RUNNER_TOKEN "$(rand)"
-  ok "ARTEX_RUNNER_TOKEN generated"
+  set_env FIELDSTONE_RUNNER_TOKEN "$(rand)"
+  ok "FIELDSTONE_RUNNER_TOKEN generated"
 }
 
 # json_str prints $1 as a JSON string literal: backslash, double quote and the
@@ -312,7 +332,7 @@ persist_docker_sock(){
   if [ "$DOCKER_SOCK_RESOLVED" = "$DOCKER_DEFAULT_SOCK" ]; then
     return 0
   fi
-  set_env ARTEX_DOCKER_SOCK "$DOCKER_SOCK_RESOLVED"
+  set_env FIELDSTONE_DOCKER_SOCK "$DOCKER_SOCK_RESOLVED"
   ok "Docker API socket: $DOCKER_SOCK_RESOLVED"
 }
 
@@ -358,6 +378,7 @@ install_docker(){
   ensure_buildx
   ensure_docker_engine
   normalize_env
+  promote_legacy_env
   if [ ! -f .env ]; then
     cp .env.example .env 2>/dev/null || true
     local pw key
@@ -376,23 +397,24 @@ install_docker(){
   persist_docker_sock
   use_desktop_overlay_on_windows
   info "building the panel and the sandbox images from this checkout..."
-  "${COMPOSE_CMD[@]}" build artex artex-runner
-  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy
+  "${COMPOSE_CMD[@]}" build fieldstone fieldstone-runner
+  "${COMPOSE_CMD[@]}" --profile build-only build fieldstone-worker fieldstone-egress-proxy
   info "starting..."
-  "${COMPOSE_CMD[@]}" up -d
+  "${COMPOSE_CMD[@]}" up -d --remove-orphans
   ok "started → http://localhost:8787"
-  info "view logs: ${COMPOSE_CMD[*]} logs -f artex"
+  info "view logs: ${COMPOSE_CMD[*]} logs -f fieldstone"
 }
 
 # ── 2) Local build & run ──────────────────────────────
 install_local(){
+  promote_legacy_env
   # The binary refuses to start (fail-closed isolation self-test) unless it can run
   # agent processes as the unprivileged executor, which needs Linux and root.
   if [ "$DOCKER_HOST_OS" != Linux ]; then
     die "a local build only runs on Linux (the agent isolation self-test needs it); on $DOCKER_HOST_OS choose 1) All-Docker, or run this script inside WSL2"
   fi
   if [ "$(id -u)" != "0" ]; then
-    warn "not running as root: ./artex will stop at start-up with 'agent isolation self-test failed'; rerun with sudo (see INSTALL.md, Troubleshooting)"
+    warn "not running as root: ./fieldstone will stop at start-up with 'agent isolation self-test failed'; rerun with sudo (see INSTALL.md, Troubleshooting)"
   fi
   echo "Database setup:"
   echo "  1) Connect to an existing PostgreSQL"
@@ -455,19 +477,19 @@ JSON
     ( cd web && npm ci --ignore-scripts && npm run build:static )
     rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
     info "compiling embedded single binary..."
-    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "${LDFLAGS}" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -tags embedui -trimpath -ldflags "${LDFLAGS}" -o fieldstone ./cmd/fieldstone
   else
     warn "npm not detected: building a backend WITHOUT the embedded frontend (run npm run dev separately for the frontend)"
-    CGO_ENABLED=0 go build -ldflags "${LDFLAGS}" -o artex ./cmd/artex
+    CGO_ENABLED=0 go build -ldflags "${LDFLAGS}" -o fieldstone ./cmd/fieldstone
   fi
-  ok "build complete → ./artex"
+  ok "build complete → ./fieldstone"
 
   info "starting... (Ctrl-C to exit)"
-  ./artex
+  ./fieldstone
 }
 
 echo "=============================="
-echo "  ARTEX Install"
+echo "  FIELDSTONE Install"
 echo "  1) All-Docker install"
 echo "  2) Run locally (go build)"
 echo "=============================="

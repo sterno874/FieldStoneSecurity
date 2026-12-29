@@ -240,7 +240,7 @@ func TestOperatorApprovalPromotesLegacyHostCIDRRow(t *testing.T) {
 // scope), preserves the first writer's reason across later calls (including
 // leaving an empty reason from AddAutoScope empty), and keeps out-of-scope Turbo
 // rows unapproved while still recording their first-writer reason. Needs
-// PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestAddAutoScopeWithReason(t *testing.T) {
 	t.Parallel()
 	d := openScratchMigratedDB(t, "auto_scope_reason")

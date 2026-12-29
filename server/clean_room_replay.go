@@ -20,12 +20,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/sourceintel"
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/sourceintel"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 )
 
 // Before a clean-room session takes a slot and a model, the server sends the

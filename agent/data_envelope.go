@@ -8,7 +8,7 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/Autumn-27/artex/internal/dataenvelope"
+	"github.com/Autumn-27/fieldstone/internal/dataenvelope"
 )
 
 // Data envelope (#124, F3). Text derived from agent or target content (worker

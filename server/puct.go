@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/jepa"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/jepa"
 )
 
 // The claim of the intent that promises most (db.PuctOrder), in place of the plain order

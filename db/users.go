@@ -173,6 +173,41 @@ func (d *DB) GetUserByUsername(username string) (*User, error) {
 	return d.getUser(`SELECT `+userCols+` FROM users WHERE lower(username)=lower($1)`, strings.TrimSpace(username))
 }
 
+// Break-glass account names. Migration 0029 seeds ARTEX; 0051 renames that row
+// to FIELDSTONE. Lookups accept either name so an upgrade, a restored backup,
+// or a login that still sends ARTEX finds the same account.
+const (
+	BreakGlassUsername       = "FIELDSTONE"
+	LegacyBreakGlassUsername = "ARTEX"
+)
+
+// IsBreakGlassUsername reports whether name is the current or legacy
+// break-glass username, ignoring letter case.
+func IsBreakGlassUsername(name string) bool {
+	name = strings.TrimSpace(name)
+	return strings.EqualFold(name, BreakGlassUsername) || strings.EqualFold(name, LegacyBreakGlassUsername)
+}
+
+// GetBreakGlassUser returns the break-glass row under FIELDSTONE, or under the
+// legacy ARTEX name when the rename migration has not run.
+func (d *DB) GetBreakGlassUser() (*User, error) {
+	u, err := d.GetUserByUsername(BreakGlassUsername)
+	if err != nil || u != nil {
+		return u, err
+	}
+	return d.GetUserByUsername(LegacyBreakGlassUsername)
+}
+
+// LookupLoginUser finds a user by the name typed at login. A break-glass name
+// matches the stored row even when one side still uses the legacy username.
+func (d *DB) LookupLoginUser(username string) (*User, error) {
+	u, err := d.GetUserByUsername(username)
+	if err != nil || u != nil || !IsBreakGlassUsername(username) {
+		return u, err
+	}
+	return d.GetBreakGlassUser()
+}
+
 // SetUserPassword stores a new bcrypt hash; an empty hash clears the local
 // password. A user from an identity provider cannot get one
 // (ErrUserInvalid, users_password_local_only). It does not revoke sessions:

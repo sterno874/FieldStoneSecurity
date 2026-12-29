@@ -28,8 +28,8 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/config"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 const (
@@ -82,12 +82,12 @@ func validatePassword(pw string) string {
 }
 
 // jwtLegacyBaseDir is the second legacy key location (the executable's directory,
-// where releases before ARTEX_JWT_KEY_DIR wrote the key). A var so tests can point it
+// where releases before FIELDSTONE_JWT_KEY_DIR wrote the key). A var so tests can point it
 // at a temp dir.
 var jwtLegacyBaseDir = config.BaseDir
 
 // loadOrCreateJWTKey reads the 32-byte signing key from keyDir/jwt.key. keyDir is
-// ARTEX_JWT_KEY_DIR (the /app/keys volume in Docker) or the project base dir, NOT
+// FIELDSTONE_JWT_KEY_DIR (the /app/keys volume in Docker) or the project base dir, NOT
 // the browsable workspace root (dataDir) — the signing key must never be
 // listable/downloadable via the file manager. When keyDir/jwt.key is missing, a key
 // at dataDir/jwt.key, then at BaseDir()/jwt.key, is migrated (key preserved, so
@@ -292,7 +292,7 @@ func (s *Server) sessionOK(ctx context.Context, token string) bool {
 // principalForToken returns the principal of token when it is a live session:
 // a valid token for the password version this process has loaded, whose
 // session row is active and belongs to the user the token names (sub), or a
-// token from before session rows (legacyTokenOK) while ARTEX was enabled at
+// token from before session rows (legacyTokenOK) while FIELDSTONE was enabled at
 // the last password state read. Every other token gets errInvalidSession. A
 // store error is returned as it is: the token is rejected then too, and the
 // caller answers 503 instead of 401 (writeAuthError).
@@ -360,7 +360,7 @@ func legacyTokenOKAt(c *sessionClaims, cutoff, now time.Time) bool {
 	if !now.Before(cutoff.Add(jwtTTL)) {
 		return false
 	}
-	if c.Subject != artexUsername || c.IssuedAt == nil || c.ExpiresAt == nil ||
+	if !db.IsBreakGlassUsername(c.Subject) || c.IssuedAt == nil || c.ExpiresAt == nil ||
 		!c.IssuedAt.Before(cutoff) || c.ExpiresAt.Sub(c.IssuedAt.Time) > jwtTTL {
 		return false
 	}
@@ -370,9 +370,9 @@ func legacyTokenOKAt(c *sessionClaims, cutoff, now time.Time) bool {
 	return true
 }
 
-// artexUsername is the break-glass account that migration 0029 seeds: the
-// first-time setup sets its password, and /api/auth/status reports on it.
-const artexUsername = "ARTEX"
+// fieldstoneUsername is the break-glass account. Migration 0029 seeds ARTEX and
+// 0051 renames that row to FIELDSTONE. Lookups accept either name.
+const fieldstoneUsername = db.BreakGlassUsername
 
 // sessionStore is the part of *db.DB that backs session tokens. A field on
 // Server so tests can run login without PostgreSQL.
@@ -434,7 +434,7 @@ func (s *Server) sessionActive(ctx context.Context, id, sub string) (userID int6
 		logSessionStoreError("session lookup", err)
 		return 0, false, err
 	}
-	if sess == nil || !sess.Active(now) || sess.Username != sub {
+	if sess == nil || !sess.Active(now) || !sessionSubjectMatches(sess.Username, sub) {
 		return 0, false, nil
 	}
 	if s.sessCache.touchDue(id, now) {
@@ -496,7 +496,7 @@ type sessionCache struct {
 	gen     uint64
 	entries map[string]sessionCacheEntry
 	// legacyRefused: tokens without a session row are refused, because
-	// ARTEX was disabled or missing, or auth.legacy_tokens_refused was set
+	// FIELDSTONE was disabled or missing, or auth.legacy_tokens_refused was set
 	// (fresh install, password rotation, or expired migration cutoff).
 	// legacyCutoff holds the immutable migration cutoff persisted in settings
 	// (zero when not loaded from the database).
@@ -505,20 +505,20 @@ type sessionCache struct {
 	legacyCutoff  time.Time
 }
 
-// setLegacyUser records the ARTEX user and the refusal setting read with the
+// setLegacyUser records the FIELDSTONE user and the refusal setting read with the
 // password state: tokens without a session row are refused while the user is
 // missing or disabled, or when refused is set.
-func (c *sessionCache) setLegacyUser(artex *db.User, refused bool) {
-	c.setLegacyPolicy(artex, refused, time.Time{})
+func (c *sessionCache) setLegacyUser(fieldstone *db.User, refused bool) {
+	c.setLegacyPolicy(fieldstone, refused, time.Time{})
 }
 
-func (c *sessionCache) setLegacyPolicy(artex *db.User, refused bool, cutoff time.Time) {
+func (c *sessionCache) setLegacyPolicy(fieldstone *db.User, refused bool, cutoff time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.legacyRefused = refused || artex == nil || artex.DisabledAt != nil
+	c.legacyRefused = refused || fieldstone == nil || fieldstone.DisabledAt != nil
 	c.legacyUserID = 0
-	if artex != nil {
-		c.legacyUserID = artex.ID
+	if fieldstone != nil {
+		c.legacyUserID = fieldstone.ID
 	}
 	c.legacyCutoff = cutoff
 }
@@ -714,8 +714,8 @@ func sessionUserAgent(r *http.Request) string {
 }
 
 // passwordHashKey is the setting where releases before the users table kept
-// the ARTEX password hash. loadPasswordVersion moves a hash found there onto
-// the ARTEX row.
+// the FIELDSTONE password hash. loadPasswordVersion moves a hash found there onto
+// the FIELDSTONE row.
 func (s *Server) passwordHashKey() string {
 	if s.authHashKey != "" {
 		return s.authHashKey
@@ -890,7 +890,7 @@ func (s *Server) authStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 503, errDataSourceUnavailable)
 		return
 	}
-	u, err := pg.GetUserByUsername(artexUsername)
+	u, err := pg.GetBreakGlassUser()
 	if err != nil {
 		writeErr(w, 503, errDataSourceUnavailable)
 		return
@@ -915,11 +915,11 @@ func (s *Server) initSetupToken() {
 	var err error
 	for attempt := 1; attempt <= 3; attempt++ {
 		// A hash still in the old setting counts: loadPasswordVersion
-		// moves it onto the ARTEX row after this.
+		// moves it onto the FIELDSTONE row after this.
 		hash, _, err = s.m.pg.GetSetting(s.passwordHashKey())
 		if err == nil && hash == "" {
 			var u *db.User
-			if u, err = s.m.pg.GetUserByUsername(artexUsername); u != nil {
+			if u, err = s.m.pg.GetBreakGlassUser(); u != nil {
 				hash = u.PasswordHash
 			}
 		}
@@ -951,8 +951,8 @@ func (s *Server) initSetupToken() {
 }
 
 // loadPasswordVersion reads the password state: it moves a password hash
-// left in the old setting (passwordHashKey) onto the ARTEX row, reads
-// auth.password_version, and reads whether ARTEX is enabled and whether
+// left in the old setting (passwordHashKey) onto the FIELDSTONE row, reads
+// auth.password_version, and reads whether FIELDSTONE is enabled and whether
 // auth.legacy_tokens_refused is set, which tokens from before session rows
 // need (legacyUser). A missing version key leaves the version at zero,
 // which accepts every valid token. A step that
@@ -966,17 +966,26 @@ func (s *Server) loadPasswordVersion() {
 	var raw, refused, cutoffRaw string
 	var ok, hasCutoff, moved, legacyRefused bool
 	var legacyCutoff time.Time
-	var artex *db.User
+	var fieldstone *db.User
 	var err error
 	for attempt := 1; attempt <= 3; attempt++ {
 		var movedNow bool
-		if movedNow, err = s.m.pg.MovePasswordSetting(s.passwordHashKey(), s.passwordVersionKey(), s.legacyRefusedKey(), s.legacyCutoffKey(), artexUsername); movedNow {
+		storedName := fieldstoneUsername
+		if u, lookupErr := s.m.pg.GetBreakGlassUser(); lookupErr != nil {
+			err = lookupErr
+		} else if u != nil && u.Username != "" {
+			storedName = u.Username
+		}
+		if err == nil {
+			movedNow, err = s.m.pg.MovePasswordSetting(s.passwordHashKey(), s.passwordVersionKey(), s.legacyRefusedKey(), s.legacyCutoffKey(), storedName)
+		}
+		if movedNow {
 			moved = true
-			log.Printf("[auth] the %s password moved from the setting %s to the users table", artexUsername, s.passwordHashKey())
+			log.Printf("[auth] the %s password moved from the setting %s to the users table", fieldstoneUsername, s.passwordHashKey())
 		} else if errors.Is(err, db.ErrUserInvalid) {
-			// No ARTEX row to move the hash onto: keep the setting and go on, so
-			// other users can still sign in. ARTEX itself cannot sign in then.
-			log.Printf("[auth] the setting %s holds a password but there is no local %s user; it is kept: %v", s.passwordHashKey(), artexUsername, err)
+			// No FIELDSTONE row to move the hash onto: keep the setting and go on, so
+			// other users can still sign in. FIELDSTONE itself cannot sign in then.
+			log.Printf("[auth] the setting %s holds a password but there is no local %s user; it is kept: %v", s.passwordHashKey(), fieldstoneUsername, err)
 			err = nil
 		}
 		if err == nil {
@@ -989,10 +998,10 @@ func (s *Server) loadPasswordVersion() {
 			cutoffRaw, hasCutoff, err = s.m.pg.GetSetting(s.legacyCutoffKey())
 		}
 		if err == nil {
-			artex, err = s.m.pg.GetUserByUsername(artexUsername)
+			fieldstone, err = s.m.pg.GetBreakGlassUser()
 		}
 		if err == nil {
-			legacyRefused, legacyCutoff, err = s.resolveLegacyPolicy(artex, moved, refused == "1", cutoffRaw, hasCutoff)
+			legacyRefused, legacyCutoff, err = s.resolveLegacyPolicy(fieldstone, moved, refused == "1", cutoffRaw, hasCutoff)
 		}
 		if err == nil {
 			break
@@ -1007,7 +1016,7 @@ func (s *Server) loadPasswordVersion() {
 		s.pwdState.Store(pwdUnreadable)
 		return
 	}
-	s.sessCache.setLegacyPolicy(artex, legacyRefused, legacyCutoff)
+	s.sessCache.setLegacyPolicy(fieldstone, legacyRefused, legacyCutoff)
 	if !ok || raw == "" {
 		s.pwdVersion.Store(0)
 		s.pwdState.Store(pwdReady)
@@ -1025,8 +1034,8 @@ func (s *Server) loadPasswordVersion() {
 // resolveLegacyPolicy determines whether pre-session-row (no-jti) tokens may
 // still be accepted after startup and persists an immutable cutoff or
 // permanent refusal in settings so restarts never reopen a 7-day window.
-func (s *Server) resolveLegacyPolicy(artex *db.User, moved, refused bool, cutoffRaw string, hasCutoff bool) (bool, time.Time, error) {
-	if refused || artex == nil || artex.DisabledAt != nil {
+func (s *Server) resolveLegacyPolicy(fieldstone *db.User, moved, refused bool, cutoffRaw string, hasCutoff bool) (bool, time.Time, error) {
+	if refused || fieldstone == nil || fieldstone.DisabledAt != nil {
 		return true, time.Time{}, nil
 	}
 	now := time.Now().UTC()
@@ -1061,7 +1070,7 @@ func (s *Server) resolveLegacyPolicy(artex *db.User, moved, refused bool, cutoff
 		}
 		return false, cutoff, nil
 	}
-	if artex.PasswordHash != "" {
+	if fieldstone.PasswordHash != "" {
 		if err := s.m.pg.SetSetting(s.legacyRefusedKey(), "1"); err != nil {
 			return true, time.Time{}, err
 		}
@@ -1090,7 +1099,7 @@ func (s *Server) authInit(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 503, errDataSourceUnavailable)
 		return
 	}
-	existing, err := pg.GetUserByUsername(artexUsername)
+	existing, err := pg.GetBreakGlassUser()
 	if err != nil {
 		writeErr(w, 503, errDataSourceUnavailable)
 		return
@@ -1126,7 +1135,11 @@ func (s *Server) authInit(w http.ResponseWriter, r *http.Request) {
 	// above is only a fast-fail path. bcrypt runs tens of milliseconds, another
 	// request may set the password meanwhile, and the read itself can fail
 	// under an outage.
-	version, inserted, err := pg.InsertPassword(artexUsername, string(hash), s.passwordVersionKey(), s.legacyRefusedKey())
+	storedName := fieldstoneUsername
+	if existing != nil && existing.Username != "" {
+		storedName = existing.Username
+	}
+	version, inserted, err := pg.InsertPassword(storedName, string(hash), s.passwordVersionKey(), s.legacyRefusedKey())
 	if err != nil {
 		log.Printf("[auth] saving the password failed: %v", err)
 		writeErr(w, 500, "Save failed")
@@ -1142,9 +1155,9 @@ func (s *Server) authInit(w http.ResponseWriter, r *http.Request) {
 	s.applyPasswordVersion(version)
 	s.sessCache.revokedAll()
 	s.sessCache.refuseLegacy()
-	u, err := pg.GetUserByUsername(artexUsername)
+	u, err := pg.GetBreakGlassUser()
 	if err == nil && u == nil {
-		err = errors.New("user " + artexUsername + " is missing")
+		err = errors.New("user " + fieldstoneUsername + " is missing")
 	}
 	if err != nil {
 		issueSessionFailed(w, err)
@@ -1195,7 +1208,7 @@ func (s *Server) authChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// authenticate matched the token's subject to its session row, or, for a
-	// token from before session rows, to an enabled ARTEX. The row found by
+	// token from before session rows, to an enabled FIELDSTONE. The row found by
 	// name must still be the principal's user: a session check trusted from
 	// the cache can be up to sessionRecheck old.
 	u, err := pg.GetUserByUsername(p.Username)
@@ -1344,7 +1357,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var u *db.User
 	if name := strings.TrimSpace(req.Username); possibleUsername(name) {
 		var err error
-		if u, err = store.GetUserByUsername(name); err != nil {
+		if u, err = lookupLoginUser(store, name); err != nil {
 			logSessionStoreError("user lookup", err)
 			writeErr(w, 503, errDataSourceUnavailable)
 			return
@@ -1355,7 +1368,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		hash = u.PasswordHash
 	}
 	match := bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.Password)) == nil
-	if u != nil && u.PasswordHash == "" && strings.EqualFold(u.Username, artexUsername) {
+	if u != nil && u.PasswordHash == "" && db.IsBreakGlassUsername(u.Username) {
 		writeErr(w, 403, "Password not initialized; set a password first")
 		return
 	}
@@ -1382,4 +1395,26 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 func possibleUsername(name string) bool {
 	return name != "" && utf8.ValidString(name) && utf8.RuneCountInString(name) <= db.UsernameMaxChars &&
 		strings.IndexFunc(name, unicode.IsControl) < 0
+}
+
+func sessionSubjectMatches(stored, sub string) bool {
+	if stored == sub {
+		return true
+	}
+	// The stored row may still be ARTEX, or already FIELDSTONE, while a saved
+	// token carries the other break-glass name. A mere change of letter case
+	// on the same name stays rejected.
+	return db.IsBreakGlassUsername(stored) && db.IsBreakGlassUsername(sub) && !strings.EqualFold(stored, sub)
+}
+
+func lookupLoginUser(store sessionStore, name string) (*db.User, error) {
+	u, err := store.GetUserByUsername(name)
+	if err != nil || u != nil || !db.IsBreakGlassUsername(name) {
+		return u, err
+	}
+	other := db.BreakGlassUsername
+	if strings.EqualFold(strings.TrimSpace(name), db.BreakGlassUsername) {
+		other = db.LegacyBreakGlassUsername
+	}
+	return store.GetUserByUsername(other)
 }

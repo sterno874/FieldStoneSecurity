@@ -662,7 +662,7 @@ export default function SystemSettingsPage() {
               >
                 {rich(
                   t(
-                    "Sandbox mode is required, and the runner does not have <code>ARTEX_EGRESS_UPSTREAM_PROXY</code> configured. Sandboxed workers ignore the Global proxy setting and need that runner variable to route through an upstream proxy.",
+                    "Sandbox mode is required, and the runner does not have <code>FIELDSTONE_EGRESS_UPSTREAM_PROXY</code> configured. Sandboxed workers ignore the Global proxy setting and need that runner variable to route through an upstream proxy.",
                   ),
                 )}
               </p>
@@ -950,7 +950,7 @@ export default function SystemSettingsPage() {
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   {rich(
                     t(
-                      "Queries leave this instance and go to api.keenable.ai. The request carries <b>X-Keenable-Title: ARTEX</b> so the provider can identify the caller. With no key, the public endpoint is rate-limited per IP; a key raises the limit, but the backend works without one.",
+                      "Queries leave this instance and go to api.keenable.ai. The request carries <b>X-Keenable-Title: FIELDSTONE</b> so the provider can identify the caller. With no key, the public endpoint is rate-limited per IP; a key raises the limit, but the backend works without one.",
                     ),
                   )}
                 </p>

@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/guard"
+	"github.com/Autumn-27/fieldstone/intercept"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -194,7 +194,7 @@ func TestWebFetchGatedScopeHasNoDirectRetry(t *testing.T) {
 // when no proxy is configured, and fails closed on proxy failure whenever an
 // explicit proxy is configured (no silent direct fallback). No database.
 func TestWebFetchRedirectGateOffUnchanged(t *testing.T) {
-	pinNoiseOff(t) // a gate-off regression test: independent of ARTEX_NOISE_PROFILE
+	pinNoiseOff(t) // a gate-off regression test: independent of FIELDSTONE_NOISE_PROFILE
 	loop := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, r.URL.Path+"x", http.StatusFound)
 	}))

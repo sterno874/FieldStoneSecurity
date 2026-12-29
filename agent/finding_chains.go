@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // findingPower says what a class of confirmed finding usually gives, in the verbs

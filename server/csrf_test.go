@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // csrfRequest builds a request to http://example.com (the httptest default
@@ -90,7 +90,7 @@ func TestCookieIsNeverASession(t *testing.T) {
 // an MCP server (POST /api/mcp) or change the admin password
 // (POST /api/auth/change-password, which validates the session itself) with
 // the operator's cookie. Setup and login need no session and keep working.
-// Needs PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestCookieCSRFThroughRealMux(t *testing.T) {
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
@@ -113,7 +113,7 @@ func TestCookieCSRFThroughRealMux(t *testing.T) {
 		_, _ = m.pg.Exec(`DELETE FROM settings WHERE key=$1 OR key=$2`, s.authHashKey, s.authVersionKey)
 		_, _ = m.pg.Exec(`DELETE FROM mcp_servers WHERE name LIKE $1`, prefix+"%")
 	}()
-	defer clearArtexPassword(t, m)()
+	defer clearFieldstonePassword(t, m)()
 	s.setupMu.Lock()
 	s.setupToken = "setup-ok"
 	s.setupMu.Unlock()
@@ -136,7 +136,7 @@ func TestCookieCSRFThroughRealMux(t *testing.T) {
 	stale := token(rec)
 	// Login the same way, then from the browser: the login page posts from the
 	// console's own origin and may still hold the cookie of an earlier session.
-	login := `{"username":"ARTEX","password":"correct-horse-1"}`
+	login := `{"username":"FIELDSTONE","password":"correct-horse-1"}`
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, csrfRequest("POST", "/api/auth/login", login, nil))
 	token(rec)

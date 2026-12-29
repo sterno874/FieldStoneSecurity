@@ -7,13 +7,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/llmrec"
 	"github.com/Autumn-27/norma/llm"
 )
 
-// Hierarchical run budgets (agent/budget.go), off unless an ARTEX_*_BUDGET_* env
+// Hierarchical run budgets (agent/budget.go), off unless an FIELDSTONE_*_BUDGET_* env
 // var is set. Every helper here is a no-op when budgetFor returns nil.
 
 const profilePricingCacheTTL = 30 * time.Second

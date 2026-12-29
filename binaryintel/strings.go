@@ -14,8 +14,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/android"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/android"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 const (

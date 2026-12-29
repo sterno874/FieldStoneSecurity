@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/evidence"
+	"github.com/Autumn-27/fieldstone/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -478,7 +478,7 @@ func TestCleanRoomReplayWaitsForAPlaceOnlyUntilTheStop(t *testing.T) {
 
 func TestCleanRoomReplayIsOffWithTheSwitch(t *testing.T) {
 	fx := newReplayFixture(t)
-	t.Setenv("ARTEX_CLEAN_ROOM_RETEST", "")
+	t.Setenv("FIELDSTONE_CLEAN_ROOM_RETEST", "")
 	if msg, isErr := updateReport(t, fx.s, fx.f.NodeID, replayQuotes); isErr || !strings.Contains(msg, "verification: verified (POE L3)") {
 		t.Fatalf("report: %q", msg)
 	}

@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	traceSearchProbeLimitEnv     = "ARTEX_TRACE_SEARCH_PROBE_LIMIT"
+	traceSearchProbeLimitEnv     = "FIELDSTONE_TRACE_SEARCH_PROBE_LIMIT"
 	traceSearchProbeLimitMax     = 8192
 	traceSearchProbeLimitDefault = 2048
 	traceSearchProbeBatches      = 2

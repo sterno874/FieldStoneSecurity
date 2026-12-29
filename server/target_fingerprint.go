@@ -17,11 +17,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
 	"golang.org/x/net/html"
 )
 
@@ -36,7 +36,7 @@ var (
 )
 
 func allowFingerprintExtraProbes(goal, desc string) bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_FINGERPRINT_PROBES"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIELDSTONE_FINGERPRINT_PROBES"))) {
 	case "1", "true", "on", "yes":
 		return true
 	case "0", "false", "off", "no":

@@ -1,4 +1,4 @@
-// ARTEX Traffic Capture — background service worker.
+// FIELDSTONE Traffic Capture — background service worker.
 //
 // Captures network activity for up to two concurrent browser jars — normal
 // (storeId "0", default label "account_a") and incognito (storeId "1", default
@@ -7,7 +7,7 @@
 // iframes), upgrading back to chrome.debugger once navigation completes.
 //
 // When live session sync is enabled, fresh in-scope cookies and observed
-// credential/CSRF headers are pushed to ARTEX's RAM-only session vault
+// credential/CSRF headers are pushed to FIELDSTONE's RAM-only session vault
 // (POST /api/traffic/sessions) and revoked on stop (DELETE /api/traffic/sessions/<label>).
 // Synced cookies and token headers live strictly in service-worker memory and
 // are never persisted to chrome.storage.local or chrome.storage.session.
@@ -21,7 +21,7 @@ const MAX_BODY = 256 * 1024;
 const MAX_TRACKED = 500; // unfinished requests kept in memory per jar
 const MAX_LIVE_TOKENS = 200; // live credential/CSRF headers kept in memory per jar
 const MAX_EVICTED_TOKEN_SEQ = 2000; // bounded per-key seq history for evicted tokens
-const MAX_EXCLUDED_TOKENS = 32; // RAM-only ARTEX tokens excluded per jar (initial + most recent 31)
+const MAX_EXCLUDED_TOKENS = 32; // RAM-only FIELDSTONE tokens excluded per jar (initial + most recent 31)
 const EXTRA_WAIT_MS = 500; // longest wait for the headers of an *ExtraInfo event
 const WEBREQUEST_FLUSH_DELAY_MS = 3000; // prompt flush in webRequest mode before MV3 idle suspension
 const WEBREQUEST_FLUSH_RETRY_MS = 5000; // retry delay when a webRequest auto-flush fails
@@ -312,15 +312,15 @@ function validateServerUrl(raw) {
   const cleaned = String(raw || "").trim().replace(/\/+$/, "");
   const parsed = parseHttpUrl(cleaned);
   if (!parsed) {
-    return { ok: false, error: "Invalid ARTEX URL (must start with https:// or loopback http://)." };
+    return { ok: false, error: "Invalid FIELDSTONE URL (must start with https:// or loopback http://)." };
   }
   if (parsed.hasUserinfo) {
-    return { ok: false, error: "ARTEX URL must not include embedded credentials." };
+    return { ok: false, error: "FIELDSTONE URL must not include embedded credentials." };
   }
   if (parsed.protocol === "http:" && !isLoopbackHost(parsed.hostname)) {
     return {
       ok: false,
-      error: "Plain http:// ARTEX URL is only allowed for loopback hosts (localhost, 127.0.0.1, [::1]); use https:// for remote servers.",
+      error: "Plain http:// FIELDSTONE URL is only allowed for loopback hosts (localhost, 127.0.0.1, [::1]); use https:// for remote servers.",
     };
   }
   return { ok: true, url: cleaned, parsed };
@@ -635,7 +635,7 @@ function createJarSession(jar) {
     staleSyncLabel: "",
     serverOrigin: null,
     token: "",
-    excludedTokens: new Set(), // RAM-only ARTEX tokens to exclude; never persisted
+    excludedTokens: new Set(), // RAM-only FIELDSTONE tokens to exclude; never persisted
     retainedIngest: null, // { serverUrl, token } kept in RAM only while an idle owner still has queued exchanges
     redactHeaders: false,
     syncSession: false,
@@ -901,7 +901,7 @@ function savedStaleSyncRef(saved) {
 }
 
 function formatStaleSyncNotice(label, serverUrl) {
-  return `Could not revoke live session "${label}" on ${serverUrl} after extension restart; reconnect that ARTEX server to revoke it.`;
+  return `Could not revoke live session "${label}" on ${serverUrl} after extension restart; reconnect that FIELDSTONE server to revoke it.`;
 }
 
 function combineErrorWithStaleSyncNotice(baseError, label, serverUrl) {
@@ -1682,7 +1682,7 @@ function resolvePinnedTarget(
     rememberExcludedToken(owner, token);
   }
 
-  // Exclude panel origins and ARTEX JWTs across BOTH the pinned/submission
+  // Exclude panel origins and FIELDSTONE JWTs across BOTH the pinned/submission
   // destination and the current configuration so switching settings mid-capture
   // or before a retained flush never leaks another panel's traffic, cookies, or JWT.
   const excludedOrigins = [];
@@ -1946,7 +1946,7 @@ async function revokePendingStaleSync(owner, currentCfg = null) {
 async function start(msg) {
   const cfg = await getConfig();
   if (!cfg.serverUrl || !cfg.token) {
-    return { ok: false, error: "Set the ARTEX URL and token first." };
+    return { ok: false, error: "Set the FIELDSTONE URL and token first." };
   }
   const serverCheck = validateServerUrl(cfg.serverUrl);
   if (!serverCheck.ok) {
@@ -1986,7 +1986,7 @@ async function start(msg) {
     return { ok: false, error: "Active tab must be an http:// or https:// page." };
   }
   if (sameOriginAsServer(tabParsed, serverCheck.parsed)) {
-    return { ok: false, error: "Cannot capture the ARTEX panel tab." };
+    return { ok: false, error: "Cannot capture the FIELDSTONE panel tab." };
   }
   const explicitRaw = msg && msg.allowedHosts != null ? msg.allowedHosts : cfg.allowedHosts;
   const explicitTrimmed = String(explicitRaw || "").trim();
@@ -2131,7 +2131,7 @@ async function start(msg) {
         if (syncSession && !sameStaleSlot) {
           return {
             ok: false,
-            error: `Unrevoked live session "${existing.staleSyncLabel}" on ${existing.staleSyncServerUrl} is still pending cleanup; switch settings back to that ARTEX server to disconnect/revoke it, or disable "Sync live session" to start an unsynced capture.`,
+            error: `Unrevoked live session "${existing.staleSyncLabel}" on ${existing.staleSyncServerUrl} is still pending cleanup; switch settings back to that FIELDSTONE server to disconnect/revoke it, or disable "Sync live session" to start an unsynced capture.`,
           };
         }
       }

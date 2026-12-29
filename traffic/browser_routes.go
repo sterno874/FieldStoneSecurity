@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // The recording proxy stores every exchange of the shared browser. A request that

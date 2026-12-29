@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // maxTriggerNodes bounds the nodes attached to a wake-up; maxHistoryReadBytes

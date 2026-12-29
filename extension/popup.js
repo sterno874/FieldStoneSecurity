@@ -42,19 +42,19 @@ function validateServerUrl(raw) {
   try {
     parsed = new URL(cleaned);
   } catch (_) {
-    return { ok: false, error: "Invalid ARTEX URL (must start with https:// or loopback http://)." };
+    return { ok: false, error: "Invalid FIELDSTONE URL (must start with https:// or loopback http://)." };
   }
   const proto = parsed.protocol.toLowerCase();
   if (proto !== "http:" && proto !== "https:") {
-    return { ok: false, error: "ARTEX URL must use https:// (or http:// for loopback only)." };
+    return { ok: false, error: "FIELDSTONE URL must use https:// (or http:// for loopback only)." };
   }
   if (parsed.username || parsed.password) {
-    return { ok: false, error: "ARTEX URL must not include embedded credentials." };
+    return { ok: false, error: "FIELDSTONE URL must not include embedded credentials." };
   }
   if (proto === "http:" && !isLoopbackHost(parsed.hostname)) {
     return {
       ok: false,
-      error: "Plain http:// ARTEX URL is only allowed for loopback hosts (localhost, 127.0.0.1, [::1]); use https:// for remote servers.",
+      error: "Plain http:// FIELDSTONE URL is only allowed for loopback hosts (localhost, 127.0.0.1, [::1]); use https:// for remote servers.",
     };
   }
   return { ok: true, url: cleaned };

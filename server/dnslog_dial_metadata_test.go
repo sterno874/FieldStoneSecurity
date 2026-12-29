@@ -4,7 +4,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/Autumn-27/artex/internal/managementnet"
+	"github.com/Autumn-27/fieldstone/internal/managementnet"
 )
 
 // TestDNSLogDialControlRefusesEveryMetadataEndpoint covers the canonical set in
@@ -25,10 +25,10 @@ func TestDNSLogDialControlRefusesEveryMetadataEndpoint(t *testing.T) {
 		endpoints = append(endpoints, addr.String())
 	}
 	for _, local := range []string{"", "1"} {
-		t.Setenv("ARTEX_DNSLOG_ALLOW_LOCAL", local)
+		t.Setenv("FIELDSTONE_DNSLOG_ALLOW_LOCAL", local)
 		for _, ip := range endpoints {
 			if err := dnslogDialControl("tcp", net.JoinHostPort(ip, "443"), nil); err == nil {
-				t.Errorf("allowed %s (ARTEX_DNSLOG_ALLOW_LOCAL=%q)", ip, local)
+				t.Errorf("allowed %s (FIELDSTONE_DNSLOG_ALLOW_LOCAL=%q)", ip, local)
 			}
 		}
 	}

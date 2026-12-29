@@ -115,7 +115,7 @@ func TestTelegramPackingCountsEscapedText(t *testing.T) {
 	t.Parallel()
 	m := batchMsg(200)
 	m.WindowMinutes = 60
-	m.HomeURL = "https://artex.example.com/"
+	m.HomeURL = "https://fieldstone.example.com/"
 	for i := range m.Items {
 		m.Items[i].Name = "Reflected XSS <script> in q param of /search, vuln" + itoa(i+1) + " end"
 		m.Items[i].Assets = []string{"https://shop.example.com/search?q=1&lang=en"}
@@ -155,7 +155,7 @@ func TestTelegramTruncationKeepsLinks(t *testing.T) {
 		link string
 	}{
 		{"single", single, `<a href="https://example.com/详情?id=42&amp;view=full">View details</a>`},
-		{"digest", digest, `<a href="https://artex.local/function/findings">View all on the platform</a>`},
+		{"digest", digest, `<a href="https://fieldstone.local/function/findings">View all on the platform</a>`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			text, kept := telegramHTML(tc.msg)
@@ -181,7 +181,7 @@ func TestTelegramTruncationBalancesBoldTags(t *testing.T) {
 	m := singleMsg()
 	m.Items[0].Severity = ""
 	// Move the cut through the title, its closing tag and the field labels.
-	const link = "\n\n" + `<a href="https://artex.local/function/findings/detail?id=42">View details</a>`
+	const link = "\n\n" + `<a href="https://fieldstone.local/function/findings/detail?id=42">View details</a>`
 	for n := 3900; n <= 4030; n++ {
 		m.Items[0].Name = strings.Repeat("界", n)
 		text, _ := telegramHTML(m)

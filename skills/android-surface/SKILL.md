@@ -5,14 +5,14 @@ description: "Deterministic static surface extraction for an Android APK from an
 
 # android-surface: offline APK surface extraction
 
-`artex-android-surface` is a deterministic, offline worker helper. It reads one
+`fieldstone-android-surface` is a deterministic, offline worker helper. It reads one
 APK and writes a versioned JSON document (`artex.android_surface.v1`). It never
 executes package code and makes no network connections, so it runs inside the
 sandbox like any other local tool.
 
 ```sh
 # Run from your current working directory (the worker workspace, e.g. /workspace/i123).
-artex-android-surface -o android_surface.json ./app.apk
+fieldstone-android-surface -o android_surface.json ./app.apk
 jq '{app, permissions, components, network_security_config, hosts}' \
   android_surface.json
 ```
@@ -20,7 +20,7 @@ jq '{app, permissions, components, network_security_config, hosts}' \
 The JSON contains:
 
 - `app`: package, versionName/versionCode, min/target SDK, debuggable,
-  allowBackup, usesCleartextTraffic, testOnly, network security config ref,
+  allowBackup, usesClefieldstonetTraffic, testOnly, network security config ref,
   `shared_user_id`, `task_affinity` (present, possibly empty, only when the
   manifest declares it) and the backup attributes `full_backup_content`,
   `data_extraction_rules`, `full_backup_only`, `backup_agent`. The two rule
@@ -77,7 +77,7 @@ The JSON contains:
   cut. A string copied from the package is cut at 512 bytes and then ends in
   `...`.
 - `network_security_config`: parsed `res/xml/*` configs with base and
-  per-domain cleartext flags, `trust_user_certs` (user-installed CA trust in
+  per-domain clefieldstonet flags, `trust_user_certs` (user-installed CA trust in
   base/domain config), `debug_trust_user_certs` (user CA trust under
   `debug-overrides`, active only for debuggable builds), and certificate pins.
   `insecure_config` seeds when base/domain trust user CAs, or when a debuggable
@@ -97,7 +97,7 @@ resource shrinker keeps its manifest facts but loses `provider_paths` and
 ## Workflow
 
 1. Get the APK into your current working directory from an in-scope source,
-   then hash it (`sha256sum`) and run `artex-android-surface -o android_surface.json ./app.apk`
+   then hash it (`sha256sum`) and run `fieldstone-android-surface -o android_surface.json ./app.apk`
    as above. Keep paths relative to the current directory: the sandbox rotates
    the working directory per intent and the ingest tool refuses absolute paths
    or `..` outside it.
@@ -123,7 +123,7 @@ resource shrinker keeps its manifest facts but loses `provider_paths` and
      the task's facts or seeded frontier cells already show this APK was
      ingested (or `ingest_android_surface` returns `already_ingested: true`)
      and endpoint synchronization is complete, do not re-run
-     `artex-android-surface` or re-ingest the same APK unless a new APK build
+     `fieldstone-android-surface` or re-ingest the same APK unless a new APK build
      (different SHA-256) appears, an app scope root was just added after a
      `frontier_skipped` result, a new backend scope root was added, or endpoint
      synchronization was incomplete (the tool reconciles missing endpoints

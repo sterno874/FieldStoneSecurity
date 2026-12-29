@@ -1,4 +1,4 @@
-# Как внести вклад в ARTEX
+# Как внести вклад в FIELDSTONE
 
 [English](CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md)
 
@@ -52,4 +52,4 @@ GO_CMD=go.exe GOFMT_CMD=gofmt.exe bash scripts/verify.sh --go-only
 
 ## Безопасность
 
-- Не открывайте публичный issue для уязвимости в самом ARTEX. Следуйте [инструкциям по приватному раскрытию](SECURITY.ru.md#сообщение-об-уязвимости).
+- Не открывайте публичный issue для уязвимости в самом FIELDSTONE. Следуйте [инструкциям по приватному раскрытию](SECURITY.ru.md#сообщение-об-уязвимости).

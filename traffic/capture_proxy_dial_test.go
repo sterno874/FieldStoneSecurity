@@ -72,7 +72,7 @@ func TestHTTPProxyDialerConnectsToPinnedAddress(t *testing.T) {
 // The production default must reject an HTTPS proxy certificate that the
 // system trust pool does not contain.
 func TestHTTPSProxyDialerRejectsUntrustedProxyTLSByDefault(t *testing.T) {
-	t.Setenv("ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
+	t.Setenv("FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
 	proxy := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	}))
@@ -152,7 +152,7 @@ func TestHTTPSProxyDialerCancellationRace(t *testing.T) {
 // certificate by default and must never send CONNECT or Basic proxy credentials
 // to an untrusted proxy certificate.
 func TestRecorderRejectsUntrustedHTTPSUpstreamProxyByDefault(t *testing.T) {
-	t.Setenv("ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
+	t.Setenv("FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
 	var (
 		mu       sync.Mutex
 		seenReqs []string
@@ -261,7 +261,7 @@ func TestRecorderAllowsTrustedHTTPSUpstreamProxyAndExplicitOptIn(t *testing.T) {
 	wantAuth := "Basic " + base64.StdEncoding.EncodeToString([]byte("proxy-user:proxy-pass"))
 
 	t.Run("trusted_root_pool", func(t *testing.T) {
-		t.Setenv("ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
+		t.Setenv("FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "")
 		var connectCount atomic.Int32
 		upstream := startSyntheticHTTPSProxy(t, wantAuth, func(_, auth string) {
 			if auth == wantAuth {
@@ -315,7 +315,7 @@ func TestRecorderAllowsTrustedHTTPSUpstreamProxyAndExplicitOptIn(t *testing.T) {
 	})
 
 	t.Run("explicit_insecure_opt_in", func(t *testing.T) {
-		t.Setenv("ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "1")
+		t.Setenv("FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS", "1")
 		var connectCount atomic.Int32
 		upstream := startSyntheticHTTPSProxy(t, wantAuth, func(_, auth string) {
 			if auth == wantAuth {

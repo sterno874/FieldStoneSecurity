@@ -63,7 +63,7 @@ func TestDeferredBuiltinTools(t *testing.T) {
 		{"on", "planner", false}, {"on", "mainagent", false}, {"on", "auto", false},
 	} {
 		t.Run(tc.agentKey+" "+tc.env, func(t *testing.T) {
-			t.Setenv("ARTEX_DEFERRED_BUILTIN_TOOLS", tc.env)
+			t.Setenv("FIELDSTONE_DEFERRED_BUILTIN_TOOLS", tc.env)
 			t.Setenv(toolRAGEnv, "")
 			names, def := augmentForDefer(t, tc.agentKey, base)
 			// A deferred tool stays in the list: the harness needs it to run the call.
@@ -96,7 +96,7 @@ func TestDeferredBuiltinTools(t *testing.T) {
 // An agent without an augment hook has no unlock set; Norma then unlocks every
 // deferred tool by itself.
 func TestDeferredBuiltinToolsWithoutAugment(t *testing.T) {
-	t.Setenv("ARTEX_DEFERRED_BUILTIN_TOOLS", "on")
+	t.Setenv("FIELDSTONE_DEFERRED_BUILTIN_TOOLS", "on")
 	oldResolve, oldAugment := ToolResolve(), ToolAugment()
 	t.Cleanup(func() { SetToolResolve(oldResolve); SetToolAugment(oldAugment) })
 	SetToolResolve(nil)
@@ -129,7 +129,7 @@ func TestDeferredBuiltinToolsReplaceToolRAGForTheWorker(t *testing.T) {
 		{"on", "worker", ragCatalog(25), false}, // nothing to defer
 		{"on", "planner", deferTestTools(), true},
 	} {
-		t.Setenv("ARTEX_DEFERRED_BUILTIN_TOOLS", tc.env)
+		t.Setenv("FIELDSTONE_DEFERRED_BUILTIN_TOOLS", tc.env)
 		names, _ := augmentForDefer(t, tc.agentKey, tc.base)
 		if projected := !slices.Contains(names, "filler_07"); projected != tc.projected {
 			t.Errorf("%s with %q, %d tools: projected = %v, want %v", tc.agentKey, tc.env, len(tc.base), projected, tc.projected)

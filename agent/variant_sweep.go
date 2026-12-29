@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // A flaw rarely has a single copy: the same helper, filter or missing check is

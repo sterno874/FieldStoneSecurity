@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 func TestProbeTargetRuleBlockedChecksURLAndPinnedIP(t *testing.T) {

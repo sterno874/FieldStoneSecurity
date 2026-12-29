@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // Planner quiet-mode (#79): an edge round is dropped only when BOTH hold — the

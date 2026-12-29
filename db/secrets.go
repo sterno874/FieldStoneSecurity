@@ -30,7 +30,7 @@ import (
 const (
 	secretPrefix  = "enc:v1:"
 	sealedJSONKey = "__artex_enc"
-	secretKeyEnv  = "ARTEX_SECRET_KEY"
+	secretKeyEnv  = "FIELDSTONE_SECRET_KEY"
 	secretKeyFile = "secret.key"
 )
 
@@ -285,7 +285,7 @@ func parseSecretKey(s string) ([]byte, error) {
 	return nil, errors.New("must be 32 bytes, base64 or hex encoded")
 }
 
-// InitSecrets loads the key (ARTEX_SECRET_KEY, else keyDir/secret.key, else a new
+// InitSecrets loads the key (FIELDSTONE_SECRET_KEY, else keyDir/secret.key, else a new
 // one, refused when encrypted data exists) and encrypts legacy plaintext, under
 // the schema advisory lock so concurrent instances backfill once.
 func (d *DB) InitSecrets(keyDir string) error {
@@ -351,6 +351,13 @@ func loadSecretKey(ctx context.Context, conn *sql.Conn, keyDir string) ([]byte, 
 		k, err := parseSecretKey(v)
 		if err != nil {
 			return nil, fmt.Errorf("%s %w", secretKeyEnv, err)
+		}
+		return k, nil
+	}
+	if v := strings.TrimSpace(os.Getenv("ARTEX_SECRET_KEY")); v != "" {
+		k, err := parseSecretKey(v)
+		if err != nil {
+			return nil, fmt.Errorf("ARTEX_SECRET_KEY %w", err)
 		}
 		return k, nil
 	}

@@ -79,7 +79,7 @@ jobs:
             helm:
               - 'deploy/helm/**'
               - 'sandbox/**'
-              - 'cmd/artex-runner/**'
+              - 'cmd/fieldstone-runner/**'
               - 'go.mod'
               - 'go.sum'
               - '.github/**'
@@ -106,7 +106,7 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'push' }}
     runs-on: ubuntu-latest
     env: &go-env
-      ARTEX_PG_DSN: postgres://artex:testpass@localhost:5432/artextest?sslmode=disable
+      FIELDSTONE_PG_DSN: postgres://artex:testpass@localhost:5432/artextest?sslmode=disable
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -156,7 +156,7 @@ jobs:
               sudo -u postgres createdb -O artex artextest
             fi
           )
-          psql "$ARTEX_PG_DSN" -X -v ON_ERROR_STOP=1 -c 'SELECT version()'
+          psql "$FIELDSTONE_PG_DSN" -X -v ON_ERROR_STOP=1 -c 'SELECT version()'
       - name: gofmt
         run: |
           files=$(gofmt -l $(git ls-files '*.go'))
@@ -185,7 +185,7 @@ jobs:
         env:
           SQL_DSN: postgres://artex:testpass@localhost:5432/artextest_sqlscripts?sslmode=disable
         run: |
-          psql "$ARTEX_PG_DSN" -X -v ON_ERROR_STOP=1 -c 'CREATE DATABASE artextest_sqlscripts'
+          psql "$FIELDSTONE_PG_DSN" -X -v ON_ERROR_STOP=1 -c 'CREATE DATABASE artextest_sqlscripts'
           go run ./.github/scripts/setup-index-db.go
           psql "$SQL_DSN" -X -v ON_ERROR_STOP=1 -f scripts/sql/20261115-task-query-indexes.sql
           psql "$SQL_DSN" -X -v ON_ERROR_STOP=1 -f scripts/sql/20261115-task-query-indexes.rollback.sql
@@ -287,11 +287,11 @@ jobs:
               -c -o "$list_dir/server.test" ./server
             (
               cd server
-              env -u ARTEX_PG_DSN "$list_dir/server.test" -test.list '^(Test|Example|Fuzz)' \
+              env -u FIELDSTONE_PG_DSN "$list_dir/server.test" -test.list '^(Test|Example|Fuzz)' \
                 | LC_ALL=C sort > "$list_dir/all"
-              env -u ARTEX_PG_DSN "$list_dir/server.test" -test.list "$server_a_run" \
+              env -u FIELDSTONE_PG_DSN "$list_dir/server.test" -test.list "$server_a_run" \
                 | LC_ALL=C sort > "$list_dir/a"
-              env -u ARTEX_PG_DSN "$list_dir/server.test" -test.list "$server_b_run" \
+              env -u FIELDSTONE_PG_DSN "$list_dir/server.test" -test.list "$server_b_run" \
                 | LC_ALL=C sort > "$list_dir/b"
             )
             if [[ ! -s "$list_dir/all" || ! -s "$list_dir/a" || ! -s "$list_dir/b" ]]; then
@@ -316,7 +316,7 @@ jobs:
           # -race automatically enables -d=checkptr=1 across every package,
           # which spent ~42% of ./traffic CPU time checking pointer arithmetic
           # inside third-party C-to-Go transpiled modernc.org/sqlite/lib.
-          # Scoped strictly to that single dependency so 100% of ARTEX's own
+          # Scoped strictly to that single dependency so 100% of FIELDSTONE's own
           # packages retain full -race and -d=checkptr=1 coverage.
           go test -race -p "$parallel" \
             -gcflags='modernc.org/sqlite/lib=-d=checkptr=0' \
@@ -333,7 +333,7 @@ jobs:
           trap 'sudo rm -rf "$root_test_dir"' EXIT
           go test -race -gcflags='modernc.org/sqlite/lib=-d=checkptr=0' \
             -c -o "$root_test_dir/server.test" ./server
-          sudo env -u ARTEX_PG_DSN "$root_test_dir/server.test" -test.v \
+          sudo env -u FIELDSTONE_PG_DSN "$root_test_dir/server.test" -test.v \
             -test.run 'Test(PermissionMigration|RunDir|ShareTask|ShareRun|ShareWith|TaskArchiveRestoreRunDirOwnership|PrepareExecPrivilege|IsolationSelf|LockDown|OpenJepaDir)'
 
   # Branch protection requires the exact check name "go". Evaluate it even if

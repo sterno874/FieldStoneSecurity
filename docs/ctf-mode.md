@@ -28,13 +28,13 @@ Defaults, each of which the request can still set:
 
 Off for the task:
 
-- the lease that lets one intent at a time change a host (`ARTEX_STATEFUL_GUARD`);
-- the stop of a Bash command that repeats one request (`ARTEX_BASH_PREEMPT_REPEAT`) and the
-  not-found storm (`ARTEX_NOT_FOUND_STORM`);
+- the lease that lets one intent at a time change a host (`FIELDSTONE_STATEFUL_GUARD`);
+- the stop of a Bash command that repeats one request (`FIELDSTONE_BASH_PREEMPT_REPEAT`) and the
+  not-found storm (`FIELDSTONE_NOT_FOUND_STORM`);
 - the stagnation warnings;
 - `gate_constant` facts, which close a hypothesis after several identical answers, and the
-  strict variant of that rule, also when `ARTEX_GATE_CONSTANT_STRICT` is set;
-- the pause of a task whose host seems to ban ARTEX;
+  strict variant of that rule, also when `FIELDSTONE_GATE_CONSTANT_STRICT` is set;
+- the pause of a task whose host seems to ban FIELDSTONE;
 - the check for routes nobody tested before the task may finish;
 - the planner's reminder about facts that no finding reports;
 - the automatic run of the `reporter` agent, on every trigger. You can still ask it for a
@@ -69,7 +69,7 @@ its approvals, intercept rules, the egress and private-address policy, authentic
 masking of secrets, the login guard and the sandbox.
 
 Three other rules stay as well: the slow-down on a host that answers with rate limits
-(`ARTEX_TARGET_BACKOFF`), the pause of a task whose target is down, and the token, turn and
+(`FIELDSTONE_TARGET_BACKOFF`), the pause of a task whose target is down, and the token, turn and
 time limits.
 
 ## Several workers on one stuck objective

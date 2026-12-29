@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/notify"
 )
 
 // This file is the HTTP API for the notification delivery feature. All routes are
@@ -430,8 +430,8 @@ func notifyTestMessage(baseURL string) notify.Message {
 			Name:      "Test message · channel configuration OK",
 			VulnClass: "Connectivity test",
 			Severity:  "low",
-			Summary:   "This is a test message for an ARTEX notification channel; receiving it means the channel is configured correctly.",
-			Assets:    []string{"artex.example.com"},
+			Summary:   "This is a test message for an FIELDSTONE notification channel; receiving it means the channel is configured correctly.",
+			Assets:    []string{"fieldstone.example.com"},
 			DetailURL: baseURL,
 		}},
 		HomeURL: baseURL,

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // handler returns what the function or class of a route says and does itself, and what its

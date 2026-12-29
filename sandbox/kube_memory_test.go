@@ -13,9 +13,9 @@ import (
 )
 
 func TestKubeWorkerMemoryProfiles(t *testing.T) {
-	t.Setenv("ARTEX_KUBE_WORKER_MEMORY_LIMIT", "3Gi")
-	t.Setenv("ARTEX_KUBE_WORKER_HEAVY_MEMORY_REQUEST_MIB", "")
-	t.Setenv("ARTEX_WORKER_HEAVY_MEMORY_MIB", "6144")
+	t.Setenv("FIELDSTONE_KUBE_WORKER_MEMORY_LIMIT", "3Gi")
+	t.Setenv("FIELDSTONE_KUBE_WORKER_HEAVY_MEMORY_REQUEST_MIB", "")
+	t.Setenv("FIELDSTONE_WORKER_HEAVY_MEMORY_MIB", "6144")
 	cfg, err := KubeConfigFromEnv()
 	if err != nil {
 		t.Fatal(err)
@@ -54,7 +54,7 @@ func TestKubeWorkerMemoryProfiles(t *testing.T) {
 		p := f.pod(name)
 		r := dig(p, "spec", "containers", 0, "resources")
 		if dig(r, "requests", "memory") != request || dig(r, "limits", "memory") != limit ||
-			dig(p, "metadata", "labels", "artex.worker_memory_profile") != label {
+			dig(p, "metadata", "labels", "fieldstone.worker_memory_profile") != label {
 			t.Fatalf("%s resources %v, labels %v", id, r, dig(p, "metadata", "labels"))
 		}
 		return name
@@ -133,7 +133,7 @@ func TestKubeWorkerMemoryMismatchBeforeCapture(t *testing.T) {
 	}
 	f.mu.Lock()
 	p := f.objs["pods"][b.getTask("task").workerPod]
-	dig(p, "metadata", "labels").(map[string]any)["artex.worker_memory_profile"] = "unknown"
+	dig(p, "metadata", "labels").(map[string]any)["fieldstone.worker_memory_profile"] = "unknown"
 	f.mu.Unlock()
 	req := execReq("true")
 	ca, _ := testCert(t, true)
@@ -283,7 +283,7 @@ func TestKubeHeavyWorkerResizedBeforeReady(t *testing.T) {
 	f, _ := newFakeKubeAPI(t)
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// POST admitted 6Gi, but the first readiness check sees only 3Gi.
-		if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/pods/artex-w-") {
+		if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/pods/fieldstone-w-") {
 			f.mu.Lock()
 			if p := f.objs["pods"][filepath.Base(r.URL.Path)]; p != nil {
 				dig(p, "spec", "containers", 0, "resources", "limits").(map[string]any)["memory"] = "3Gi"
@@ -304,7 +304,7 @@ func TestKubeHeavyWorkerResizedBeforeReady(t *testing.T) {
 func TestKubeHeavyWorkerDeleteConflict(t *testing.T) {
 	f, _ := newFakeKubeAPI(t)
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/pods/artex-w-") {
+		if r.Method == http.MethodDelete && strings.Contains(r.URL.Path, "/pods/fieldstone-w-") {
 			http.Error(w, `{"reason":"Conflict"}`, http.StatusConflict)
 			return
 		}
@@ -379,14 +379,14 @@ func TestKubeHeavyWorkerKillDuringExecStart(t *testing.T) {
 	if _, err := recovered.Exec(ctx, "large", req); err != nil || recovered.getTask("large").workerPod != b.getTask("large").workerPod {
 		t.Fatalf("reuse after recovery: %v", err)
 	}
-	if err := recovered.Kill(ctx, "large"); err != nil || f.pod("artex-w-") != nil {
+	if err := recovered.Kill(ctx, "large"); err != nil || f.pod("fieldstone-w-") != nil {
 		t.Fatalf("stop after recovery left an unconfirmed worker: %v", err)
 	}
 }
 
 func TestKubeWorkerMemoryConfig(t *testing.T) {
 	for _, raw := range []string{"0", "-1", "1Gi", "2.5"} {
-		t.Setenv("ARTEX_WORKER_HEAVY_MEMORY_MIB", raw)
+		t.Setenv("FIELDSTONE_WORKER_HEAVY_MEMORY_MIB", raw)
 		if _, err := KubeConfigFromEnv(); err == nil {
 			t.Errorf("accepted heavy limit %q", raw)
 		}

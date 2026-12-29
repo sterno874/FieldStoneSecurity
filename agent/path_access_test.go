@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 type fakePathScopeStore struct {

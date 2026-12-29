@@ -62,7 +62,7 @@ func TestRunnerExecDeadlineAfterCleanupIsToolTimeout(t *testing.T) {
 				f.ServeHTTP(w, r)
 			}))
 			b.execDeadlineGrace = stageGrace
-			tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			tc.scopeHash = scopeFingerprint(nil, nil, nil)
 			runner, err := NewRunnerServer("fixture", "test", b)
 			if err != nil {

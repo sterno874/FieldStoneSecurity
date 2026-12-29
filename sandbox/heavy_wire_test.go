@@ -102,9 +102,9 @@ func TestWorkerMemoryProfileRecovery(t *testing.T) {
 		switch r.URL.Path {
 		case "/containers/json":
 			io.WriteString(w, `[
-				{"Id":"one","Labels":{"artex.managed_by":"artex-runner","artex.component":"worker","artex.task":"legacy"}},
-				{"Id":"two","Labels":{"artex.managed_by":"artex-runner","artex.component":"worker","artex.task":"large","artex.worker_memory_profile":"heavy"}},
-				{"Id":"three","Labels":{"artex.managed_by":"artex-runner","artex.component":"worker","artex.task":"unknown","artex.worker_memory_profile":"invalid"}}
+				{"Id":"one","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"worker","fieldstone.task":"legacy"}},
+				{"Id":"two","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"worker","fieldstone.task":"large","fieldstone.worker_memory_profile":"heavy"}},
+				{"Id":"three","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"worker","fieldstone.task":"unknown","fieldstone.worker_memory_profile":"invalid"}}
 			]`)
 		case "/networks":
 			io.WriteString(w, "[]")

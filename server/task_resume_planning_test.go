@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // planningRows counts the task's planner_progress rows.
@@ -40,7 +40,7 @@ func seedNeedsAttention(t *testing.T, g *gateServer, task *Task) {
 }
 
 // resume_planning on a running task clears its planner recovery state and
-// leaves it running, unpaused. Needs PostgreSQL (ARTEX_PG_DSN); skipped
+// leaves it running, unpaused. Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped
 // without it.
 func TestResumePlanningRunningTask(t *testing.T) {
 	g := newGateServer(t)
@@ -64,7 +64,7 @@ func TestResumePlanningRunningTask(t *testing.T) {
 
 // resume_planning on a paused task is the full resume: the pause is lifted,
 // the recovery state cleared, and the result is the one resume returns.
-// Needs PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestResumePlanningPausedTaskTakesFullResume(t *testing.T) {
 	g := newGateServer(t)
 	task := g.newTask(t, db.TaskCreateOptions{})
@@ -103,7 +103,7 @@ func TestResumePlanningPausedTaskTakesFullResume(t *testing.T) {
 // resume_planning on a queued task clears its planner recovery state but
 // keeps the Engine pause, the admission barrier: the task stays queued and
 // paused until it is dequeued. Admission then lifts the pause and starts the
-// planner. Needs PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// planner. Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestResumePlanningQueuedTaskKeepsAdmissionBarrier(t *testing.T) {
 	g := newGateServer(t)
 	defer restoreConcurrencySetting(t, g.m)()
@@ -171,7 +171,7 @@ func TestResumePlanningQueuedTaskKeepsAdmissionBarrier(t *testing.T) {
 }
 
 // A terminal task no longer plans: resume_planning is refused and the state
-// kept. Needs PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// kept. Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestResumePlanningTerminalTaskConflict(t *testing.T) {
 	g := newGateServer(t)
 	task := g.newTask(t, db.TaskCreateOptions{})
@@ -192,7 +192,7 @@ func TestResumePlanningTerminalTaskConflict(t *testing.T) {
 // withdrawn) has open work again: the operator Resume and Resume Planning
 // controls revive it through admission instead of refusing the terminal
 // state. A done task with no open goal still refuses (above). Needs
-// PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestResumeDoneTaskWithReopenedGoal(t *testing.T) {
 	for _, action := range []string{"resume", "resume_planning"} {
 		t.Run(action, func(t *testing.T) {
@@ -222,7 +222,7 @@ func TestResumeDoneTaskWithReopenedGoal(t *testing.T) {
 
 // A pause whose persistent write fails is compensated with Engine.Resume. That
 // automatic resume lifts the Engine pause but must keep needs_attention: only
-// an operator resume clears it. Needs PostgreSQL (ARTEX_PG_DSN); skipped
+// an operator resume clears it. Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped
 // without it.
 func TestFailedPauseKeepsNeedsAttention(t *testing.T) {
 	g := newGateServer(t)
@@ -249,7 +249,7 @@ func TestFailedPauseKeepsNeedsAttention(t *testing.T) {
 }
 
 // An operator resume of a paused task clears needs_attention. Needs
-// PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestOperatorResumeClearsNeedsAttention(t *testing.T) {
 	g := newGateServer(t)
 	task := g.newTask(t, db.TaskCreateOptions{})
@@ -288,7 +288,7 @@ func TestBatchControlRefusesResumePlanning(t *testing.T) {
 // The done-task revival rechecks the open goal inside the admission
 // UPDATE: if the reopened goal becomes met again before admission
 // commits, the revive refuses and the task stays done instead of
-// flapping done to running to done. Needs PostgreSQL (ARTEX_PG_DSN);
+// flapping done to running to done. Needs PostgreSQL (FIELDSTONE_PG_DSN);
 // skipped without it.
 func TestAdmitDoneTaskWithOpenGoalRechecksAtAdmission(t *testing.T) {
 	g := newGateServer(t)
@@ -324,7 +324,7 @@ func TestAdmitDoneTaskWithOpenGoalRechecksAtAdmission(t *testing.T) {
 // A delayed done-task Resume that reaches admission after the task has
 // moved on to timeout or failed must refuse: only a still-done task with
 // an open goal revives through this path. Needs PostgreSQL
-// (ARTEX_PG_DSN); skipped without it.
+// (FIELDSTONE_PG_DSN); skipped without it.
 func TestAdmitDoneTaskWithOpenGoalRefusesNonDone(t *testing.T) {
 	for _, status := range []string{"timeout", "failed"} {
 		t.Run(status, func(t *testing.T) {
@@ -349,7 +349,7 @@ func TestAdmitDoneTaskWithOpenGoalRefusesNonDone(t *testing.T) {
 // In local execution mode, admission of a done task whose predecessor
 // processes cannot be confirmed stopped must refuse and record the
 // incomplete cleanup, like an explicit Pause. Resume stays blocked until
-// a Pause retry finishes cleanup. Needs PostgreSQL (ARTEX_PG_DSN);
+// a Pause retry finishes cleanup. Needs PostgreSQL (FIELDSTONE_PG_DSN);
 // skipped without it.
 func TestResumeDoneTaskLocalCleanupFailureBlocks(t *testing.T) {
 	g := newGateServer(t)
@@ -395,7 +395,7 @@ func TestResumeDoneTaskLocalCleanupFailureBlocks(t *testing.T) {
 // Revival of a done task while terminal sandbox cleanup holds the task's
 // sandbox lifecycle lock waits for the delete to finish, then admits
 // instead of refusing and leaving the task done with an open goal.
-// Needs PostgreSQL (ARTEX_PG_DSN); skipped without it.
+// Needs PostgreSQL (FIELDSTONE_PG_DSN); skipped without it.
 func TestResumeDoneTaskWaitsForSandboxCleanup(t *testing.T) {
 	g := newGateServer(t)
 	task := g.newTask(t, db.TaskCreateOptions{})

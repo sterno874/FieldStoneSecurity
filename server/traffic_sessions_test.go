@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func newTrafficSessionsTestServer(t *testing.T) (*Server, *traffic.Traffic, string) {
@@ -190,7 +190,7 @@ func TestTrafficSessionsRejectsPanelHostCallerJWTAndOversizedBody(t *testing.T) 
 		{"ipv6 loopback vs ipv4 loopback", "127.0.0.1:8787", `["::1"]`},
 		{"other 127.x loopback", "127.0.0.1:8787", `["127.0.0.2"]`},
 		{"exact remote panel host", "panel.corp:8443", `["panel.corp"]`},
-		{"wildcard covers panel host", "artex.example.com", `["*.example.com"]`},
+		{"wildcard covers panel host", "fieldstone.example.com", `["*.example.com"]`},
 		{"wildcard apex matches panel host", "example.com", `["*.example.com"]`},
 	}
 	for _, tc := range panelCases {
@@ -200,7 +200,7 @@ func TestTrafficSessionsRejectsPanelHostCallerJWTAndOversizedBody(t *testing.T) 
 		}
 	}
 
-	// Caller ARTEX JWT must NEVER enter the vault via cookie or token header.
+	// Caller FIELDSTONE JWT must NEVER enter the vault via cookie or token header.
 	wrapJSONStringLayers := func(s string, layers int) string {
 		t.Helper()
 		cur := s

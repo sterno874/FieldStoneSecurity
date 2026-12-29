@@ -245,14 +245,14 @@ func TestFullAddressPoolsReclaimUnusedTaskNetworks(t *testing.T) {
 	if _, err := b.ensureTask(t.Context(), "9", nil, nil, nil); err != nil {
 		t.Fatalf("new task while unused networks hold every range: %v", err)
 	}
-	if e.creates["artex-task-9"] != 2 {
-		t.Fatalf("create requests = %d, want 2", e.creates["artex-task-9"])
+	if e.creates["fieldstone-task-9"] != 2 {
+		t.Fatalf("create requests = %d, want 2", e.creates["fieldstone-task-9"])
 	}
 	// A task whose network was removed gets a new one with its next command.
 	if _, err := b.ensureTask(t.Context(), "1", nil, nil, nil); err != nil {
 		t.Fatalf("next command of a reclaimed task: %v", err)
 	}
-	if e.network("artex-task-1") == nil {
+	if e.network("fieldstone-task-1") == nil {
 		t.Fatal("the network was not created again")
 	}
 	// Delete settles a task whose network is already gone.
@@ -269,8 +269,8 @@ func TestFullAddressPoolsWithoutUnusedNetworksFailAfterOneRetry(t *testing.T) {
 	if _, err := b.ensureTask(t.Context(), "9", nil, nil, nil); !errors.Is(err, errAddressPoolsFull) {
 		t.Fatalf("err = %v, want the full pools", err)
 	}
-	if e.creates["artex-task-9"] != 2 || len(e.deleted) != 0 {
-		t.Fatalf("create requests = %d, deleted = %v; want 2 and none", e.creates["artex-task-9"], e.deleted)
+	if e.creates["fieldstone-task-9"] != 2 || len(e.deleted) != 0 {
+		t.Fatalf("create requests = %d, deleted = %v; want 2 and none", e.creates["fieldstone-task-9"], e.deleted)
 	}
 }
 
@@ -284,7 +284,7 @@ func TestOtherNetworkErrorsAreNotRetried(t *testing.T) {
 		}
 		http.NotFound(w, r)
 	}))
-	err := b.ensureNetwork(t.Context(), "artex-task-9", true, "9")
+	err := b.ensureNetwork(t.Context(), "fieldstone-task-9", true, "9")
 	if err == nil || errors.Is(err, errAddressPoolsFull) || creates != 1 {
 		t.Fatalf("err = %v, creates = %d, want one plain failure", err, creates)
 	}
@@ -302,13 +302,13 @@ func TestReclaimRemovesOnlyUnusedNetworksOfTrackedTasks(t *testing.T) {
 	for _, id := range []string{"2", "3", "4", "5", "7", "8"} {
 		seedTask(b, id, "", "", "")
 	}
-	add("artex-task-2", map[string]string{LabelManagedBy: "someone-else", LabelTask: "2"})
-	add("artex-task-3", map[string]string{LabelTask: "3"})
-	add("artex-task-4", map[string]string{LabelManagedBy: ManagedByRunner})
-	add("artex-task-5", nil)
-	add("artex-task-6", map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "7"})
+	add("fieldstone-task-2", map[string]string{LabelManagedBy: "someone-else", LabelTask: "2"})
+	add("fieldstone-task-3", map[string]string{LabelTask: "3"})
+	add("fieldstone-task-4", map[string]string{LabelManagedBy: ManagedByRunner})
+	add("fieldstone-task-5", nil)
+	add("fieldstone-task-6", map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "7"})
 	add("other-8", map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "8"})
-	add("artex-task-9", map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "9"}) // not tracked
+	add("fieldstone-task-9", map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "9"}) // not tracked
 
 	// Attached: a stopped worker, one that never started (name only), one created
 	// with the network's ID, and a foreign container joined by hand.
@@ -324,8 +324,8 @@ func TestReclaimRemovesOnlyUnusedNetworksOfTrackedTasks(t *testing.T) {
 		}
 		e.containers = append(e.containers, c)
 	}
-	use("20", "artex-task-20", true)
-	use("21", "artex-task-21", false)
+	use("20", "fieldstone-task-20", true)
+	use("21", "fieldstone-task-21", false)
 	use("22", "ID", false)
 	use("23", "bridge", true)
 
@@ -411,7 +411,7 @@ func TestCommandDuringReclaimWaitsAndRecreatesTheNetwork(t *testing.T) {
 	if err := <-done; err != nil {
 		t.Fatalf("command: %v", err)
 	}
-	if n := e.network("artex-task-1"); n == nil || n.id == old {
+	if n := e.network("fieldstone-task-1"); n == nil || n.id == old {
 		t.Fatalf("network = %+v, want a new one", n)
 	}
 	e.assertNothingBroken(t)

@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Autumn-27/artex/llmpolicy"
+	"github.com/Autumn-27/fieldstone/llmpolicy"
 	"github.com/Autumn-27/norma/llm"
 )
 

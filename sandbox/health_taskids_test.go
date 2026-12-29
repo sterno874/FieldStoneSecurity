@@ -179,7 +179,7 @@ func TestIdleReapGenerationSurvivesRecovery(t *testing.T) {
 	t.Run("kubernetes", func(t *testing.T) {
 		check(t, func(uid string) string {
 			f, srv := newFakeKubeAPI(t)
-			name := "artex-w-" + kubeTaskHash("42") + "-0a0b0c"
+			name := "fieldstone-w-" + kubeTaskHash("42") + "-0a0b0c"
 			f.objs["pods"][name] = map[string]any{"metadata": map[string]any{
 				"name": name, "uid": uid, "annotations": map[string]any{AnnotationTaskID: "42"},
 				"labels": map[string]any{LabelManagedBy: ManagedByRunner, LabelComponent: ComponentWorker, LabelTaskHash: kubeTaskHash("42")},
@@ -202,8 +202,8 @@ func TestIdleReapRecoverResidualResources(t *testing.T) {
 			case "/containers/json":
 				w.Write([]byte("[]"))
 			case "/networks":
-				w.Write([]byte(`[{"Id":"net-old","Name":"artex-task-42","Labels":{"artex.managed_by":"artex-runner","artex.task":"42"}},
-					{"Id":"foreign","Name":"artex-task-43","Labels":{"artex.task":"43"}}]`))
+				w.Write([]byte(`[{"Id":"net-old","Name":"fieldstone-task-42","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.task":"42"}},
+					{"Id":"foreign","Name":"fieldstone-task-43","Labels":{"fieldstone.task":"43"}}]`))
 			default:
 				f.ServeHTTP(w, r)
 			}
@@ -220,7 +220,7 @@ func TestIdleReapRecoverResidualResources(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			f, srv := newFakeKubeAPI(t)
 			hash := kubeTaskHash("42")
-			name := "artex-p-" + hash
+			name := "fieldstone-p-" + hash
 			meta := map[string]any{
 				"uid": "residual", "annotations": map[string]any{AnnotationTaskID: "42"},
 				"labels": map[string]any{LabelManagedBy: ManagedByRunner, LabelComponent: ComponentProxy, LabelTaskHash: hash},

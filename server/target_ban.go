@@ -20,11 +20,11 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/llmrec"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/llmrec"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // What the engine does with a host that banned this client (traffic/target_ban.go):
@@ -129,7 +129,7 @@ func banText(ev traffic.TargetHealthEvent) string {
 	if ev.Stated {
 		reason = "it asked for this pause with Retry-After"
 	}
-	return fmt.Sprintf("[Target health] %s banned this client (HTTP %d): %s. ARTEX starts no new intent on it until %s, then asks it once with one light request. Stop sending requests to this host now, do not wait for it in a command and do not look for a way around the ban. Record what you have; if work is left there, record a fact with outcome incomplete and a checkpoint, then go on with another host or end the run.",
+	return fmt.Sprintf("[Target health] %s banned this client (HTTP %d): %s. FIELDSTONE starts no new intent on it until %s, then asks it once with one light request. Stop sending requests to this host now, do not wait for it in a command and do not look for a way around the ban. Record what you have; if work is left there, record a fact with outcome incomplete and a checkpoint, then go on with another host or end the run.",
 		host, ev.LastStatusCode, reason, ev.Until.UTC().Format(time.RFC3339))
 }
 
@@ -231,7 +231,7 @@ func (e *Engine) taskHosts(t *Task) taskHosts {
 	return th
 }
 
-// addScope adds the scope rows: the declared ones first, since an exact row that ARTEX
+// addScope adds the scope rows: the declared ones first, since an exact row that FIELDSTONE
 // added for an asset counts only when they cover it.
 func (th *taskHosts) addScope(rows []db.TaskScope) {
 	for _, r := range rows {
@@ -438,7 +438,7 @@ func (e *Engine) banPauseDue(t *Task) (traffic.TargetHealthEvent, string, bool) 
 	if n := len(h.bans) - len(hosts); n > 0 {
 		hosts = append(hosts, fmt.Sprintf("%d more", n))
 	}
-	reason := fmt.Sprintf("Task paused: every target host in play banned this client, %s, and %s. Resume the task when the ban is over: ARTEX then asks each host once and goes on where it stopped.", strings.Join(hosts, ", "), why)
+	reason := fmt.Sprintf("Task paused: every target host in play banned this client, %s, and %s. Resume the task when the ban is over: FIELDSTONE then asks each host once and goes on where it stopped.", strings.Join(hosts, ", "), why)
 	return traffic.TargetHealthEvent{TaskID: t.ID, Host: first.Host, Outage: first.Outage, Ban: traffic.BanPauseDue, Until: first.Until, PlanResets: resets}, reason, true
 }
 
@@ -506,7 +506,7 @@ func banCheckWithDial(ctx context.Context, target, scheme string, dial targetLiv
 			return traffic.BanCheck{}
 		}
 	}
-	if _, err := io.WriteString(conn, "GET / HTTP/1.1\r\nHost: "+name+"\r\nUser-Agent: artex-health-check\r\nAccept: */*\r\nConnection: close\r\n\r\n"); err != nil {
+	if _, err := io.WriteString(conn, "GET / HTTP/1.1\r\nHost: "+name+"\r\nUser-Agent: fieldstone-health-check\r\nAccept: */*\r\nConnection: close\r\n\r\n"); err != nil {
 		return traffic.BanCheck{}
 	}
 	resp, err := http.ReadResponse(bufio.NewReader(io.LimitReader(conn, banCheckMaxRead)), &http.Request{Method: http.MethodGet})

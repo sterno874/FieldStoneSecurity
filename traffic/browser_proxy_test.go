@@ -297,7 +297,7 @@ func TestBrowserProxyTaskScopedCaptureIsolationAndNoiseFilter(t *testing.T) {
 	}
 	bp101 := makeProxy("101")
 	bp202 := makeProxy("202")
-	if !strings.HasPrefix(bp101.AuthURL(), "http://artex-task:") || bp101.URL() == bp101.AuthURL() {
+	if !strings.HasPrefix(bp101.AuthURL(), "http://fieldstone-task:") || bp101.URL() == bp101.AuthURL() {
 		t.Fatalf("browser proxy auth URL = %q, bare = %q", bp101.AuthURL(), bp101.URL())
 	}
 
@@ -349,7 +349,7 @@ func TestBrowserProxyTaskScopedCaptureIsolationAndNoiseFilter(t *testing.T) {
 		if !strings.HasPrefix(u.Path, "/"+taskID+"/") {
 			t.Fatalf("cross-talk: task %s got URL %q", taskID, rawURL)
 		}
-		if strings.Contains(strings.ToLower(reqHead), "proxy-authorization") || strings.Contains(reqHead, "artex-task") {
+		if strings.Contains(strings.ToLower(reqHead), "proxy-authorization") || strings.Contains(reqHead, "fieldstone-task") {
 			t.Fatalf("internal proxy credentials leaked into recorded request: %s", reqHead)
 		}
 	}
@@ -377,7 +377,7 @@ func TestBrowserProxyTaskScopedCaptureIsolationAndNoiseFilter(t *testing.T) {
 	}
 	var leaked int
 	if err := tr.DB().QueryRow(`SELECT COUNT(*) FROM exchange_bodies b JOIN exchanges e ON e.id=b.id
-WHERE e.task_id='101' AND e.url LIKE '%/plain/%' AND (lower(b.req_head) LIKE '%proxy-authorization%' OR b.req_head LIKE '%artex-task%')`).Scan(&leaked); err != nil {
+WHERE e.task_id='101' AND e.url LIKE '%/plain/%' AND (lower(b.req_head) LIKE '%proxy-authorization%' OR b.req_head LIKE '%fieldstone-task%')`).Scan(&leaked); err != nil {
 		t.Fatal(err)
 	}
 	if leaked != 0 {
@@ -538,7 +538,7 @@ func TestBrowserProxyPolicyOnlyModeBlocksRedirectsAndRebinding(t *testing.T) {
 	if bp.Recording() {
 		t.Fatal("policy-only BrowserProxy reported Recording() == true")
 	}
-	if !strings.HasPrefix(bp.AuthURL(), "http://artex-task:") || bp.URL() == bp.AuthURL() {
+	if !strings.HasPrefix(bp.AuthURL(), "http://fieldstone-task:") || bp.URL() == bp.AuthURL() {
 		t.Fatalf("unexpected policy-only URLs: auth=%q bare=%q", bp.AuthURL(), bp.URL())
 	}
 

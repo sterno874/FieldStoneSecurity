@@ -317,7 +317,7 @@ test("parseTestScripts routes chains with post-test commands intact to extraComm
 });
 
 test("runTests exits zero on passing suites and non-zero when a validator or test fails", () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "artex-run-tests-"));
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "fieldstone-run-tests-"));
   const cleanEnv = { ...process.env };
   delete cleanEnv.NODE_TEST_CONTEXT;
   const runOpts = { webDir: tmpDir, env: cleanEnv, stdio: "pipe" };
@@ -409,7 +409,7 @@ test("runTests exits zero on passing suites and non-zero when a validator or tes
 });
 
 test("runTests preserves execution order for post-test commands in && chains", () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "artex-run-tests-post-"));
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "fieldstone-run-tests-post-"));
   const cleanEnv = { ...process.env };
   delete cleanEnv.NODE_TEST_CONTEXT;
   const runOpts = { webDir: tmpDir, env: cleanEnv, stdio: "pipe" };
@@ -451,7 +451,7 @@ test("runTests preserves execution order for post-test commands in && chains", (
 });
 
 test("runTests fails fast by default and runs remaining steps with --keep-going", () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "artex-run-tests-keep-going-"));
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "fieldstone-run-tests-keep-going-"));
   const cleanEnv = { ...process.env };
   delete cleanEnv.NODE_TEST_CONTEXT;
   const runOpts = { webDir: tmpDir, env: cleanEnv, stdio: "pipe" };

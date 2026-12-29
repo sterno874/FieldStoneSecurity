@@ -1,8 +1,8 @@
 # Live Multi-Account Browser Sessions
 
-The ARTEX browser extension (`extension/`) can record HTTP traffic and sync two
+The FIELDSTONE browser extension (`extension/`) can record HTTP traffic and sync two
 live browser sessions simultaneously — one in a **Normal** window and one in an
-**Incognito** window — into ARTEX's RAM-only session vault for `AuthMatrix`
+**Incognito** window — into FIELDSTONE's RAM-only session vault for `AuthMatrix`
 authorization testing.
 
 Because authentication happens in your regular browser, targets protected by
@@ -15,14 +15,14 @@ the LLM.
 1. Open `chrome://extensions` (or `edge://extensions`), enable **Developer
    mode**, and click **Load unpacked** pointing at the repository's `extension/`
    directory.
-2. Click **Details** on **ARTEX Traffic Capture** and enable **Allow in
+2. Click **Details** on **FIELDSTONE Traffic Capture** and enable **Allow in
    Incognito**. The extension runs in `"incognito": "spanning"` mode so a single
    service worker observes the Normal cookie jar (`storeId: "0"`) and the
    Incognito cookie jar (`storeId: "1"`) side by side.
 3. Open the extension popup and configure:
-   - **ARTEX URL**: your ARTEX server (`https://` is required for remote hosts;
+   - **FIELDSTONE URL**: your FIELDSTONE server (`https://` is required for remote hosts;
      plain `http://` is allowed only for loopback addresses).
-   - **Token**: your ARTEX JWT (`localStorage.artex_token`).
+   - **Token**: your FIELDSTONE JWT (`localStorage.artex_token`).
    - **Allowed hosts** (optional): exact hostnames or `*.domain.tld` patterns
      (defaults to the active tab's host).
    - **Sync live browser session for AuthMatrix (RAM-only)**: enabled by default.
@@ -79,7 +79,7 @@ the LLM.
 
 - **RAM-only session vault and blind `AuthMatrix` replay**: The RAM-only
   storage guarantee applies to the live session vault (`/api/traffic/sessions`)
-  and session-backed `AuthMatrix` replay. Vault credentials live in ARTEX server
+  and session-backed `AuthMatrix` replay. Vault credentials live in FIELDSTONE server
   memory only and are injected inside the replay engine: the read-only
   `browser_sessions` tool exposes only `{label, jar, sites, cookie_count,
   token_headers, updated_at}`, `AuthMatrix` results show only labels, counts,
@@ -92,7 +92,7 @@ the LLM.
   and `Set-Cookie` from recorded traffic before it is stored in SQLite.
 - **RAM-only in the extension**: Synced cookies and observed credential headers
   are never written to `chrome.storage.local` or `chrome.storage.session`
-  (`chrome.storage.local` holds only your server URL, ARTEX token, host scope,
+  (`chrome.storage.local` holds only your server URL, FIELDSTONE token, host scope,
   and account labels; `chrome.storage.session` holds only non-secret capture
   ownership metadata so `webRequest` fallback survives MV3 service-worker
   suspension).
@@ -100,8 +100,8 @@ the LLM.
   `allowedHosts` are synced. Partitioned cookies must match both `allowedHosts`
   and the captured tab's top-level site, with unpartitioned cookies preferred
   and ambiguous cross-partition collisions excluded rather than overwriting each
-  other in the flat session vault. Cookies and requests for the ARTEX panel
-  origin or carrying the extension's own ARTEX JWT are always excluded.
+  other in the flat session vault. Cookies and requests for the FIELDSTONE panel
+  origin or carrying the extension's own FIELDSTONE JWT are always excluded.
 - **Redaction separation and limits**: Turning on **Redact Authorization /
   Cookie / Set-Cookie in recorded traffic** (`redactHeaders`, off by default and
   recommended whenever using live browser sessions) replaces `Authorization`,

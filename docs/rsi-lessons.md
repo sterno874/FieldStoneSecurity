@@ -11,7 +11,7 @@ improver) comes from the awesome-rsi list (lobehub).
 
 ## Modes
 
-`ARTEX_RSI_LESSONS` is read when a task's agent bundle is built:
+`FIELDSTONE_RSI_LESSONS` is read when a task's agent bundle is built:
 
 | value | behavior |
 |---|---|
@@ -69,7 +69,7 @@ produce nothing: the evidence gate refuses unverified guesses.
 For unattended and benchmark runs where operators do not triage findings in the
 UI:
 
-- Findings that pass ARTEX's deterministic S1 proof gate
+- Findings that pass FIELDSTONE's deterministic S1 proof gate
   (`verification_status='verified'` with `poe_level >= 3`, or
   `verification_status='false_positive'`) automatically extract under
   `source_kind='finding_verified'`. A later human disposition cleanly
@@ -77,7 +77,7 @@ UI:
   `finding_verified` evidence, and losing S1 verification before triage
   withdraws only `finding_verified` evidence (leaving any reopened
   human-sourced evidence untouched).
-- Setting `ARTEX_RSI_AUTO_EXTRACT=true` (or passing `?include_retests=true` to
+- Setting `FIELDSTONE_RSI_AUTO_EXTRACT=true` (or passing `?include_retests=true` to
   `POST /api/tasks/{id}/lessons/extract`) additionally allows completed retests
   (`status='completed' AND verdict<>''`) on unverified `pending` /
   `in_progress` findings to extract under `source_kind='retest'`. A later

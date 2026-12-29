@@ -8,7 +8,7 @@ import (
 	"log"
 	"time"
 
-	pgdb "github.com/Autumn-27/artex/db"
+	pgdb "github.com/Autumn-27/fieldstone/db"
 )
 
 var errTaskArchiveOutcomeUnknown = errors.New("archive metadata outcome is unknown; retained files and journal")

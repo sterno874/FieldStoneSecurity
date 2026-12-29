@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // Some steps of an attack need a power and a function of the application at the same
@@ -23,7 +23,7 @@ import (
 // overview already loaded, and the functions recorded before that (withAllGadgets).
 
 // expgraphEnv turns gap_chains off. On by default.
-const expgraphEnv = "ARTEX_EXPGRAPH"
+const expgraphEnv = "FIELDSTONE_EXPGRAPH"
 
 func expgraphEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv(expgraphEnv))) {

@@ -17,12 +17,12 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
-	"github.com/Autumn-27/artex/oob"
-	"github.com/Autumn-27/artex/server/perm"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/evidence"
+	"github.com/Autumn-27/fieldstone/oob"
+	"github.com/Autumn-27/fieldstone/server/perm"
+	"github.com/Autumn-27/fieldstone/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

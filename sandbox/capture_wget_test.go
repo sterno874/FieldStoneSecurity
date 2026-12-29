@@ -96,7 +96,7 @@ func TestCaptureWgetRCTrustsRecordingCAOnly(t *testing.T) {
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("ok"))
 	})
-	ca := newTestCA(t, "artex test recording CA")
+	ca := newTestCA(t, "fieldstone test recording CA")
 	trusted := httptest.NewUnstartedServer(handler)
 	trusted.TLS = &tls.Config{Certificates: []tls.Certificate{ca.leafTLS(t)}}
 	trusted.StartTLS()

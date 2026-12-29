@@ -30,25 +30,25 @@ func TestDockerBackendRecreatesProxyWhenScopeApproved(t *testing.T) {
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
-		case "GET /networks/artex-task-6":
+		case "GET /networks/fieldstone-task-6":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 		case "GET /networks/egress-net":
 			_, _ = w.Write([]byte("{}"))
 		case "GET /networks":
 			_, _ = w.Write([]byte(`[{"Name":"egress-net","Driver":"bridge","IPAM":{"Config":[{"Subnet":"172.18.0.0/16"}]}}]`))
-		case "DELETE /containers/artex-egress-6":
+		case "DELETE /containers/fieldstone-egress-6":
 			mu.Lock()
 			proxyDeletes++
 			mu.Unlock()
 			w.WriteHeader(http.StatusNoContent)
-		case "DELETE /containers/artex-worker-6":
+		case "DELETE /containers/fieldstone-worker-6":
 			w.WriteHeader(http.StatusNotFound)
 		case "POST /networks/egress-net/connect":
 			w.WriteHeader(http.StatusNoContent)
 		case "POST /containers/create":
 			name := r.URL.Query().Get("name")
 			switch name {
-			case "artex-egress-6":
+			case "fieldstone-egress-6":
 				var spec struct {
 					Env []string `json:"Env"`
 				}
@@ -59,7 +59,7 @@ func TestDockerBackendRecreatesProxyWhenScopeApproved(t *testing.T) {
 				proxyEnvs = append(proxyEnvs, spec.Env)
 				mu.Unlock()
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": id})
-			case "artex-worker-6":
+			case "fieldstone-worker-6":
 				mu.Lock()
 				workerCreates++
 				mu.Unlock()
@@ -71,7 +71,7 @@ func TestDockerBackendRecreatesProxyWhenScopeApproved(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		case "GET /containers/proxy-1/json", "GET /containers/proxy-2/json", "GET /containers/proxy-3/json":
 			n := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/containers/proxy-"), "/json")
-			fmt.Fprintf(w, `{"NetworkSettings":{"Networks":{"artex-task-6":{"IPAddress":"172.29.0.%s"},"egress-net":{"IPAddress":"172.18.0.9"}}}}`, n)
+			fmt.Fprintf(w, `{"NetworkSettings":{"Networks":{"fieldstone-task-6":{"IPAddress":"172.29.0.%s"},"egress-net":{"IPAddress":"172.18.0.9"}}}}`, n)
 		case "POST /containers/worker-1/exec":
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "exec-1"})
 		case "POST /exec/exec-1/start":
@@ -101,21 +101,21 @@ func TestDockerBackendRecreatesProxyWhenScopeApproved(t *testing.T) {
 		return ""
 	}
 
-	// 1. Initial exec before approval: proxy starts with empty ARTEX_SCOPE_DOMAINS.
+	// 1. Initial exec before approval: proxy starts with empty FIELDSTONE_SCOPE_DOMAINS.
 	if _, err := b.Exec(ctx, "6", ExecRequest{Argv: []string{"true"}, TimeoutMS: 1000}); err != nil {
 		t.Fatalf("Exec #1: %v", err)
 	}
-	// 2. Scope approved (root_domain xxx.com): proxy is deleted and recreated with ARTEX_SCOPE_DOMAINS=xxx.com.
+	// 2. Scope approved (root_domain xxx.com): proxy is deleted and recreated with FIELDSTONE_SCOPE_DOMAINS=xxx.com.
 	if _, err := b.Exec(ctx, "6", ExecRequest{Argv: []string{"true"}, TimeoutMS: 1000, ScopeDomains: []string{"xxx.com"}}); err != nil {
 		t.Fatalf("Exec #2: %v", err)
 	}
-	// 3. Scope revoked: proxy is deleted and recreated with empty ARTEX_SCOPE_DOMAINS.
+	// 3. Scope revoked: proxy is deleted and recreated with empty FIELDSTONE_SCOPE_DOMAINS.
 	resp, err := b.Exec(ctx, "6", ExecRequest{Argv: []string{"true"}, TimeoutMS: 1000})
 	if err != nil {
 		t.Fatalf("Exec #3: %v", err)
 	}
 	// The panel learns the recreated proxy's name and task-network address.
-	if want := []string{"artex-egress-6", "172.29.0.3"}; !slices.Equal(resp.ProxyHosts, want) {
+	if want := []string{"fieldstone-egress-6", "172.29.0.3"}; !slices.Equal(resp.ProxyHosts, want) {
 		t.Fatalf("ProxyHosts = %q, want %q", resp.ProxyHosts, want)
 	}
 
@@ -127,18 +127,18 @@ func TestDockerBackendRecreatesProxyWhenScopeApproved(t *testing.T) {
 	if proxyDeletes != 3 || len(proxyEnvs) != 3 {
 		t.Fatalf("proxyDeletes=%d len(proxyEnvs)=%d, want 3/3", proxyDeletes, len(proxyEnvs))
 	}
-	if got := envVal(proxyEnvs[0], "ARTEX_SCOPE_DOMAINS"); got != "" {
-		t.Fatalf("initial ARTEX_SCOPE_DOMAINS = %q, want empty", got)
+	if got := envVal(proxyEnvs[0], "FIELDSTONE_SCOPE_DOMAINS"); got != "" {
+		t.Fatalf("initial FIELDSTONE_SCOPE_DOMAINS = %q, want empty", got)
 	}
-	approvedDomains := envVal(proxyEnvs[1], "ARTEX_SCOPE_DOMAINS")
+	approvedDomains := envVal(proxyEnvs[1], "FIELDSTONE_SCOPE_DOMAINS")
 	if approvedDomains != "xxx.com" {
-		t.Fatalf("approved ARTEX_SCOPE_DOMAINS = %q, want xxx.com", approvedDomains)
+		t.Fatalf("approved FIELDSTONE_SCOPE_DOMAINS = %q, want xxx.com", approvedDomains)
 	}
-	if got := envVal(proxyEnvs[2], "ARTEX_SCOPE_DOMAINS"); got != "" {
-		t.Fatalf("revoked ARTEX_SCOPE_DOMAINS = %q, want empty", got)
+	if got := envVal(proxyEnvs[2], "FIELDSTONE_SCOPE_DOMAINS"); got != "" {
+		t.Fatalf("revoked FIELDSTONE_SCOPE_DOMAINS = %q, want empty", got)
 	}
 
-	// Verify artex-egress-proxy's policy builder accepts xxx.com from that env var and denies other domains.
+	// Verify fieldstone-egress-proxy's policy builder accepts xxx.com from that env var and denies other domains.
 	pol, err := NewEgressPolicy("6", ParseCSV(approvedDomains), nil, nil)
 	if err != nil {
 		t.Fatalf("NewEgressPolicy: %v", err)
@@ -172,21 +172,21 @@ func TestDockerBackendRefreshesProxyAddrAfterRestart(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		switch r.Method + " " + r.URL.Path {
-		case "GET /networks/artex-task-7":
+		case "GET /networks/fieldstone-task-7":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 		case "GET /networks/egress-net":
 			_, _ = w.Write([]byte("{}"))
 		case "GET /networks":
 			_, _ = w.Write([]byte(`[{"Name":"egress-net","Driver":"bridge","IPAM":{"Config":[{"Subnet":"172.18.0.0/16"}]}}]`))
-		case "DELETE /containers/artex-egress-7", "DELETE /containers/artex-worker-7":
+		case "DELETE /containers/fieldstone-egress-7", "DELETE /containers/fieldstone-worker-7":
 			w.WriteHeader(http.StatusNotFound)
 		case "POST /networks/egress-net/connect":
 			w.WriteHeader(http.StatusNoContent)
 		case "POST /containers/create":
 			switch r.URL.Query().Get("name") {
-			case "artex-egress-7":
+			case "fieldstone-egress-7":
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "proxy-1"})
-			case "artex-worker-7":
+			case "fieldstone-worker-7":
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "worker-1"})
 			default:
 				http.NotFound(w, r)
@@ -201,7 +201,7 @@ func TestDockerBackendRefreshesProxyAddrAfterRestart(t *testing.T) {
 				w.WriteHeader(http.StatusInternalServerError)
 				return
 			}
-			fmt.Fprintf(w, `{"State":{"StartedAt":%q},"NetworkSettings":{"Networks":{"artex-task-7":{"IPAddress":%q}}}}`, proxyStartedAt, proxyIP)
+			fmt.Fprintf(w, `{"State":{"StartedAt":%q},"NetworkSettings":{"Networks":{"fieldstone-task-7":{"IPAddress":%q}}}}`, proxyStartedAt, proxyIP)
 		case "POST /containers/worker-1/exec":
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "exec-1"})
 		case "POST /exec/exec-1/start":
@@ -227,7 +227,7 @@ func TestDockerBackendRefreshesProxyAddrAfterRestart(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: Exec: %v", step, err)
 		}
-		want := []string{"artex-egress-7"}
+		want := []string{"fieldstone-egress-7"}
 		if wantIP != "" {
 			want = append(want, wantIP)
 		}
@@ -293,27 +293,27 @@ func TestDockerBackendExecReportsProxyAddrAtCompletion(t *testing.T) {
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
-		case "GET /networks/artex-task-8":
+		case "GET /networks/fieldstone-task-8":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 		case "GET /networks/egress-net":
 			_, _ = w.Write([]byte("{}"))
 		case "GET /networks":
 			_, _ = w.Write([]byte(`[{"Name":"egress-net","Driver":"bridge","IPAM":{"Config":[{"Subnet":"172.18.0.0/16"}]}}]`))
-		case "DELETE /containers/artex-egress-8":
+		case "DELETE /containers/fieldstone-egress-8":
 			w.WriteHeader(http.StatusNoContent)
-		case "DELETE /containers/artex-worker-8":
+		case "DELETE /containers/fieldstone-worker-8":
 			w.WriteHeader(http.StatusNotFound)
 		case "POST /networks/egress-net/connect":
 			w.WriteHeader(http.StatusNoContent)
 		case "POST /containers/create":
 			switch r.URL.Query().Get("name") {
-			case "artex-egress-8":
+			case "fieldstone-egress-8":
 				mu.Lock()
 				proxySeq++
 				id := fmt.Sprintf("proxy-%d", proxySeq)
 				mu.Unlock()
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": id})
-			case "artex-worker-8":
+			case "fieldstone-worker-8":
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "worker-1"})
 			default:
 				http.NotFound(w, r)
@@ -322,7 +322,7 @@ func TestDockerBackendExecReportsProxyAddrAtCompletion(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		case "GET /containers/proxy-1/json", "GET /containers/proxy-2/json":
 			n := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/containers/proxy-"), "/json")
-			fmt.Fprintf(w, `{"State":{"StartedAt":"2026-12-21T10:00:0%sZ"},"NetworkSettings":{"Networks":{"artex-task-8":{"IPAddress":"172.29.0.%s"}}}}`, n, n)
+			fmt.Fprintf(w, `{"State":{"StartedAt":"2026-12-21T10:00:0%sZ"},"NetworkSettings":{"Networks":{"fieldstone-task-8":{"IPAddress":"172.29.0.%s"}}}}`, n, n)
 		case "POST /containers/worker-1/exec":
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "exec-1"})
 		case "POST /exec/exec-1/start":
@@ -360,7 +360,7 @@ func TestDockerBackendExecReportsProxyAddrAtCompletion(t *testing.T) {
 	if err != nil || nestedErr != nil {
 		t.Fatalf("Exec: %v, nested Exec: %v", err, nestedErr)
 	}
-	want := []string{"artex-egress-8", "172.29.0.2"}
+	want := []string{"fieldstone-egress-8", "172.29.0.2"}
 	wantRevision := time.Date(2026, 12, 21, 10, 0, 2, 0, time.UTC).UnixNano()
 	if !slices.Equal(nestedResp.ProxyHosts, want) || nestedResp.ProxyRevision != wantRevision {
 		t.Fatalf("nested ProxyHosts = %q revision %d, want %q revision %d", nestedResp.ProxyHosts, nestedResp.ProxyRevision, want, wantRevision)
@@ -392,13 +392,13 @@ func TestDockerBackendExecReportsProxyAddrWhileLifecycleStalls(t *testing.T) {
 
 	fake := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {
-		case "GET /networks/artex-task-9":
+		case "GET /networks/fieldstone-task-9":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 		case "GET /networks/egress-net":
 			_, _ = w.Write([]byte("{}"))
 		case "GET /networks":
 			_, _ = w.Write([]byte(`[{"Name":"egress-net","Driver":"bridge","IPAM":{"Config":[{"Subnet":"172.18.0.0/16"}]}}]`))
-		case "DELETE /containers/artex-egress-9":
+		case "DELETE /containers/fieldstone-egress-9":
 			mu.Lock()
 			stall := started
 			mu.Unlock()
@@ -407,19 +407,19 @@ func TestDockerBackendExecReportsProxyAddrWhileLifecycleStalls(t *testing.T) {
 				<-release
 			}
 			w.WriteHeader(http.StatusNoContent)
-		case "DELETE /containers/artex-worker-9":
+		case "DELETE /containers/fieldstone-worker-9":
 			w.WriteHeader(http.StatusNotFound)
 		case "POST /networks/egress-net/connect":
 			w.WriteHeader(http.StatusNoContent)
 		case "POST /containers/create":
 			switch r.URL.Query().Get("name") {
-			case "artex-egress-9":
+			case "fieldstone-egress-9":
 				mu.Lock()
 				proxySeq++
 				id := fmt.Sprintf("proxy-%d", proxySeq)
 				mu.Unlock()
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": id})
-			case "artex-worker-9":
+			case "fieldstone-worker-9":
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "worker-1"})
 			default:
 				http.NotFound(w, r)
@@ -428,7 +428,7 @@ func TestDockerBackendExecReportsProxyAddrWhileLifecycleStalls(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		case "GET /containers/proxy-1/json", "GET /containers/proxy-2/json":
 			n := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/containers/proxy-"), "/json")
-			fmt.Fprintf(w, `{"State":{"StartedAt":"2026-12-21T10:00:0%sZ"},"NetworkSettings":{"Networks":{"artex-task-9":{"IPAddress":"172.29.0.%s"}}}}`, n, n)
+			fmt.Fprintf(w, `{"State":{"StartedAt":"2026-12-21T10:00:0%sZ"},"NetworkSettings":{"Networks":{"fieldstone-task-9":{"IPAddress":"172.29.0.%s"}}}}`, n, n)
 		case "POST /containers/worker-1/exec":
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "exec-1"})
 		case "POST /exec/exec-1/start":
@@ -499,7 +499,7 @@ func TestDockerBackendExecReportsProxyAddrWhileLifecycleStalls(t *testing.T) {
 	select {
 	case r := <-done:
 		done <- r
-		want := []string{"artex-egress-9"}
+		want := []string{"fieldstone-egress-9"}
 		wantRevision := time.Date(2026, 12, 21, 10, 0, 1, 0, time.UTC).UnixNano() + 1
 		if r.err != nil || !slices.Equal(r.resp.ProxyHosts, want) || r.resp.ProxyRevision != wantRevision {
 			t.Fatalf("Exec = %q revision %d, %v; want %q revision %d", r.resp.ProxyHosts, r.resp.ProxyRevision, r.err, want, wantRevision)
@@ -542,7 +542,7 @@ func TestTaskContainersRetireProxyAddr(t *testing.T) {
 // A first inspect that fails, or reads no start time, must still report one past
 // the old proxy's, and the next command reads what the inspect missed.
 func TestDockerBackendRecoversFromFailedFirstProxyInspect(t *testing.T) {
-	const name = "artex-egress-11"
+	const name = "fieldstone-egress-11"
 	base := time.Now().Add(-time.Hour)
 	labels := map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: "11", LabelComponent: ComponentProxy}
 
@@ -562,7 +562,7 @@ func TestDockerBackendRecoversFromFailedFirstProxyInspect(t *testing.T) {
 					switch r.Method + " " + r.URL.Path {
 					case "GET /containers/json":
 						_ = json.NewEncoder(w).Encode([]map[string]any{{"Id": proxyID, "Labels": labels}})
-					case "GET /networks/artex-task-11":
+					case "GET /networks/fieldstone-task-11":
 						_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 					case "GET /networks/egress-net":
 						_, _ = w.Write([]byte("{}"))
@@ -597,7 +597,7 @@ func TestDockerBackendRecoversFromFailedFirstProxyInspect(t *testing.T) {
 						case "no start time":
 							started = ""
 						}
-						fmt.Fprintf(w, `{"State":{"StartedAt":%q},"NetworkSettings":{"Networks":{"artex-task-11":{"IPAddress":"172.29.0.%d"}}}}`, started, proxies+1)
+						fmt.Fprintf(w, `{"State":{"StartedAt":%q},"NetworkSettings":{"Networks":{"fieldstone-task-11":{"IPAddress":"172.29.0.%d"}}}}`, started, proxies+1)
 					case "POST /networks/egress-net/connect", "POST /containers/worker-1/start":
 						w.WriteHeader(http.StatusNoContent)
 					case "POST /containers/worker-1/exec":
@@ -727,13 +727,13 @@ func TestDockerBackendKeepsProxyAddrWhenDeleteCannotRemoveProxy(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		switch r.Method + " " + r.URL.Path {
-		case "GET /networks/artex-task-10":
+		case "GET /networks/fieldstone-task-10":
 			_ = json.NewEncoder(w).Encode(map[string]any{"Internal": true, "Driver": "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": labels})
 		case "GET /networks/egress-net":
 			_, _ = w.Write([]byte("{}"))
 		case "GET /networks":
 			_, _ = w.Write([]byte(`[{"Name":"egress-net","Driver":"bridge","IPAM":{"Config":[{"Subnet":"172.18.0.0/16"}]}}]`))
-		case "DELETE /containers/artex-egress-10", "DELETE /containers/artex-worker-10", "DELETE /networks/artex-task-10":
+		case "DELETE /containers/fieldstone-egress-10", "DELETE /containers/fieldstone-worker-10", "DELETE /networks/fieldstone-task-10":
 			w.WriteHeader(http.StatusNotFound)
 		case "DELETE /containers/proxy-1":
 			http.Error(w, "device or resource busy", http.StatusInternalServerError)
@@ -743,10 +743,10 @@ func TestDockerBackendKeepsProxyAddrWhenDeleteCannotRemoveProxy(t *testing.T) {
 			w.WriteHeader(http.StatusNoContent)
 		case "POST /containers/create":
 			switch r.URL.Query().Get("name") {
-			case "artex-egress-10":
+			case "fieldstone-egress-10":
 				proxyCreates++
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "proxy-1"})
-			case "artex-worker-10":
+			case "fieldstone-worker-10":
 				workers++
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": fmt.Sprintf("worker-%d", workers)})
 			default:
@@ -762,7 +762,7 @@ func TestDockerBackendKeepsProxyAddrWhenDeleteCannotRemoveProxy(t *testing.T) {
 		case "POST /containers/worker-1/start", "POST /containers/worker-2/start":
 			w.WriteHeader(http.StatusNoContent)
 		case "GET /containers/proxy-1/json":
-			_, _ = w.Write([]byte(`{"State":{"StartedAt":"2026-12-21T10:00:00Z"},"NetworkSettings":{"Networks":{"artex-task-10":{"IPAddress":"172.29.0.2"}}}}`))
+			_, _ = w.Write([]byte(`{"State":{"StartedAt":"2026-12-21T10:00:00Z"},"NetworkSettings":{"Networks":{"fieldstone-task-10":{"IPAddress":"172.29.0.2"}}}}`))
 		case "POST /containers/worker-1/exec", "POST /containers/worker-2/exec":
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "exec-1"})
 		case "POST /exec/exec-1/start":
@@ -782,7 +782,7 @@ func TestDockerBackendKeepsProxyAddrWhenDeleteCannotRemoveProxy(t *testing.T) {
 	}
 	t.Cleanup(transport.CloseIdleConnections)
 
-	want := []string{"artex-egress-10", "172.29.0.2"}
+	want := []string{"fieldstone-egress-10", "172.29.0.2"}
 	revision := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC).UnixNano()
 	exec := func(step string) {
 		t.Helper()

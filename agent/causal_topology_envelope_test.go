@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func TestRenderProxyStacksFramesAndNeutralizesAdversarialTargetData(t *testing.T) {

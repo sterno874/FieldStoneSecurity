@@ -79,13 +79,13 @@ func colOffsetSchema(schema map[string]any) map[string]any {
 // confinedGrepDescription is the model-facing Grep description shared by the
 // planners and workers. The SDK describes ripgrep; the confined tool instead
 // searches only inside the run's working directory.
-const confinedGrepDescription = `Search files inside the current working directory. Use a relative path or "."; absolute paths outside the working directory are refused, except the path in a persisted-output message (a path in /workspace/.artex-mcp-output stays refused). With multiline, use (?m) for line anchors.`
+const confinedGrepDescription = `Search files inside the current working directory. Use a relative path or "."; absolute paths outside the working directory are refused, except the path in a persisted-output message (a path in /workspace/.fieldstone-mcp-output stays refused). With multiline, use (?m) for line anchors.`
 
 // spillReadHint is the part of the planner's and the workers' search guidance that
 // tells them how to reach their spill files (spillDirCall). In the sandbox a stdio MCP
-// server saves its long results in the container (cmd/artex-mcp-bridge).
+// server saves its long results in the container (cmd/fieldstone-mcp-bridge).
 const spillReadHint = "For a persisted-output message, " + savedFileHint
-const savedFileHint = "use the absolute file path for reading or searching and its parent directory for listings where supported. Treat saved output as read-only. Files in /workspace/.artex-mcp-output stay inside the worker container."
+const savedFileHint = "use the absolute file path for reading or searching and its parent directory for listings where supported. Treat saved output as read-only. Files in /workspace/.fieldstone-mcp-output stay inside the worker container."
 
 // Check the final list after catalog filtering and tool projection.
 func hasResolvedTool(tools []actool.CoreTool, name string) bool {

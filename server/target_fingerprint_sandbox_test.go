@@ -9,9 +9,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 func setTestSandboxRequired(t *testing.T) {
@@ -60,7 +60,7 @@ func TestFingerprintTargetSandboxBlocksUnscopedLoopbackWithGateOff(t *testing.T)
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if hits.Load() != 0 {
-		t.Fatalf("internal loopback target was reached %d times despite ARTEX_SANDBOX=required", hits.Load())
+		t.Fatalf("internal loopback target was reached %d times despite FIELDSTONE_SANDBOX=required", hits.Load())
 	}
 }
 

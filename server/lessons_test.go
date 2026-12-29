@@ -9,15 +9,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 func TestRSILessonsMode(t *testing.T) {
 	cases := map[string]string{"": "off", "off": "off", "shadow": "shadow", "INJECT": "inject", "nonsense": "off"}
 	for raw, want := range cases {
-		t.Setenv("ARTEX_RSI_LESSONS", raw)
+		t.Setenv("FIELDSTONE_RSI_LESSONS", raw)
 		if got := rsiLessonsMode(); got != want {
-			t.Fatalf("ARTEX_RSI_LESSONS=%q -> %q, want %q", raw, got, want)
+			t.Fatalf("FIELDSTONE_RSI_LESSONS=%q -> %q, want %q", raw, got, want)
 		}
 	}
 }
@@ -280,8 +280,8 @@ SELECT id,'completed','reproduced','{}'::jsonb FROM findings WHERE task_id=$1`, 
 	if code, _ := call(http.MethodPost, "/api/tasks/"+task.ID+"/lessons/extract?include_retests=bogus"); code != http.StatusBadRequest {
 		t.Fatalf("invalid include_retests status=%d, want 400", code)
 	}
-	// Default (ARTEX_RSI_AUTO_EXTRACT unset): unverified pending finding with retest extracts 0.
-	t.Setenv("ARTEX_RSI_AUTO_EXTRACT", "")
+	// Default (FIELDSTONE_RSI_AUTO_EXTRACT unset): unverified pending finding with retest extracts 0.
+	t.Setenv("FIELDSTONE_RSI_AUTO_EXTRACT", "")
 	code, out := call(http.MethodPost, "/api/tasks/"+task.ID+"/lessons/extract")
 	if code != http.StatusOK || int(out["extracted"].(float64)) != 0 {
 		t.Fatalf("default extract: status=%d body=%v, want 200 extracted=0", code, out)

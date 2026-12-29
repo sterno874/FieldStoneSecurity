@@ -30,7 +30,7 @@ const (
 	AuthHintUnknown   = "unknown"
 )
 
-// Canonical sink kinds mapped to ARTEX risk areas.
+// Canonical sink kinds mapped to FIELDSTONE risk areas.
 const (
 	SinkSQLi            = "sqli"
 	SinkRCE             = "rce"

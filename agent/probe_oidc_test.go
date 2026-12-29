@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 )
 
 func (o jwtOutput) posture() string {

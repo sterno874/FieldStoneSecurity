@@ -18,7 +18,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-CHART=$ROOT/deploy/helm/artex
+CHART=$ROOT/deploy/helm/fieldstone
 OUT=${OUT:-$(mktemp -d)}
 mkdir -p "$OUT"
 OUT=$(cd "$OUT" && pwd) # go build -C and go test run elsewhere
@@ -29,7 +29,7 @@ VALUES=$OUT/values
 mkdir -p "$VALUES"
 cp "$ROOT"/deploy/helm/test/values/*.yaml "$VALUES"/
 caps() { # caps <name> <cluster CIDRs> <API server CIDRs>: 8 public denied CIDRs
-	printf 'images:\n  tag: "0.8.0"\nexistingSecret: artex-secrets\nsandbox:\n  clusterCIDRs: [%s]\n  proxyDeniedCIDRs: [%s]\nnetworkPolicy:\n  apiServerCIDRs: [%s]\n' \
+	printf 'images:\n  tag: "0.8.0"\nexistingSecret: fieldstone-secrets\nsandbox:\n  clusterCIDRs: [%s]\n  proxyDeniedCIDRs: [%s]\nnetworkPolicy:\n  apiServerCIDRs: [%s]\n' \
 		"$2" "$(printf '"45.0.%d.0/24",' 1 2 3 4 5 6 7 8 | sed 's/,$//')" "$3" >"$VALUES/$1.yaml"
 }
 caps caps-ipv4 "$(printf '"34.%d.0.0/20",' 0 1 2 3 4 5 6 7 | sed 's/,$//')" "$(printf '"35.1.0.%d/32",' 1 2 3 4 5 6 7 8 | sed 's/,$//')"
@@ -52,7 +52,7 @@ SETS=(minimal full no-netpol public-ranges caps-ipv4 caps-ipv6 jepa jepa-weights
 declare -A SERVICE_IP=([minimal]=10.43.0.1 [full]=10.43.0.1 [no-netpol]=10.96.0.1 [public-ranges]=34.118.224.1 [caps-ipv4]=35.1.0.1 [caps-ipv6]=34.0.0.1 [jepa]=10.43.0.1 [jepa-weights]=10.43.0.1)
 failed=0
 fail() { echo "FAIL: $*"; failed=$((failed + 1)); }
-render() { "$HELM" template rel "$CHART" -n artex "$@"; }
+render() { "$HELM" template rel "$CHART" -n fieldstone "$@"; }
 
 # Bounded worker pool: each task writes stdout/stderr to $JOBDIR/<id>.out,
 # its exit status to $JOBDIR/<id>.rc, and one line per failure to
@@ -161,7 +161,7 @@ task_refuse() {
 }
 task_chartcheck_env() {
 	local name=$1 rendered=$2 service_ip=$3
-	"$OUT/chartcheck" env "$rendered" artex "$service_ip" >"$OUT/req/$name-env.json"
+	"$OUT/chartcheck" env "$rendered" fieldstone "$service_ip" >"$OUT/req/$name-env.json"
 }
 task_chartcheck() {
 	local fails=$1 set=$2
@@ -329,8 +329,8 @@ refuse cluster-cidr-mapped 'sandbox/clusterCIDRs/0' "${M[@]}" --set-json 'sandbo
 refuse denied-ipv6 'sandbox/proxyDeniedCIDRs/0' "${M[@]}" --set-json 'sandbox.proxyDeniedCIDRs=["fd00::/8"]'
 refuse external-db-no-host 'postgres.external.host is required' "${M[@]}" --set postgres.enabled=false
 refuse env-secret-name "invalid propertyName 'FOO_TOKEN'" "${M[@]}" --set panel.env.FOO_TOKEN=x
-refuse env-chart-name "invalid propertyName 'ARTEX_PG_HOST'" "${M[@]}" --set panel.env.ARTEX_PG_HOST=x
-refuse env-jepa-name "invalid propertyName 'ARTEX_JEPA_URL'" "${M[@]}" --set panel.env.ARTEX_JEPA_URL=x
+refuse env-chart-name "invalid propertyName 'FIELDSTONE_PG_HOST'" "${M[@]}" --set panel.env.FIELDSTONE_PG_HOST=x
+refuse env-jepa-name "invalid propertyName 'FIELDSTONE_JEPA_URL'" "${M[@]}" --set panel.env.FIELDSTONE_JEPA_URL=x
 refuse jepa-mode-off 'jepa/mode' -f "$VALUES/jepa.yaml" --set jepa.mode=off
 refuse jepa-weights-no-sha256 'jepa.weights needs both url and sha256' -f "$VALUES/jepa.yaml" --set-string jepa.weights.url=https://weights.example.com/model.safetensors
 refuse jepa-weights-no-url 'jepa.weights needs both url and sha256' -f "$VALUES/jepa-weights.yaml" --set-string jepa.weights.url=
@@ -366,7 +366,7 @@ pool_reset
 for set in "${SETS[@]}"; do
 	pool_run "env-$set" env "$set" "$OUT/$set-1.31.0.yaml" "${SERVICE_IP[$set]}"
 done
-# A Service IP outside both CIDR lists: the backend adds it to ARTEX_NEVER_CIDRS
+# A Service IP outside both CIDR lists: the backend adds it to FIELDSTONE_NEVER_CIDRS
 # and the policies refuse its egress proxy pods (fail closed).
 pool_run "env-minimal+svcout" env minimal+svcout "$OUT/minimal-1.31.0.yaml" 192.0.2.10
 pool_wait_all
@@ -382,7 +382,7 @@ for id in "${POOL_IDS[@]}"; do
 		exit "$env_rc"
 	fi
 done
-(cd "$ROOT" && ARTEX_CHART_CHECK_DIR=$OUT/req go test ./sandbox -run '^TestKubeChartRequests$' -count=1 -v) >"$OUT/requests.log" 2>&1 || true
+(cd "$ROOT" && FIELDSTONE_CHART_CHECK_DIR=$OUT/req go test ./sandbox -run '^TestKubeChartRequests$' -count=1 -v) >"$OUT/requests.log" 2>&1 || true
 if ! grep -q '^--- PASS: TestKubeChartRequests ' "$OUT/requests.log"; then
 	fail "TestKubeChartRequests did not pass: $(tail -20 "$OUT/requests.log")"
 fi

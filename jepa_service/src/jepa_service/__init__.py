@@ -1,1 +1,1 @@
-"""artex-jepa: optional world model scorer of the ARTEX panel."""
+"""fieldstone-jepa: optional world model scorer of the FIELDSTONE panel."""

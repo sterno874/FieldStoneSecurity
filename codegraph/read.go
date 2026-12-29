@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // Bounds of one file. No source that people write comes near them.

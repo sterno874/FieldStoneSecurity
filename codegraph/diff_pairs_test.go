@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/codegraph/gitobj"
+	"github.com/Autumn-27/fieldstone/codegraph/gitobj"
 )
 
 func diffRenames(old, now map[string]string) *diffRun {

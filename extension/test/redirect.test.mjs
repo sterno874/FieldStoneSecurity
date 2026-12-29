@@ -9,7 +9,7 @@ function load({ body = "", base64Encoded = false } = {}) {
   const listeners = {};
   const posted = [];
   const commands = [];
-  const store = { serverUrl: "https://artex.local", token: "t" };
+  const store = { serverUrl: "https://fieldstone.local", token: "t" };
   const chrome = {
     storage: {
       session: { set: async () => {} },

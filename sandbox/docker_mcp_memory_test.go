@@ -72,10 +72,10 @@ func TestMCPHeavyLimit(t *testing.T) {
 }
 
 const budgetID = "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
-const budgetList = `[{"Id":"` + budgetID + `","Labels":{"artex.managed_by":"artex-runner","artex.component":"mcp"}}]`
+const budgetList = `[{"Id":"` + budgetID + `","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"mcp"}}]`
 
 // Fixed inspect response for the t1 fixture profile, independent of the create request.
-const budgetInspect = `{"Id":"` + budgetID + `","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.component":"mcp","artex.task":"t1","artex.mcp":"fixture","artex.mcp_config":"c87a5b82cf0221c4b144d45fb75bbc487bd14250b7ae62373126d8bf622373d9"}},"HostConfig":{"Memory":536870912,"MemorySwap":536870912}}`
+const budgetInspect = `{"Id":"` + budgetID + `","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"mcp","fieldstone.task":"t1","fieldstone.mcp":"fixture","fieldstone.mcp_config":"c87a5b82cf0221c4b144d45fb75bbc487bd14250b7ae62373126d8bf622373d9"}},"HostConfig":{"Memory":536870912,"MemorySwap":536870912}}`
 
 func TestMCPVerifyBeforeStart(t *testing.T) {
 	uncapped := strings.Replace(budgetInspect, `"Memory":536870912,"MemorySwap":536870912`, `"Memory":0,"MemorySwap":-1`, 1)
@@ -149,9 +149,9 @@ func TestMCPBudgetRejectsUncertainInventory(t *testing.T) {
 		{"folded memory", budgetList, strings.Replace(budgetInspect, `"Memory":`, `"memory":1073741824,"Memory":`, 1)},
 		{"folded swap", budgetList, strings.Replace(budgetInspect, `"MemorySwap":`, `"memorySWAP":-1,"MemorySwap":`, 1)},
 		{"missing labels", `[{"Id":"` + budgetID + `","Labels":{}}]`, ""},
-		{"short ID", `[{"Id":"a","Labels":{"artex.managed_by":"artex-runner","artex.component":"mcp"}}]`, budgetInspect},
-		{"different ID", budgetList, `{"Id":"other","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.component":"mcp"}},"HostConfig":{"Memory":134217728}}`},
-		{"wrong component", budgetList, `{"Id":"` + budgetID + `","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.component":"worker"}},"HostConfig":{"Memory":134217728}}`},
+		{"short ID", `[{"Id":"a","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"mcp"}}]`, budgetInspect},
+		{"different ID", budgetList, `{"Id":"other","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"mcp"}},"HostConfig":{"Memory":134217728}}`},
+		{"wrong component", budgetList, `{"Id":"` + budgetID + `","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"worker"}},"HostConfig":{"Memory":134217728}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newFakeDockerBackendWithConfig(t, DockerConfig{MCPMemoryBudgetMiB: 1024}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -202,7 +202,7 @@ func TestMCPBudgetTaskLockHandoff(t *testing.T) {
 	}))
 	task := seedMCP(t, b)
 	task.mcps = nil
-	other := seedTask(b, "t2", "worker-2", "proxy-2", "artex-task-t2")
+	other := seedTask(b, "t2", "worker-2", "proxy-2", "fieldstone-task-t2")
 	other.scopeHash = scopeFingerprint(nil, nil, nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -324,7 +324,7 @@ func TestMCPBudgetConcurrentStarts(t *testing.T) {
 	}))
 	first := seedMCP(t, b)
 	first.mcps = nil
-	second := seedTask(b, "t2", "worker-2", "proxy-2", "artex-task-t2")
+	second := seedTask(b, "t2", "worker-2", "proxy-2", "fieldstone-task-t2")
 	second.scopeHash = scopeFingerprint(nil, nil, nil)
 	done := make(chan string, 2)
 	for _, id := range []string{"t1", "t2"} {
@@ -496,7 +496,7 @@ func TestMCPBudgetLostCreate(t *testing.T) {
 				w.WriteHeader(503)
 				return
 			}
-			fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.task":"t1","artex.component":"mcp","artex.mcp":"fixture"}}}`)
+			fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.task":"t1","fieldstone.component":"mcp","fieldstone.mcp":"fixture"}}}`)
 		case "/containers/" + budgetID + "/json":
 			fmt.Fprint(w, budgetInspect)
 		case "/containers/" + budgetID:
@@ -618,7 +618,7 @@ func TestMCPBudgetLateCreate(t *testing.T) {
 						http.NotFound(w, r)
 						return
 					}
-					fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.task":"t1","artex.component":"mcp","artex.mcp":"fixture"}}}`)
+					fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.task":"t1","fieldstone.component":"mcp","fieldstone.mcp":"fixture"}}}`)
 				case "/containers/" + budgetID + "/json":
 					fmt.Fprint(w, budgetInspect)
 				case "/containers/" + budgetID:
@@ -685,7 +685,7 @@ func TestMCPBudgetPendingReservation(t *testing.T) {
 				fmt.Fprint(w, "[]")
 			}
 		case "/containers/" + budgetID + "/json":
-			fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"artex.managed_by":"artex-runner","artex.task":"t1","artex.component":"mcp","artex.mcp":"fixture"}},"HostConfig":{"Memory":536870912}}`)
+			fmt.Fprint(w, `{"Id":"`+budgetID+`","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.task":"t1","fieldstone.component":"mcp","fieldstone.mcp":"fixture"}},"HostConfig":{"Memory":536870912}}`)
 		case "/containers/create":
 			if truncated.Load() {
 				fmt.Fprint(w, `{"Id":`)

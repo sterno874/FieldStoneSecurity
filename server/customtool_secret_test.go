@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/notify"
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/notify"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

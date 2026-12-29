@@ -1,4 +1,4 @@
-// Package proxyguard holds what ARTEX's proxies share: how many CONNECT tunnels
+// Package proxyguard holds what FIELDSTONE's proxies share: how many CONNECT tunnels
 // are open at once, how long one may stay open without moving a byte, the
 // methods no proxy forwards and the names under which headers are compared.
 package proxyguard

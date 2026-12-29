@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 // In sandbox mode the worker container has no local resolver by design, so

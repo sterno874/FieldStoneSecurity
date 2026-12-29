@@ -20,7 +20,7 @@ func TestWebhookContentTypeOverridesNonCanonicalHeader(t *testing.T) {
 	cfg := map[string]any{
 		"url":          srv.URL,
 		"method":       http.MethodPost,
-		"content_type": "application/vnd.artex+json",
+		"content_type": "application/vnd.fieldstone+json",
 		"headers": map[string]any{
 			"content-type": "application/json",
 			"CONTENT-TYPE": "text/plain",
@@ -32,8 +32,8 @@ func TestWebhookContentTypeOverridesNonCanonicalHeader(t *testing.T) {
 		if _, err := (webhookChannel{}).Send(context.Background(), cfg, singleMsg()); err != nil {
 			t.Fatalf("attempt %d: Send failed: %v", i, err)
 		}
-		if gotCT != "application/vnd.artex+json" {
-			t.Fatalf("attempt %d: Content-Type = %q, want %q", i, gotCT, "application/vnd.artex+json")
+		if gotCT != "application/vnd.fieldstone+json" {
+			t.Fatalf("attempt %d: Content-Type = %q, want %q", i, gotCT, "application/vnd.fieldstone+json")
 		}
 		if gotCustom != "kept" {
 			t.Fatalf("attempt %d: X-Custom = %q, want %q", i, gotCustom, "kept")

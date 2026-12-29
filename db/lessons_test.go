@@ -2109,9 +2109,9 @@ func TestRSILessonAutoExtractEnabled(t *testing.T) {
 		"on":       true,
 	}
 	for raw, want := range cases {
-		t.Setenv("ARTEX_RSI_AUTO_EXTRACT", raw)
+		t.Setenv("FIELDSTONE_RSI_AUTO_EXTRACT", raw)
 		if got := RSIAutoExtractEnabled(); got != want {
-			t.Fatalf("ARTEX_RSI_AUTO_EXTRACT=%q -> %v, want %v", raw, got, want)
+			t.Fatalf("FIELDSTONE_RSI_AUTO_EXTRACT=%q -> %v, want %v", raw, got, want)
 		}
 	}
 }
@@ -2316,7 +2316,7 @@ func TestExtractLessonsUnattendedVerifiedAndRetestPG(t *testing.T) {
 	t.Cleanup(func() { cleanupExec(t, d, `DELETE FROM findings WHERE id=$1`, fid2) })
 	rid := insertLessonRetestStatus(t, d, fid2, "completed", "reproduced")
 
-	t.Setenv("ARTEX_RSI_AUTO_EXTRACT", "true")
+	t.Setenv("FIELDSTONE_RSI_AUTO_EXTRACT", "true")
 	if _, err := d.ExtractLessonsForTask(t.Context(), task.ID); err != nil {
 		t.Fatal(err)
 	}

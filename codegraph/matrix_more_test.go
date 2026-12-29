@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // matrixGap is a project with a route that lacks what stands between the marks. want is

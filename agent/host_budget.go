@@ -378,7 +378,7 @@ func WithHostSignals(ctx context.Context, s HostSignals) context.Context {
 	return context.WithValue(ctx, hostSignalsKey{}, s)
 }
 
-const hostCooldownNote = "These hosts refuse this client for now. ARTEX starts no intent on them, keeps the open ones, sends one light request when the cooldown ends and goes on by itself. Do not add an intent that is already open, and do not look for a way around the ban. Plan work on the other hosts, or work that needs no request."
+const hostCooldownNote = "These hosts refuse this client for now. FIELDSTONE starts no intent on them, keeps the open ones, sends one light request when the cooldown ends and goes on by itself. Do not add an intent that is already open, and do not look for a way around the ban. Plan work on the other hosts, or work that needs no request."
 
 const hostBudgetNote = "Advice, not a limit. mu goes from 0 to 1: a high mu means that the host took much of the recent spend and gave less for it than the others. What was already spent on it is no reason to go on: prefer another host or a new approach, unless you hold a concrete lead there."
 

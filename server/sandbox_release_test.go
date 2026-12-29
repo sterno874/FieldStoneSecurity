@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 type recordingSandboxClient struct {
@@ -212,7 +212,7 @@ func TestFinishTaskChatReapsAlreadyTerminalTask(t *testing.T) {
 
 func pausedReapFixture(t *testing.T, id string) (*Server, *recordingSandboxClient) {
 	t.Helper()
-	t.Setenv("ARTEX_PAUSED_SANDBOX_IDLE_WAIT", "1h")
+	t.Setenv("FIELDSTONE_PAUSED_SANDBOX_IDLE_WAIT", "1h")
 	task := newTestTaskHandle(id, "running")
 	task.updateLifecycle(func(st *taskLifecycleState) {
 		st.Paused = true
@@ -246,7 +246,7 @@ func TestReapIdlePausedSandboxAfterGrace(t *testing.T) {
 }
 
 func TestReapIdlePausedSandboxSkipsBusyQueuedRevivedAndNonNumeric(t *testing.T) {
-	t.Setenv("ARTEX_PAUSED_SANDBOX_IDLE_WAIT", "1h")
+	t.Setenv("FIELDSTONE_PAUSED_SANDBOX_IDLE_WAIT", "1h")
 
 	pausedTask := newTestTaskHandle("21", "running")
 	pausedTask.updateLifecycle(func(s *taskLifecycleState) { s.Paused = true })
@@ -690,7 +690,7 @@ func TestPausedSandboxGraceEnv(t *testing.T) {
 		{"", 30 * time.Minute}, {" 45m ", 45 * time.Minute}, {"90s", 90 * time.Second},
 		{"bad", 30 * time.Minute}, {"0", 30 * time.Minute}, {"-1s", 30 * time.Minute},
 	} {
-		t.Setenv("ARTEX_PAUSED_SANDBOX_IDLE_WAIT", tc.raw)
+		t.Setenv("FIELDSTONE_PAUSED_SANDBOX_IDLE_WAIT", tc.raw)
 		if s.pausedSandboxIdleEnough("1", "first", now.Add(tc.want-time.Nanosecond)) || !s.pausedSandboxIdleEnough("1", "first", now.Add(tc.want)) {
 			t.Errorf("grace for %q should be %v", tc.raw, tc.want)
 		}
@@ -833,7 +833,7 @@ func TestIdleReapUnconfirmedHTTPDelete(t *testing.T) {
 func TestIdleReapPanelRestart(t *testing.T) {
 	s, task, _, _ := newArchiveSandboxFixture(t)
 	task.updateLifecycle(func(st *taskLifecycleState) { st.Paused = true })
-	t.Setenv("ARTEX_PAUSED_SANDBOX_IDLE_WAIT", "30m")
+	t.Setenv("FIELDSTONE_PAUSED_SANDBOX_IDLE_WAIT", "30m")
 	client := &recordingSandboxClient{health: sandbox.HealthResponse{
 		OK: true, Docker: true, Workers: 1, TaskIDs: []string{task.ID},
 		InventoryStatus: sandbox.InventoryComplete, TaskGenerations: map[string]string{task.ID: "first"},

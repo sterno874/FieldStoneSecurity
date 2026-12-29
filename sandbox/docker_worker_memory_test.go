@@ -57,7 +57,7 @@ func workerMemoryBackend(t *testing.T, cfg DockerConfig) (*DockerBackend, func()
 			w.WriteHeader(http.StatusNotFound)
 		case r.Method == http.MethodPost && r.URL.Path == "/containers/create":
 			name := r.URL.Query().Get("name")
-			if strings.HasPrefix(name, "artex-worker-") {
+			if strings.HasPrefix(name, "fieldstone-worker-") {
 				var spec struct {
 					Labels     map[string]string
 					HostConfig struct {
@@ -66,7 +66,7 @@ func workerMemoryBackend(t *testing.T, cfg DockerConfig) (*DockerBackend, func()
 				}
 				_ = json.NewDecoder(r.Body).Decode(&spec)
 				mu.Lock()
-				got, label = spec.HostConfig.Memory, spec.Labels["artex.worker_memory_profile"]
+				got, label = spec.HostConfig.Memory, spec.Labels["fieldstone.worker_memory_profile"]
 				mu.Unlock()
 				_ = json.NewEncoder(w).Encode(map[string]string{"Id": "worker-1"})
 				return
@@ -125,12 +125,12 @@ func TestComposeWorkerMemory(t *testing.T) {
 			if err := yaml.Unmarshal(raw, &project); err != nil {
 				t.Fatal(err)
 			}
-			const want = "${ARTEX_WORKER_MEMORY_MIB:-}"
-			if got := project.Services["artex-runner"].Environment[EnvWorkerMemoryMiB]; got != want {
-				t.Errorf("artex-runner %s = %q, want %q", EnvWorkerMemoryMiB, got, want)
+			const want = "${FIELDSTONE_WORKER_MEMORY_MIB:-${ARTEX_WORKER_MEMORY_MIB:-}}"
+			if got := project.Services["fieldstone-runner"].Environment[EnvWorkerMemoryMiB]; got != want {
+				t.Errorf("fieldstone-runner %s = %q, want %q", EnvWorkerMemoryMiB, got, want)
 			}
 			for name, svc := range project.Services {
-				if _, ok := svc.Environment[EnvWorkerMemoryMiB]; ok && name != "artex-runner" {
+				if _, ok := svc.Environment[EnvWorkerMemoryMiB]; ok && name != "fieldstone-runner" {
 					t.Errorf("unexpected %s on %s", EnvWorkerMemoryMiB, name)
 				}
 			}

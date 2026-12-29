@@ -3,10 +3,10 @@
 #   EGRESS_MODE             monitor (default when scope lists empty: log only) |
 #                           enforce (default when scope lists populated: log + reject) |
 #                           off (DNS only)
-#   ARTEX_SUBNET            the ARTEX docker network (must match docker-compose.yml)
-#   ARTEX_GATEWAY           bridge gateway IP; dnsmasq listens here
-#   ARTEX_BRIDGE            optional bridge interface name (auto-discovered from ARTEX_GATEWAY)
-#   ARTEX_SUBNET6           optional IPv6 subnet; when set, enforce also drops its egress
+#   FIELDSTONE_SUBNET            the FIELDSTONE docker network (must match docker-compose.yml)
+#   FIELDSTONE_GATEWAY           bridge gateway IP; dnsmasq listens here
+#   FIELDSTONE_BRIDGE            optional bridge interface name (auto-discovered from FIELDSTONE_GATEWAY)
+#   FIELDSTONE_SUBNET6           optional IPv6 subnet; when set, enforce also drops its egress
 #   EGRESS_FILTER_GATEWAY   1 = in enforce, also drop non-DNS traffic from the subnet to the
 #                           host/gateway (closes the host-proxy bypass). Off by default because
 #                           it edits the host INPUT chain. See README "Known gaps".
@@ -18,13 +18,13 @@
 # Fail-closed (enforce): a blanket deny for the subnet's egress is installed BEFORE the allowlist
 # is built and removed only after setup completes. If any setup step fails, the ERR trap leaves
 # that deny in place and exits non-zero, so Docker restarts the guard while traffic stays blocked.
-# The operator then sees the ARTEX container lose outbound connectivity (except DNS) until the
+# The operator then sees the FIELDSTONE container lose outbound connectivity (except DNS) until the
 # guard comes up cleanly. In monitor/off mode a setup failure is non-fatal by design (log only).
 set -Eeuo pipefail   # -E so the ERR trap fires for failures inside functions (apply_rules)
 
-SUBNET="${ARTEX_SUBNET:?ARTEX_SUBNET required}"
-GW="${ARTEX_GATEWAY:?ARTEX_GATEWAY required}"
-SUBNET6="${ARTEX_SUBNET6:-}"
+SUBNET="${FIELDSTONE_SUBNET:?FIELDSTONE_SUBNET required}"
+GW="${FIELDSTONE_GATEWAY:?FIELDSTONE_GATEWAY required}"
+SUBNET6="${FIELDSTONE_SUBNET6:-}"
 FILTER_GW="${EGRESS_FILTER_GATEWAY:-0}"
 ALLOW_REBIND="${EGRESS_ALLOW_DNS_REBIND:-0}"
 REBIND_DOMAINS="${EGRESS_REBIND_DOMAINS:-}"
@@ -41,10 +41,10 @@ command -v ip6tables-nft >/dev/null 2>&1 && IP6T=ip6tables-nft
 IP_BIN="${IP_BIN:-ip}"
 CONNTRACK="${CONNTRACK_BIN:-conntrack}"
 
-BOOT_CMT="artex-egress-bootstrap-deny"
-SPOOF_CMT="artex-egress-antispoof"
-V6_CMT="artex-egress-v6-deny"
-V6_BR_CMT="artex-egress-v6-bridge-deny"
+BOOT_CMT="fieldstone-egress-bootstrap-deny"
+SPOOF_CMT="fieldstone-egress-antispoof"
+V6_CMT="fieldstone-egress-v6-deny"
+V6_BR_CMT="fieldstone-egress-v6-bridge-deny"
 
 log() { echo "[egress-guard] $*"; }
 
@@ -58,8 +58,8 @@ validate_bridge_name() {
 
 discover_bridge() {
   local br=""
-  if [ -n "${ARTEX_BRIDGE:-}" ]; then
-    br="$ARTEX_BRIDGE"
+  if [ -n "${FIELDSTONE_BRIDGE:-}" ]; then
+    br="$FIELDSTONE_BRIDGE"
   elif command -v "$IP_BIN" >/dev/null 2>&1; then
     br="$("$IP_BIN" -o -4 addr show to "$GW" 2>/dev/null | awk '{print $2; exit}' || true)"
     if [ -z "$br" ]; then
@@ -103,7 +103,7 @@ ensure_docker_user() {
 
 bootstrap_deny_subnet() {
   # enforce only: install bridge-independent subnet deny before bridge discovery/validation
-  # so a failure anywhere in setup (including an invalid ARTEX_BRIDGE) fails closed.
+  # so a failure anywhere in setup (including an invalid FIELDSTONE_BRIDGE) fails closed.
   [ "$MODE" = enforce ] || return 0
   if ! $IPT -C DOCKER-USER -s "$SUBNET" ! -d "$SUBNET" -m comment --comment "$BOOT_CMT" -j DROP 2>/dev/null; then
     $IPT -I DOCKER-USER 1 -s "$SUBNET" ! -d "$SUBNET" -m comment --comment "$BOOT_CMT" -j DROP
@@ -134,7 +134,7 @@ bootstrap_deny_bridge() {
           || log "WARN: ip6tables unavailable; IPv6 bridge egress NOT filtered"
       fi
     elif [ -z "$SUBNET6" ]; then
-      log "WARN: ARTEX_SUBNET6 unset; IPv6 egress is NOT filtered (keep the ARTEX network IPv4-only)"
+      log "WARN: FIELDSTONE_SUBNET6 unset; IPv6 egress is NOT filtered (keep the FIELDSTONE network IPv4-only)"
     fi
   fi
 }
@@ -181,34 +181,34 @@ cleanup_active_rules() {
     while $IPT -C INPUT -i "$BRIDGE" ! -s "$SUBNET" -m comment --comment "$SPOOF_CMT" -j DROP 2>/dev/null; do
       $IPT -D INPUT -i "$BRIDGE" ! -s "$SUBNET" -m comment --comment "$SPOOF_CMT" -j DROP
     done
-    while $IPT -C DOCKER-USER -i "$BRIDGE" ! -d "$SUBNET" -j ARTEX-EGRESS 2>/dev/null; do
-      $IPT -D DOCKER-USER -i "$BRIDGE" ! -d "$SUBNET" -j ARTEX-EGRESS
+    while $IPT -C DOCKER-USER -i "$BRIDGE" ! -d "$SUBNET" -j FIELDSTONE-EGRESS 2>/dev/null; do
+      $IPT -D DOCKER-USER -i "$BRIDGE" ! -d "$SUBNET" -j FIELDSTONE-EGRESS
     done
-    while $IPT -C INPUT -i "$BRIDGE" -d "$GW" -j ARTEX-EGRESS-HOST 2>/dev/null; do
-      $IPT -D INPUT -i "$BRIDGE" -d "$GW" -j ARTEX-EGRESS-HOST
+    while $IPT -C INPUT -i "$BRIDGE" -d "$GW" -j FIELDSTONE-EGRESS-HOST 2>/dev/null; do
+      $IPT -D INPUT -i "$BRIDGE" -d "$GW" -j FIELDSTONE-EGRESS-HOST
     done
-    while $IPT -t nat -C PREROUTING -i "$BRIDGE" -j ARTEX-DNS 2>/dev/null; do
-      $IPT -t nat -D PREROUTING -i "$BRIDGE" -j ARTEX-DNS
+    while $IPT -t nat -C PREROUTING -i "$BRIDGE" -j FIELDSTONE-DNS 2>/dev/null; do
+      $IPT -t nat -D PREROUTING -i "$BRIDGE" -j FIELDSTONE-DNS
     done
   fi
   # filter table: detach and delete our chain
-  while $IPT -C DOCKER-USER -s "$SUBNET" ! -d "$SUBNET" -j ARTEX-EGRESS 2>/dev/null; do
-    $IPT -D DOCKER-USER -s "$SUBNET" ! -d "$SUBNET" -j ARTEX-EGRESS
+  while $IPT -C DOCKER-USER -s "$SUBNET" ! -d "$SUBNET" -j FIELDSTONE-EGRESS 2>/dev/null; do
+    $IPT -D DOCKER-USER -s "$SUBNET" ! -d "$SUBNET" -j FIELDSTONE-EGRESS
   done
-  $IPT -F ARTEX-EGRESS 2>/dev/null || true
-  $IPT -X ARTEX-EGRESS 2>/dev/null || true
+  $IPT -F FIELDSTONE-EGRESS 2>/dev/null || true
+  $IPT -X FIELDSTONE-EGRESS 2>/dev/null || true
   # optional host INPUT filter for the gateway
-  while $IPT -C INPUT -s "$SUBNET" -d "$GW" -j ARTEX-EGRESS-HOST 2>/dev/null; do
-    $IPT -D INPUT -s "$SUBNET" -d "$GW" -j ARTEX-EGRESS-HOST
+  while $IPT -C INPUT -s "$SUBNET" -d "$GW" -j FIELDSTONE-EGRESS-HOST 2>/dev/null; do
+    $IPT -D INPUT -s "$SUBNET" -d "$GW" -j FIELDSTONE-EGRESS-HOST
   done
-  $IPT -F ARTEX-EGRESS-HOST 2>/dev/null || true
-  $IPT -X ARTEX-EGRESS-HOST 2>/dev/null || true
+  $IPT -F FIELDSTONE-EGRESS-HOST 2>/dev/null || true
+  $IPT -X FIELDSTONE-EGRESS-HOST 2>/dev/null || true
   # nat table: DNS redirect
-  while $IPT -t nat -C PREROUTING -s "$SUBNET" -j ARTEX-DNS 2>/dev/null; do
-    $IPT -t nat -D PREROUTING -s "$SUBNET" -j ARTEX-DNS
+  while $IPT -t nat -C PREROUTING -s "$SUBNET" -j FIELDSTONE-DNS 2>/dev/null; do
+    $IPT -t nat -D PREROUTING -s "$SUBNET" -j FIELDSTONE-DNS
   done
-  $IPT -t nat -F ARTEX-DNS 2>/dev/null || true
-  $IPT -t nat -X ARTEX-DNS 2>/dev/null || true
+  $IPT -t nat -F FIELDSTONE-DNS 2>/dev/null || true
+  $IPT -t nat -X FIELDSTONE-DNS 2>/dev/null || true
   # persistent IPv6 deny rules installed in apply_rules
   if command -v "$IP6T" >/dev/null 2>&1; then
     if [ -n "$SUBNET6" ]; then
@@ -244,8 +244,8 @@ apply_rules() {
   # Defense-in-depth hard-deny set: loopback, unspecified, link-local/IMDS,
   # CGNAT, and non-RFC1918 cloud metadata endpoints that dnsmasq stop-dns-rebind
   # does not filter on its own.
-  ipset create artex_never hash:net -exist
-  ipset flush artex_never
+  ipset create fieldstone_never hash:net -exist
+  ipset flush fieldstone_never
   local never_cidr
   for never_cidr in \
     0.0.0.0/8 \
@@ -255,87 +255,87 @@ apply_rules() {
     100.100.100.200/32 \
     168.63.129.16/32 \
     192.0.0.192/32; do
-    ipset add artex_never "$never_cidr" -exist
+    ipset add fieldstone_never "$never_cidr" -exist
   done
 
-  ipset create artex_allow hash:ip timeout "$TIMEOUT" -exist
-  ipset flush artex_allow   # drop IPs allowed in a previous run: a host removed from the
+  ipset create fieldstone_allow hash:ip timeout "$TIMEOUT" -exist
+  ipset flush fieldstone_allow   # drop IPs allowed in a previous run: a host removed from the
                             # lists must not stay reachable until the ipset timeout expires.
-  ipset create artex_scope hash:net -exist
-  ipset flush artex_scope
+  ipset create fieldstone_scope hash:net -exist
+  ipset flush fieldstone_scope
   local n=0
-  while read -r cidr; do ipset add artex_scope "$cidr" -exist && n=$((n+1)); done < <(read_list "$LISTS/scope-cidrs.txt")
+  while read -r cidr; do ipset add fieldstone_scope "$cidr" -exist && n=$((n+1)); done < <(read_list "$LISTS/scope-cidrs.txt")
   log "scope CIDRs loaded: $n"
 
   [ "$MODE" = off ] && { log "mode off: no firewall rules"; return; }
 
   if [ "$MODE" = enforce ] && [ -z "$BRIDGE" ]; then
-    log "FATAL: unable to discover bridge interface for ARTEX_GATEWAY=$GW; set ARTEX_BRIDGE explicitly"
+    log "FATAL: unable to discover bridge interface for FIELDSTONE_GATEWAY=$GW; set FIELDSTONE_BRIDGE explicitly"
     return 1
   fi
   if [ -z "$BRIDGE" ]; then
-    log "WARN: unable to discover bridge interface for ARTEX_GATEWAY=$GW; bridge anti-spoofing rules skipped"
+    log "WARN: unable to discover bridge interface for FIELDSTONE_GATEWAY=$GW; bridge anti-spoofing rules skipped"
   fi
 
-  # Redirect every DNS query leaving the ARTEX network to dnsmasq, so tools with
+  # Redirect every DNS query leaving the FIELDSTONE network to dnsmasq, so tools with
   # hard-coded resolvers (dnsx, bbot, dig @8.8.8.8) still populate the allowlist.
-  $IPT -t nat -N ARTEX-DNS
-  $IPT -t nat -A ARTEX-DNS -d "$GW" -j RETURN
-  $IPT -t nat -A ARTEX-DNS -p udp --dport 53 -j DNAT --to-destination "$GW:53"
-  $IPT -t nat -A ARTEX-DNS -p tcp --dport 53 -j DNAT --to-destination "$GW:53"
-  $IPT -t nat -I PREROUTING 1 -s "$SUBNET" -j ARTEX-DNS
+  $IPT -t nat -N FIELDSTONE-DNS
+  $IPT -t nat -A FIELDSTONE-DNS -d "$GW" -j RETURN
+  $IPT -t nat -A FIELDSTONE-DNS -p udp --dport 53 -j DNAT --to-destination "$GW:53"
+  $IPT -t nat -A FIELDSTONE-DNS -p tcp --dport 53 -j DNAT --to-destination "$GW:53"
+  $IPT -t nat -I PREROUTING 1 -s "$SUBNET" -j FIELDSTONE-DNS
   if [ -n "$BRIDGE" ]; then
-    $IPT -t nat -I PREROUTING 1 -i "$BRIDGE" -j ARTEX-DNS
+    $IPT -t nat -I PREROUTING 1 -i "$BRIDGE" -j FIELDSTONE-DNS
   fi
 
-  $IPT -N ARTEX-EGRESS
+  $IPT -N FIELDSTONE-EGRESS
   # Hard-deny loopback, link-local, CGNAT, and cloud metadata ahead of allowlists.
-  $IPT -A ARTEX-EGRESS -m set --match-set artex_never dst -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "ARTEX-EGRESS-never " --log-level 4
+  $IPT -A FIELDSTONE-EGRESS -m set --match-set fieldstone_never dst -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "FIELDSTONE-EGRESS-never " --log-level 4
   if [ "$MODE" = enforce ]; then
-    $IPT -A ARTEX-EGRESS -m set --match-set artex_never dst -p tcp -j REJECT --reject-with tcp-reset
-    $IPT -A ARTEX-EGRESS -m set --match-set artex_never dst -j REJECT --reject-with icmp-port-unreachable
+    $IPT -A FIELDSTONE-EGRESS -m set --match-set fieldstone_never dst -p tcp -j REJECT --reject-with tcp-reset
+    $IPT -A FIELDSTONE-EGRESS -m set --match-set fieldstone_never dst -j REJECT --reject-with icmp-port-unreachable
     # Allow reply packets for inbound connections (e.g. remote clients reaching
-    # published port 8787 when ARTEX_BIND_ADDR=0.0.0.0) while keeping container-
+    # published port 8787 when FIELDSTONE_BIND_ADDR=0.0.0.0) while keeping container-
     # originated flows (--ctdir ORIGINAL) subject to destination checks on every
     # packet so revoked or pre-enforce flows cannot bypass updated sets.
-    $IPT -A ARTEX-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED --ctdir REPLY -j RETURN
+    $IPT -A FIELDSTONE-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED --ctdir REPLY -j RETURN
   else
     # In monitor mode avoid logging every packet of established flows; enforce
     # only permits reply-direction packets above so container-originated flows
     # stay subject to updated sets.
-    $IPT -A ARTEX-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
+    $IPT -A FIELDSTONE-EGRESS -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
   fi
-  $IPT -A ARTEX-EGRESS -m set --match-set artex_allow dst -j RETURN
-  $IPT -A ARTEX-EGRESS -m set --match-set artex_scope dst -j RETURN
-  $IPT -A ARTEX-EGRESS -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "ARTEX-EGRESS-$MODE " --log-level 4
+  $IPT -A FIELDSTONE-EGRESS -m set --match-set fieldstone_allow dst -j RETURN
+  $IPT -A FIELDSTONE-EGRESS -m set --match-set fieldstone_scope dst -j RETURN
+  $IPT -A FIELDSTONE-EGRESS -m limit --limit 30/min --limit-burst 60 -j LOG --log-prefix "FIELDSTONE-EGRESS-$MODE " --log-level 4
   if [ "$MODE" = enforce ]; then
-    $IPT -A ARTEX-EGRESS -p tcp -j REJECT --reject-with tcp-reset
-    $IPT -A ARTEX-EGRESS -j REJECT --reject-with icmp-port-unreachable
+    $IPT -A FIELDSTONE-EGRESS -p tcp -j REJECT --reject-with tcp-reset
+    $IPT -A FIELDSTONE-EGRESS -j REJECT --reject-with icmp-port-unreachable
   else
-    $IPT -A ARTEX-EGRESS -j RETURN
+    $IPT -A FIELDSTONE-EGRESS -j RETURN
   fi
-  $IPT -I DOCKER-USER 1 -s "$SUBNET" ! -d "$SUBNET" -j ARTEX-EGRESS
+  $IPT -I DOCKER-USER 1 -s "$SUBNET" ! -d "$SUBNET" -j FIELDSTONE-EGRESS
   if [ -n "$BRIDGE" ]; then
-    $IPT -I DOCKER-USER 1 -i "$BRIDGE" ! -d "$SUBNET" -j ARTEX-EGRESS
+    $IPT -I DOCKER-USER 1 -i "$BRIDGE" ! -d "$SUBNET" -j FIELDSTONE-EGRESS
   fi
 
   # Optional: close the host-proxy bypass. Traffic from the container to the host/gateway goes
   # through the host INPUT chain, not DOCKER-USER (FORWARD), so a proxy bound on the gateway is
   # otherwise reachable. Off by default because it edits the host INPUT chain.
   if [ "$MODE" = enforce ] && [ "$FILTER_GW" = 1 ]; then
-    $IPT -N ARTEX-EGRESS-HOST 2>/dev/null || $IPT -F ARTEX-EGRESS-HOST
-    $IPT -A ARTEX-EGRESS-HOST -p udp --dport 53 -j RETURN
-    $IPT -A ARTEX-EGRESS-HOST -p tcp --dport 53 -j RETURN
-    $IPT -A ARTEX-EGRESS-HOST -j REJECT --reject-with icmp-port-unreachable
-    $IPT -I INPUT 1 -s "$SUBNET" -d "$GW" -j ARTEX-EGRESS-HOST
+    $IPT -N FIELDSTONE-EGRESS-HOST 2>/dev/null || $IPT -F FIELDSTONE-EGRESS-HOST
+    $IPT -A FIELDSTONE-EGRESS-HOST -p udp --dport 53 -j RETURN
+    $IPT -A FIELDSTONE-EGRESS-HOST -p tcp --dport 53 -j RETURN
+    $IPT -A FIELDSTONE-EGRESS-HOST -j REJECT --reject-with icmp-port-unreachable
+    $IPT -I INPUT 1 -s "$SUBNET" -d "$GW" -j FIELDSTONE-EGRESS-HOST
     if [ -n "$BRIDGE" ]; then
-      $IPT -I INPUT 1 -i "$BRIDGE" -d "$GW" -j ARTEX-EGRESS-HOST
+      $IPT -I INPUT 1 -i "$BRIDGE" -d "$GW" -j FIELDSTONE-EGRESS-HOST
     fi
     log "gateway filter on: only DNS to $GW allowed from the subnet"
   fi
 
-  # Anti-spoofing: drop any packet arriving on the ARTEX bridge with a forged
-  # source address outside ARTEX_SUBNET. Drop in raw PREROUTING (before conntrack
+  # Anti-spoofing: drop any packet arriving on the FIELDSTONE bridge with a forged
+  # source address outside FIELDSTONE_SUBNET. Drop in raw PREROUTING (before conntrack
   # sees the packet) when available, and at position 1 in DOCKER-USER and INPUT so
   # spoofed packets cannot poison conntrack or bypass the allowlist under loose rp_filter.
   if [ "$MODE" = enforce ] && [ -n "$BRIDGE" ]; then
@@ -360,7 +360,7 @@ apply_rules() {
     fi
   fi
 
-  # Flush active conntrack flows sourced from ARTEX_SUBNET so connections opened
+  # Flush active conntrack flows sourced from FIELDSTONE_SUBNET so connections opened
   # before a scope revocation or while in monitor mode terminate immediately.
   if [ "$MODE" = enforce ]; then
     if command -v "$CONNTRACK" >/dev/null 2>&1; then
@@ -415,7 +415,7 @@ write_dnsmasq_conf() {
     fi
   } > "$CONF"
   local n=0
-  while read -r d; do echo "ipset=/$d/artex_allow" >> "$CONF"; n=$((n+1)); done < <(read_list "$LISTS/base-domains.txt"; read_list "$LISTS/scope-domains.txt")
+  while read -r d; do echo "ipset=/$d/fieldstone_allow" >> "$CONF"; n=$((n+1)); done < <(read_list "$LISTS/base-domains.txt"; read_list "$LISTS/scope-domains.txt")
   log "allowed domain suffixes: $n"
 }
 

@@ -4,12 +4,12 @@
 # Without this overlay the main compose file is unchanged and no agent is given
 # the ghidra_* tools.
 services:
-  artex:
+  fieldstone:
     environment:
       # Empty in .env falls back to the bundled sidecar. Point it at an external
       # sidecar to keep this one unused (the container still starts, harmlessly).
-      ARTEX_GHIDRA_URL: ${ARTEX_GHIDRA_URL:-http://ghidra:9090}
-      ARTEX_GHIDRA_API_KEY: ${ARTEX_GHIDRA_API_KEY:-}
+      FIELDSTONE_GHIDRA_URL: ${FIELDSTONE_GHIDRA_URL:-${ARTEX_GHIDRA_URL:-http://ghidra:9090}}
+      FIELDSTONE_GHIDRA_API_KEY: ${FIELDSTONE_GHIDRA_API_KEY:-${ARTEX_GHIDRA_API_KEY:-}}
     networks:
       - default
       - ghidra-internal
@@ -51,7 +51,7 @@ services:
       # Uploads larger than this are refused by the sidecar, not truncated.
       MAX_UPLOAD_SIZE: "536870912"
     # The image's own Dockerfile HEALTHCHECK (curl against this same endpoint)
-    # would otherwise satisfy artex's `depends_on: ghidra: condition:
+    # would otherwise satisfy fieldstone's `depends_on: ghidra: condition:
     # service_healthy` invisibly -- declare it here too so the health contract
     # is explicit and doesn't silently depend on what a future digest bump
     # happens to bake into the image. read_only + cap_drop: ALL rules out

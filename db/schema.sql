@@ -1,4 +1,4 @@
--- ARTEX PostgreSQL schema (single source of truth)
+-- FIELDSTONE PostgreSQL schema (single source of truth)
 -- Idempotent: safe to run repeatedly (IF NOT EXISTS / OR REPLACE / DROP TRIGGER IF EXISTS).
 
 -- =====================================================================
@@ -1771,8 +1771,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS coverage_ledger_task_cell_uidx ON coverage_led
 CREATE UNIQUE INDEX IF NOT EXISTS coverage_frontier_task_cell_uidx ON coverage_frontier(task_id, surface, risk_area, actor, vector);
 
 -- Approved extra directories for a task's worker filesystem policy. The agent
--- requests a path (source='agent'); artex-runner forwards only approved rows,
--- which artex-exec-wrap enforces with Landlock. decided_by records whether the
+-- requests a path (source='agent'); fieldstone-runner forwards only approved rows,
+-- which fieldstone-exec-wrap enforces with Landlock. decided_by records whether the
 -- LLM review ('model') or an operator ('human') settled the request.
 CREATE TABLE IF NOT EXISTS task_path_scope (
     id                  BIGSERIAL PRIMARY KEY,

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/oob"
+	"github.com/Autumn-27/fieldstone/oob"
 )
 
 func TestOBBCorrelationEndToEndAndTaskIsolation(t *testing.T) {

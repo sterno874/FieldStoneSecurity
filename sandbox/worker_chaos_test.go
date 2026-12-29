@@ -55,7 +55,7 @@ func TestChaosWorkerKilledMidExec(t *testing.T) {
 	}))
 	b.cfg.WorkspaceRoot, b.cfg.AuditRoot = t.TempDir(), t.TempDir()
 	b.cfg.HostWorkspaceRoot, b.cfg.HostAuditRoot = b.cfg.WorkspaceRoot, b.cfg.AuditRoot
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
@@ -88,7 +88,7 @@ func TestChaosCancelDuringWorkerInspection(t *testing.T) {
 				}
 				f.ServeHTTP(w, r)
 			}))
-			tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			tc.scopeHash = scopeFingerprint(nil, nil, nil)
 			res, err := b.Exec(ctx, "t1", ExecRequest{Argv: []string{"true"}, TimeoutMS: 1000})
 			if !errors.Is(err, context.Canceled) || res.TimedOut {

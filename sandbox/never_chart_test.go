@@ -10,10 +10,10 @@ import (
 
 // chartNeverLiterals reads the address literals of the chart's sandboxRanges
 // helper, which is the string the admission policy compares against
-// ARTEX_NEVER_CIDRS.
+// FIELDSTONE_NEVER_CIDRS.
 func chartNeverLiterals(t *testing.T) []netip.Prefix {
 	t.Helper()
-	raw, err := os.ReadFile("../deploy/helm/artex/templates/_helpers.tpl")
+	raw, err := os.ReadFile("../deploy/helm/fieldstone/templates/_helpers.tpl")
 	if err != nil {
 		t.Fatalf("read the chart helper: %v", err)
 	}
@@ -40,7 +40,7 @@ func chartNeverLiterals(t *testing.T) []netip.Prefix {
 
 // TestChartNeverListMatchesTheProxy keeps the two copies of the never list in
 // step, position by position. Admission refuses a proxy pod unless
-// ARTEX_NEVER_CIDRS equals the chart's string after masking, as one ordered
+// FIELDSTONE_NEVER_CIDRS equals the chart's string after masking, as one ordered
 // comma-joined value, so a set comparison would pass while the string differs:
 // an address added to one side only is an outage on a Kubernetes install, and a
 // reordered or duplicated entry is one too.
@@ -65,7 +65,7 @@ func TestChartNeverListMatchesTheProxy(t *testing.T) {
 // check one by one to a wider range that it does check. Without one, a scope
 // block could open the address.
 func TestChartSkipsOnlyCoveredRanges(t *testing.T) {
-	raw, err := os.ReadFile("../deploy/helm/artex/templates/admission.yaml")
+	raw, err := os.ReadFile("../deploy/helm/fieldstone/templates/admission.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

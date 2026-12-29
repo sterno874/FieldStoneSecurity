@@ -117,7 +117,7 @@ func TestDockerBackendCancelExecDoesNotRemoveWorker(t *testing.T) {
 	})
 
 	b, _ := newCaptureBackend(t, fakeDocker, "")
-	tc := seedTask(b, "t-cancel", "worker-keep-alive", "proxy-1", "artex-task-t-cancel")
+	tc := seedTask(b, "t-cancel", "worker-keep-alive", "proxy-1", "fieldstone-task-t-cancel")
 	const execID = "0123456789abcdef0123456789abcdef"
 	if err := b.CancelExec(context.Background(), "t-cancel", execID); err != nil {
 		t.Fatalf("DockerBackend.CancelExec: %v", err)
@@ -132,7 +132,7 @@ func TestDockerBackendCancelExecDoesNotRemoveWorker(t *testing.T) {
 	if tc.workerID != "worker-keep-alive" {
 		t.Fatalf("CancelExec cleared workerID: %q", tc.workerID)
 	}
-	wantCmd := []string{"/usr/local/bin/artex-exec-wrap", "--kill-exec", execID}
+	wantCmd := []string{"/usr/local/bin/fieldstone-exec-wrap", "--kill-exec", execID}
 	if len(cmds) != 1 || !slices.Equal(cmds[0], wantCmd) {
 		t.Fatalf("CancelExec cmd = %v, want %v", cmds, wantCmd)
 	}
@@ -142,13 +142,13 @@ func TestKubernetesBackendCancelExecDoesNotKillUIDOrDeletePod(t *testing.T) {
 	f, srv := newFakeKubeAPI(t)
 	b := newTestKubeBackend(t, f, srv)
 	f.mu.Lock()
-	f.objs["pods"]["artex-worker-pod-1"] = map[string]any{
-		"metadata": map[string]any{"name": "artex-worker-pod-1", "uid": "uid-1"},
+	f.objs["pods"]["fieldstone-worker-pod-1"] = map[string]any{
+		"metadata": map[string]any{"name": "fieldstone-worker-pod-1", "uid": "uid-1"},
 	}
 	f.mu.Unlock()
 	b.setTask("t-kube-cancel", &kubeTask{
 		taskID:    "t-kube-cancel",
-		workerPod: "artex-worker-pod-1",
+		workerPod: "fieldstone-worker-pod-1",
 		workerUID: "uid-1",
 		proxyIP:   "10.96.0.20",
 	})
@@ -160,7 +160,7 @@ func TestKubernetesBackendCancelExecDoesNotKillUIDOrDeletePod(t *testing.T) {
 	execs := slices.Clone(f.execs)
 	ops := slices.Clone(f.ops)
 	f.mu.Unlock()
-	wantCmd := []string{"/usr/local/bin/artex-exec-wrap", "--kill-exec", execID}
+	wantCmd := []string{"/usr/local/bin/fieldstone-exec-wrap", "--kill-exec", execID}
 	found := false
 	for _, argv := range execs {
 		if slices.Contains(argv, "--kill-uid") {
@@ -178,7 +178,7 @@ func TestKubernetesBackendCancelExecDoesNotKillUIDOrDeletePod(t *testing.T) {
 			t.Fatalf("CancelExec deleted pod: %v", ops)
 		}
 	}
-	if kt := b.getTask("t-kube-cancel"); kt == nil || kt.workerPod != "artex-worker-pod-1" {
+	if kt := b.getTask("t-kube-cancel"); kt == nil || kt.workerPod != "fieldstone-worker-pod-1" {
 		t.Fatalf("CancelExec modified worker pod state: %+v", kt)
 	}
 }

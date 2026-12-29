@@ -17,12 +17,12 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/internal/managementnet"
+	"github.com/Autumn-27/fieldstone/internal/managementnet"
 	"golang.org/x/net/idna"
 )
 
 // Metadata and reserved private prefixes denied by default unless explicitly
-// listed in ARTEX_SCOPE_CIDRS (CONTRACT.md §§1, 5).
+// listed in FIELDSTONE_SCOPE_CIDRS (CONTRACT.md §§1, 5).
 var defaultDeniedPrefixes = mustParsePrefixes([]string{
 	"0.0.0.0/8",
 	"10.0.0.0/8",
@@ -867,7 +867,7 @@ func isDefaultDeniedAddr(addr netip.Addr) bool {
 	}
 	addr = addr.Unmap()
 	// Only allow public global unicast IPv6 (2000::/3) minus special-use/transition
-	// prefixes in defaultDeniedPrefixes; everything else requires ARTEX_SCOPE_CIDRS.
+	// prefixes in defaultDeniedPrefixes; everything else requires FIELDSTONE_SCOPE_CIDRS.
 	if addr.Is6() {
 		if !ipv6GlobalUnicast.Contains(addr) {
 			return true
@@ -1038,7 +1038,7 @@ func (p *EgressPolicy) ResolveAndCheck(ctx context.Context, host string) (netip.
 	}
 
 	// Literal IP target: blocked by a deny rule, otherwise allowed ONLY if
-	// explicitly in ARTEX_SCOPE_CIDRS.
+	// explicitly in FIELDSTONE_SCOPE_CIDRS.
 	if addr, err := netip.ParseAddr(h); err == nil {
 		addr = addr.Unmap()
 		if managementnet.Contains(addr) {
@@ -1104,7 +1104,7 @@ func (p *EgressPolicy) ResolveAndCheck(ctx context.Context, host string) (netip.
 		return netip.Addr{}, errManagementNetwork
 	}
 	if first := addrs[0].Unmap(); !isDefaultDeniedAddr(first) && isLocalInterface(first) {
-		return first, deniedf("%q resolves to %s, an address of the host ARTEX runs on; only a scope CIDR covering it opens it", h, first)
+		return first, deniedf("%q resolves to %s, an address of the host FIELDSTONE runs on; only a scope CIDR covering it opens it", h, first)
 	}
 	return addrs[0].Unmap(), deniedf("%q resolved only to disallowed/private/non-public address %s", h, addrs[0].Unmap())
 }
@@ -1160,7 +1160,7 @@ func (p *EgressPolicy) checkTarget(ctx context.Context, host string, port int, p
 			}
 			if p.IsADBEndpoint(addr, port) {
 				if !ValidADBSerial(p.ADBSerial) {
-					return addr, deniedf("ARTEX_ADB_SERIAL is not configured for this task")
+					return addr, deniedf("FIELDSTONE_ADB_SERIAL is not configured for this task")
 				}
 				return addr, nil
 			}
@@ -1168,7 +1168,7 @@ func (p *EgressPolicy) checkTarget(ctx context.Context, host string, port int, p
 	}
 	addr, err := p.ResolveAndCheck(ctx, host)
 	if err == nil && strings.HasSuffix(protocol, "socks5") && p.IsADBEndpoint(addr, port) && !ValidADBSerial(p.ADBSerial) {
-		return addr, deniedf("ARTEX_ADB_SERIAL is not configured for this task")
+		return addr, deniedf("FIELDSTONE_ADB_SERIAL is not configured for this task")
 	}
 	return addr, err
 }

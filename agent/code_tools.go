@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/codegraph"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )

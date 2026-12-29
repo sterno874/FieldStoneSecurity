@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // overviewQuerySnapshot is a lock-free copy of SQL query counts executed

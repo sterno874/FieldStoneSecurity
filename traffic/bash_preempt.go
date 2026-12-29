@@ -12,9 +12,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/jepa"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/jepa"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 )
 
@@ -22,7 +22,7 @@ const (
 	// BashPreemptRepeatEnv configures how many consecutive stagnant responses
 	// on one endpoint stop an active Bash tool call. Set to 0 or "off" to
 	// disable Bash loop preemption.
-	BashPreemptRepeatEnv     = "ARTEX_BASH_PREEMPT_REPEAT"
+	BashPreemptRepeatEnv     = "FIELDSTONE_BASH_PREEMPT_REPEAT"
 	defaultBashPreemptRepeat = 80
 	bashPreemptDurationKeep  = 64
 	bashPreemptLatencyWarmup = 8
@@ -31,7 +31,7 @@ const (
 	bashCallOwnersKeep       = 4096
 )
 
-// BashPreemptRepeat returns ARTEX_BASH_PREEMPT_REPEAT, returning 0 when
+// BashPreemptRepeat returns FIELDSTONE_BASH_PREEMPT_REPEAT, returning 0 when
 // explicitly disabled ("0" or "off") and defaulting to 80 when unset or invalid.
 func BashPreemptRepeat() int {
 	raw := strings.TrimSpace(os.Getenv(BashPreemptRepeatEnv))
@@ -584,10 +584,10 @@ func (g *BashLoopGuard) PreemptResponse(taskID, callToken, method string, u *url
 		return nil
 	}
 	if info, ok := call.preempted[key]; ok {
-		return proxyRefusal(fmt.Sprintf("[ARTEX-PROXY: loop preempted after %d identical responses]", info.Threshold))
+		return proxyRefusal(fmt.Sprintf("[FIELDSTONE-PROXY: loop preempted after %d identical responses]", info.Threshold))
 	}
 	if _, ok := call.stopped[egress.HostKey(u)]; ok {
-		return proxyRefusal("[ARTEX-PROXY: command stopped, not-found storm]")
+		return proxyRefusal("[FIELDSTONE-PROXY: command stopped, not-found storm]")
 	}
 	return nil
 }
@@ -663,7 +663,7 @@ func bashPreemptDigest(info bashPreemptInfo) string {
 	host := boundedOneLine(info.Key.Host, 120)
 	skeleton := boundedOneLine(info.Skeleton, 64)
 	exchange := boundedOneLine(info.ExchangeID, 32)
-	return fmt.Sprintf("[ARTEX proxy loop preemption] Endpoint %s %s%s stagnated for %d identical responses (status %d, skeleton %s, last exchange_id %s). The Bash command was stopped; change angle or input instead of repeating it, and record a negative fact if this direction is exhausted.",
+	return fmt.Sprintf("[FIELDSTONE proxy loop preemption] Endpoint %s %s%s stagnated for %d identical responses (status %d, skeleton %s, last exchange_id %s). The Bash command was stopped; change angle or input instead of repeating it, and record a negative fact if this direction is exhausted.",
 		method, host, template, info.Count, info.Status, skeleton, exchange)
 }
 

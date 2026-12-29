@@ -816,7 +816,7 @@ func TestExtractTargetsZeroNetDevTCPAndBareIPv4Forms(t *testing.T) {
 		{"bash <<< 'curl 127.1/api/health'", []Target{{TargetIP, "127.0.0.1", 0}}},
 		{"bash <<< 'curl 0:8787/api/health'", []Target{{TargetIP, "0.0.0.0", 8787}}},
 		{"bash <(echo 'curl 127.1/api/health')", []Target{{TargetIP, "127.0.0.1", 0}}},
-		{"echo reached > '/tmp/artex-test-tmp-144289742/TestCustomCommandRenderedTargetGated/001/marker' && : http://198.51.100.7:8080/", []Target{{TargetIP, "198.51.100.7", 8080}}},
+		{"echo reached > '/tmp/fieldstone-test-tmp-144289742/TestCustomCommandRenderedTargetGated/001/marker' && : http://198.51.100.7:8080/", []Target{{TargetIP, "198.51.100.7", 8080}}},
 		{"curl proxy:0x7f.0.0.1", []Target{{TargetIP, "127.0.0.1", 0}}},
 		{
 			"curl --resolve allowed.example:80:0177.0.0.1 https://allowed.example/",
@@ -846,7 +846,7 @@ func TestExtractTargetsZeroNetDevTCPAndBareIPv4Forms(t *testing.T) {
 		"python3 -c 'print(1.0/255)'",
 		"python3 -c 'x = 1.0/255'",
 		"cat 1.2.3/README",
-		"tar xf /tmp/artex-test-tmp-144289742/app-1.2.3.4.tgz",
+		"tar xf /tmp/fieldstone-test-tmp-144289742/app-1.2.3.4.tgz",
 		"echo 1.2.3",
 		"cat file.0x1",
 		"echo 0/1 1/2 2024/01/02",
@@ -974,7 +974,7 @@ func TestExtractTargetsCompoundDockerExecAndEmbeddedNumericPaths(t *testing.T) {
 		`echo 'print(1.0/255)' | python3`,
 		`echo 'x = 1.0/255' | python3`,
 		`echo 1.0/255`,
-		`tar xf /tmp/artex-test-tmp-144289742/app-1.2.3.4.tgz`,
+		`tar xf /tmp/fieldstone-test-tmp-144289742/app-1.2.3.4.tgz`,
 	} {
 		wantTargets(t, "negative "+cmd, targetsOf("Bash", command(cmd)))
 	}

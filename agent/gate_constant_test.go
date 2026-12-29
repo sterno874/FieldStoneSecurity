@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
 )
 
 func TestGateConstantDetectionAndIntentGuard(t *testing.T) {
@@ -176,8 +176,8 @@ func TestGateConstantExcludesTransient429And5xxAndErrors(t *testing.T) {
 
 func TestGateConstantCTFGoalAutoEnablesStrictWithoutEnv(t *testing.T) {
 	ResetGateConstantStrictMode()
-	t.Setenv("ARTEX_CTF_STRICT", "")
-	t.Setenv("ARTEX_GATE_CONSTANT_STRICT", "")
+	t.Setenv("FIELDSTONE_CTF_STRICT", "")
+	t.Setenv("FIELDSTONE_GATE_CONSTANT_STRICT", "")
 
 	d := testDB(t)
 	t.Cleanup(func() { _ = d.Close() })
@@ -235,9 +235,9 @@ func TestGateConstantCTFGoalAutoEnablesStrictWithoutEnv(t *testing.T) {
 		t.Fatalf("expected Turbo CTF task to stay in shadow mode by default")
 	}
 	// Explicit env override still wins when operator opts into strict mode.
-	t.Setenv("ARTEX_GATE_CONSTANT_STRICT", "1")
+	t.Setenv("FIELDSTONE_GATE_CONSTANT_STRICT", "1")
 	if !gateConstantEnvExplicit() {
-		t.Fatalf("expected gateConstantEnvExplicit true when ARTEX_GATE_CONSTANT_STRICT=1")
+		t.Fatalf("expected gateConstantEnvExplicit true when FIELDSTONE_GATE_CONSTANT_STRICT=1")
 	}
 }
 

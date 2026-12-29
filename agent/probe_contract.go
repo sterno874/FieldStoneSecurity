@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

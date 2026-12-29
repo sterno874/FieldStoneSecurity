@@ -56,7 +56,7 @@ func TestParseAPKPlainXMLManifest(t *testing.T) {
   <uses-permission android:name="android.permission.INTERNET"/>
   <uses-permission android:name="android.permission.CAMERA"/>
   <application android:label="Example" android:debuggable="true"
-      android:allowBackup="false" android:usesCleartextTraffic="true">
+      android:allowBackup="false" android:usesClefieldstonetTraffic="true">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.VIEW"/>
@@ -76,8 +76,8 @@ func TestParseAPKPlainXMLManifest(t *testing.T) {
 </manifest>`)
 	nsc := []byte(`<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <base-config cleartextTrafficPermitted="false"/>
-  <domain-config cleartextTrafficPermitted="true">
+  <base-config clefieldstonetTrafficPermitted="false"/>
+  <domain-config clefieldstonetTrafficPermitted="true">
     <domain includeSubdomains="true">api.example.com</domain>
     <domain includeSubdomains="false">legacy.example.org</domain>
   </domain-config>
@@ -119,8 +119,8 @@ func TestParseAPKPlainXMLManifest(t *testing.T) {
 	if s.App.AllowBackup == nil || *s.App.AllowBackup {
 		t.Fatalf("allowBackup not false: %+v", s.App.AllowBackup)
 	}
-	if s.App.UsesCleartext == nil || !*s.App.UsesCleartext {
-		t.Fatalf("usesCleartextTraffic not true: %+v", s.App.UsesCleartext)
+	if s.App.UsesClefieldstonet == nil || !*s.App.UsesClefieldstonet {
+		t.Fatalf("usesClefieldstonetTraffic not true: %+v", s.App.UsesClefieldstonet)
 	}
 	if len(s.Permissions) != 2 || s.Permissions[0] != "android.permission.CAMERA" ||
 		s.Permissions[1] != "android.permission.INTERNET" {
@@ -178,12 +178,12 @@ func TestParseAPKPlainXMLManifest(t *testing.T) {
 		t.Fatalf("network security = %+v", s.NetworkSecurity)
 	}
 	cfg := s.NetworkSecurity[0]
-	if cfg.BaseCleartext == nil || *cfg.BaseCleartext {
-		t.Fatalf("nsc base cleartext = %+v", cfg.BaseCleartext)
+	if cfg.BaseClefieldstonet == nil || *cfg.BaseClefieldstonet {
+		t.Fatalf("nsc base clefieldstonet = %+v", cfg.BaseClefieldstonet)
 	}
 	if len(cfg.Domains) != 3 || cfg.Domains[0].Domain != "api.example.com" ||
-		cfg.Domains[0].Cleartext == nil || !*cfg.Domains[0].Cleartext ||
-		cfg.Domains[2].Cleartext != nil {
+		cfg.Domains[0].Clefieldstonet == nil || !*cfg.Domains[0].Clefieldstonet ||
+		cfg.Domains[2].Clefieldstonet != nil {
 		t.Fatalf("nsc domains = %+v", cfg.Domains)
 	}
 	if len(cfg.Pins) != 1 || cfg.Pins[0] != "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" {
@@ -334,7 +334,7 @@ var testAttrResIDs = map[string]uint32{
 	"host": 0x01010028, "port": 0x01010029, "path": 0x0101002a,
 	"pathPrefix": 0x0101002b, "pathPattern": 0x0101002c, "minSdkVersion": 0x0101020c,
 	"versionCode": 0x0101021b, "versionName": 0x0101021c, "targetSdkVersion": 0x01010270,
-	"testOnly": 0x01010272, "allowBackup": 0x01010280, "usesCleartextTraffic": 0x010104ec,
+	"testOnly": 0x01010272, "allowBackup": 0x01010280, "usesClefieldstonetTraffic": 0x010104ec,
 	"networkSecurityConfig": 0x01010527,
 }
 
@@ -638,7 +638,7 @@ func TestNetworkSecurityConfigTrustUserCerts(t *testing.T) {
 	manifest := []byte(`<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.nsc"><application/></manifest>`)
 	userNSC := []byte(`<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <base-config cleartextTrafficPermitted="false">
+  <base-config clefieldstonetTrafficPermitted="false">
     <trust-anchors>
       <certificates src="system"/>
       <certificates src="user"/>
@@ -647,7 +647,7 @@ func TestNetworkSecurityConfigTrustUserCerts(t *testing.T) {
 </network-security-config>`)
 	systemOnlyNSC := []byte(`<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <base-config cleartextTrafficPermitted="false">
+  <base-config clefieldstonetTrafficPermitted="false">
     <trust-anchors>
       <certificates src="system"/>
     </trust-anchors>

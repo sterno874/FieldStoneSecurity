@@ -22,11 +22,11 @@ func TestComposeDockerMemoryObserveEnv(t *testing.T) {
 			if err := yaml.Unmarshal(raw, &project); err != nil {
 				t.Fatal(err)
 			}
-			if got := project.Services["artex-runner"].Environment[EnvDockerMemoryObserve]; got != "${ARTEX_DOCKER_MEMORY_OBSERVE:-false}" {
-				t.Errorf("artex-runner %s = %q", EnvDockerMemoryObserve, got)
+			if got := project.Services["fieldstone-runner"].Environment[EnvDockerMemoryObserve]; got != "${FIELDSTONE_DOCKER_MEMORY_OBSERVE:-${ARTEX_DOCKER_MEMORY_OBSERVE:-false}}" {
+				t.Errorf("fieldstone-runner %s = %q", EnvDockerMemoryObserve, got)
 			}
 			for name, svc := range project.Services {
-				if name == "artex-runner" {
+				if name == "fieldstone-runner" {
 					continue
 				}
 				if _, present := svc.Environment[EnvDockerMemoryObserve]; present {

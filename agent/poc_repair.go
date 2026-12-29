@@ -19,9 +19,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // A confirmation often fails for a reason that has nothing to do with the claim:
@@ -35,7 +35,7 @@ import (
 
 // PocRepairStepsEnv is the number of repair contexts for one claim, 0 = off.
 const (
-	PocRepairStepsEnv = "ARTEX_POC_REPAIR_STEPS"
+	PocRepairStepsEnv = "FIELDSTONE_POC_REPAIR_STEPS"
 
 	maxPocRepairSteps = 4
 	// pocRepairClaims times the steps of one claim is the limit of a whole intent.

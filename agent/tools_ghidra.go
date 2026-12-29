@@ -9,12 +9,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/ghidra"
+	"github.com/Autumn-27/fieldstone/ghidra"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
-// Ghidra tools. The sidecar (ghidra-headless-rest) is optional: ARTEX_GHIDRA_URL
+// Ghidra tools. The sidecar (ghidra-headless-rest) is optional: FIELDSTONE_GHIDRA_URL
 // enables it. Analysis is asynchronous — ghidra_analyze uploads a binary from
 // the run directory and returns a job id, then ghidra_job polls it and the
 // read tools query the finished job.
@@ -51,7 +51,7 @@ func clampNonNegative(n int) int {
 
 func (t *ToolSet) ghidraClient() *ghidra.Client { return ghidra.FromEnv() }
 
-// DropUnconfiguredGhidraTools removes the ghidra_* tools when ARTEX_GHIDRA_URL
+// DropUnconfiguredGhidraTools removes the ghidra_* tools when FIELDSTONE_GHIDRA_URL
 // is unset so workers do not carry 12 unusable tool schemas on every turn.
 // WorkerTools() still includes them for DB catalog seeding (toolcatalog.go).
 func (t *ToolSet) DropUnconfiguredGhidraTools(tools []actool.CoreTool) []actool.CoreTool {
@@ -122,7 +122,7 @@ func ghidraCancelRefusal(taskID int64, jobID string) string {
 	defer ghidraOwners.Unlock()
 	job := ghidraOwners.jobs[jobID]
 	if taskID <= 0 || job == nil || job.starter != taskID {
-		return "Not cancelled: this task is not known to have started this job. It can belong to another task, be the earlier job of a repeated upload, or have been started before ARTEX was last restarted."
+		return "Not cancelled: this task is not known to have started this job. It can belong to another task, be the earlier job of a repeated upload, or have been started before FIELDSTONE was last restarted."
 	}
 	if len(job.tasks) > 1 {
 		return "Not cancelled: another task uploaded the same binary and uses this job too."
@@ -139,7 +139,7 @@ func ghidraUploadedBy(taskID int64, jobID string) bool {
 
 func ghidraUnavailable(err error) (actool.Result, error) {
 	if errors.Is(err, ghidra.ErrNotConfigured) {
-		return actool.Errorf("Ghidra is not configured: set ARTEX_GHIDRA_URL to the ghidra-headless-rest sidecar (for example http://ghidra:9090) and restart ARTEX"), nil
+		return actool.Errorf("Ghidra is not configured: set FIELDSTONE_GHIDRA_URL to the ghidra-headless-rest sidecar (for example http://ghidra:9090) and restart FIELDSTONE"), nil
 	}
 	return actool.Errorf("Ghidra request failed: " + err.Error()), nil
 }
@@ -520,7 +520,7 @@ func (t *ToolSet) ghidraXrefs() actool.CoreTool {
 func (t *ToolSet) ghidraJobs() actool.CoreTool {
 	return readTool(
 		"ghidra_jobs",
-		"List the Ghidra jobs of the binaries this task uploaded, for example to find a job id again. Every other job in the answer of the shared sidecar (other tasks, or uploaded before ARTEX was last restarted) is only counted in left_out.",
+		"List the Ghidra jobs of the binaries this task uploaded, for example to find a job id again. Every other job in the answer of the shared sidecar (other tasks, or uploaded before FIELDSTONE was last restarted) is only counted in left_out.",
 		obj(map[string]any{
 			"limit": intp("how many jobs of the sidecar to look at, default 50, at most 200"),
 		}),
@@ -589,7 +589,7 @@ func ownGhidraJobs(taskID int64, res json.RawMessage) (own []json.RawMessage, le
 func (t *ToolSet) ghidraCancel() actool.CoreTool {
 	return writeTool(
 		"ghidra_cancel",
-		"Cancel a queued or running Ghidra analysis that this task started with ghidra_analyze, for example after uploading the wrong file. The sidecar is shared: a job that another task started or also uploaded is refused, and so is a job from before ARTEX was last restarted. A job that has already ended answers HTTP 409.",
+		"Cancel a queued or running Ghidra analysis that this task started with ghidra_analyze, for example after uploading the wrong file. The sidecar is shared: a job that another task started or also uploaded is refused, and so is a job from before FIELDSTONE was last restarted. A job that has already ended answers HTTP 409.",
 		obj(map[string]any{
 			"job_id": str("job id returned by ghidra_analyze"),
 		}, "job_id"),

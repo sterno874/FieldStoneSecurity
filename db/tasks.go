@@ -130,7 +130,7 @@ const DefaultPlanHeartbeatSeconds = 600
 // MinPlanHeartbeatEnv lowers (or raises) the floor of the planner heartbeat for
 // tasks that need closer supervision. It never goes below lowestPlanHeartbeatFloor,
 // to avoid hammering the planner.
-const MinPlanHeartbeatEnv = "ARTEX_MIN_PLAN_HEARTBEAT_S"
+const MinPlanHeartbeatEnv = "FIELDSTONE_MIN_PLAN_HEARTBEAT_S"
 
 const lowestPlanHeartbeatFloor = 60
 

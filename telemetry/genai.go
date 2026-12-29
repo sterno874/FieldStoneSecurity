@@ -6,8 +6,8 @@ import (
 )
 
 // Attribute keys from the OTel GenAI semantic conventions
-// (github.com/open-telemetry/semantic-conventions-genai), plus ARTEX's own
-// identifiers under the artex.* namespace.
+// (github.com/open-telemetry/semantic-conventions-genai), plus FIELDSTONE's own
+// identifiers under the fieldstone.* namespace.
 const (
 	AttrOperationName         = "gen_ai.operation.name"
 	AttrProviderName          = "gen_ai.provider.name"
@@ -28,9 +28,9 @@ const (
 	AttrErrorType             = "error.type"
 	AttrExceptionType         = "exception.type"
 
-	AttrTaskID     = "artex.task.id"
-	AttrIntentID   = "artex.intent.id"
-	AttrLLMProfile = "artex.llm.profile"
+	AttrTaskID     = "fieldstone.task.id"
+	AttrIntentID   = "fieldstone.intent.id"
+	AttrLLMProfile = "fieldstone.llm.profile"
 
 	// OperationChat is gen_ai.operation.name for a chat completion.
 	OperationChat = "chat"

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/notify"
 )
 
 // smtpRejecting accepts mail for everyone except the address rejected, and
@@ -66,7 +66,7 @@ func TestNotifyEmailWithRejectedRecipient(t *testing.T) {
 		"name": "mail",
 		"kind": notify.KindEmail,
 		"config": map[string]any{
-			"host": "127.0.0.1", "port": port, "from": "artex@example.com",
+			"host": "127.0.0.1", "port": port, "from": "fieldstone@example.com",
 			"to": []string{"gone@example.com", "team@example.com"},
 		},
 	})
@@ -101,7 +101,7 @@ func TestNotifyRecordsUnstorableErrorText(t *testing.T) {
 	mail := f.createChannel(t, map[string]any{
 		"name": "NUL in an address", "kind": notify.KindEmail,
 		"config": map[string]any{
-			"host": "127.0.0.1", "port": port, "from": "artex@example.com",
+			"host": "127.0.0.1", "port": port, "from": "fieldstone@example.com",
 			"to": []string{"gone\x00@example.com", "team@example.com"},
 		},
 	})

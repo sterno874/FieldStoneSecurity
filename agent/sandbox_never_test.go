@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 type healthStubRunner struct {
@@ -902,7 +902,7 @@ func TestSandboxEgressPolicyDockerBackendNeverCIDRsDiscoveryFailureAndRecovery(t
 	}
 
 	// Keep the Unix socket path short so sun_path stays well below 108 bytes.
-	sockDir, err := os.MkdirTemp("", "artex-dkr-*")
+	sockDir, err := os.MkdirTemp("", "fieldstone-dkr-*")
 	if err != nil {
 		t.Fatal(err)
 	}

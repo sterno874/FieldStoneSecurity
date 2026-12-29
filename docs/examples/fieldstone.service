@@ -1,0 +1,25 @@
+[Unit]
+Description=FIELDSTONE application
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=artex
+Group=artex
+WorkingDirectory=/opt/artex
+Environment=FIELDSTONE_JWT_KEY_DIR=/opt/artex/keys
+ExecStart=/opt/artex/fieldstone -addr 127.0.0.1:8787 -proxy 127.0.0.1:8788
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+KillSignal=SIGTERM
+KillMode=control-group
+UMask=0002
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fieldstone
+
+[Install]
+WantedBy=multi-user.target

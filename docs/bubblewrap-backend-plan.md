@@ -16,16 +16,16 @@ a different implementation. It does not automatically satisfy every proposed
 policy, audit, action-authorization or platform requirement.
 
 The earlier plan remains available in
-[the previous design revision](https://github.com/renaesop/ARTEX/blob/bd3547a3d65a609a2d5483a3593ce1113f7c8de7/docs/bubblewrap-backend-plan.md).
+[the previous design revision](https://github.com/renaesop/FIELDSTONE/blob/bd3547a3d65a609a2d5483a3593ce1113f7c8de7/docs/bubblewrap-backend-plan.md).
 It is history, not an instruction to replace current Docker defaults. A future
 alternative backend requires a concrete unmet need and separate acceptance.
 
 ## Implemented execution boundary
 
 Main's [Compose configuration](../docker-compose.yml) and
-[sandbox mode contract](../sandbox/types.go) default to `ARTEX_SANDBOX=required`.
+[sandbox mode contract](../sandbox/types.go) default to `FIELDSTONE_SANDBOX=required`.
 `off` is an explicit degraded mode with warnings, not a fallback when Docker fails.
-The panel authenticates to `artex-runner`; the runner controls Docker via its socket.
+The panel authenticates to `fieldstone-runner`; the runner controls Docker via its socket.
 The worker receives neither that socket nor the runner's bearer token.
 
 For each task, [DockerBackend](../sandbox/docker.go) creates:
@@ -84,7 +84,7 @@ Relevant regressions: [exec cleanup](../sandbox/exec_cleanup_test.go),
 [concurrency](../sandbox/exec_concurrency_test.go),
 [delete/kill retry](../sandbox/docker_cleanup_test.go),
 [real Docker containment](../sandbox/docker_e2e_test.go) and
-[exec wrapper implementation](../cmd/artex-exec-wrap/main.go).
+[exec wrapper implementation](../cmd/fieldstone-exec-wrap/main.go).
 
 ## Compatibility and qualification
 

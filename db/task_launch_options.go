@@ -10,14 +10,14 @@ import (
 // that creates the task, and archive and restore carry it whole.
 type TaskLaunchOptions struct {
 	// EscalationLLMProfileID is the LLM profile of stall escalation. nil = the
-	// deployment default (ARTEX_ESCALATION_LLM_PROFILE), 0 = off for this task.
+	// deployment default (FIELDSTONE_ESCALATION_LLM_PROFILE), 0 = off for this task.
 	EscalationLLMProfileID *int64 `json:"escalation_llm_profile_id,omitempty"`
 	// BootstrapGraceSeconds keeps the planner asleep on the first writes of the seed
 	// intent for this long. 0 = off.
 	BootstrapGraceSeconds int `json:"bootstrap_grace_seconds,omitempty"`
 	// HypothesisBranches is how many workers a tournament puts on a stuck objective,
 	// MinBranches to MaxBranches. nil = the deployment default
-	// (ARTEX_HYPOTHESIS_TOURNAMENT), 0 = off for this task.
+	// (FIELDSTONE_HYPOTHESIS_TOURNAMENT), 0 = off for this task.
 	HypothesisBranches *int `json:"hypothesis_branches,omitempty"`
 }
 

@@ -27,7 +27,7 @@ cat > "$TMP_ROOT/.env" <<'ENV'
 UNRELATED_CMD=$(touch pwned)
 UNRELATED_SPACE=hello world
 UNRELATED_VAR=$MISSING_ENV_VAR
-POSTGRES_USER="artex$$user"
+POSTGRES_USER="fieldstone$$user"
 export POSTGRES_DB=artex$$db # inline comment
 ENV
 
@@ -41,7 +41,7 @@ if [ -e "$TMP_ROOT/pwned" ]; then
   exit 1
 fi
 got1=$(cat "$TMP_ROOT/args1")
-want1='compose exec -T postgres pg_dump -U artex$user artex$db'
+want1='compose exec -T postgres pg_dump -U fieldstone$user fieldstone$db'
 if [ "$got1" != "$want1" ]; then
   echo "FAIL: unexpected docker args: got [$got1], want [$want1]" >&2
   exit 1
@@ -156,13 +156,13 @@ env -u POSTGRES_USER -u POSTGRES_DB -u UNSET_VAR -u EMPTY_VAR \
   DOCKER_ARGS_LOG="$TMP_ROOT/args8" \
   bash "$TMP_ROOT/scripts/backup.sh" --output-dir "$TMP_ROOT/out8"
 got8=$(cat "$TMP_ROOT/args8")
-want8='compose exec -T postgres pg_dump -U artex nesteddb'
+want8='compose exec -T postgres pg_dump -U fieldstone nesteddb'
 if [ "$got8" != "$want8" ]; then
   echo "FAIL: unset-only/nested default mismatch: got [$got8], want [$want8]" >&2
   exit 1
 fi
 
-# 9. Unterminated quoted POSTGRES_DB fails loudly instead of falling back to artex.
+# 9. Unterminated quoted POSTGRES_DB fails loudly instead of falling back to fieldstone.
 cat > "$TMP_ROOT/.env" <<'ENV'
 POSTGRES_USER=custom
 POSTGRES_DB="unterminated
@@ -225,7 +225,7 @@ fi
 
 # 13. Required ${VAR:?err} fails closed before pg_dump and does not prune existing dumps (--keep 1).
 mkdir -p "$TMP_ROOT/out13"
-printf 'keepme\n' > "$TMP_ROOT/out13/artex-db-20260101T000000Z.sql.gz"
+printf 'keepme\n' > "$TMP_ROOT/out13/fieldstone-db-20260101T000000Z.sql.gz"
 cat > "$TMP_ROOT/.env" <<'ENV'
 POSTGRES_USER=appuser
 POSTGRES_DB=${MISSING_DB:?database is required}
@@ -237,7 +237,7 @@ if env -u POSTGRES_USER -u POSTGRES_DB -u MISSING_DB \
   echo "FAIL: required :\? with unset var should have failed" >&2
   exit 1
 fi
-if [ -e "$TMP_ROOT/args13" ] || [ ! -f "$TMP_ROOT/out13/artex-db-20260101T000000Z.sql.gz" ]; then
+if [ -e "$TMP_ROOT/args13" ] || [ ! -f "$TMP_ROOT/out13/fieldstone-db-20260101T000000Z.sql.gz" ]; then
   echo "FAIL: failed :\? ran pg_dump or pruned existing backup" >&2
   exit 1
 fi
@@ -280,7 +280,7 @@ env -u POSTGRES_USER -u POSTGRES_DB -u EMPTY_DB \
   DOCKER_ARGS_LOG="$TMP_ROOT/args14c" \
   bash "$TMP_ROOT/scripts/backup.sh" --output-dir "$TMP_ROOT/out14c"
 got14c=$(cat "$TMP_ROOT/args14c")
-want14c='compose exec -T postgres pg_dump -U appuser artex'
+want14c='compose exec -T postgres pg_dump -U appuser fieldstone'
 if [ "$got14c" != "$want14c" ]; then
   echo "FAIL: set empty \? mismatch: got [$got14c], want [$want14c]" >&2
   exit 1

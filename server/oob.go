@@ -7,8 +7,8 @@ import (
 	"log"
 	"strconv"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/oob"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/oob"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -18,8 +18,8 @@ type oobLink struct {
 }
 
 // initOOB starts the opt-in task-scoped OOB listener. It is a no-op unless
-// ARTEX_OOB_HTTP_ADDR and ARTEX_OOB_PUBLIC_BASE_URL are both configured (and
-// ARTEX_OOB_MODE is not off), so no port is opened by default. Configuration
+// FIELDSTONE_OOB_HTTP_ADDR and FIELDSTONE_OOB_PUBLIC_BASE_URL are both configured (and
+// FIELDSTONE_OOB_MODE is not off), so no port is opened by default. Configuration
 // errors disable the feature without blocking the server.
 func (m *Manager) initOOB() {
 	if m == nil {

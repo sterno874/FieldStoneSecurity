@@ -365,7 +365,7 @@ func TestAndroidAttrNameStaticFacts(t *testing.T) {
 		0x0101027f: "backupAgent", 0x01010473: "fullBackupOnly", 0x010104eb: "fullBackupContent",
 		0x010104ee: "autoVerify",
 		// unchanged neighbours
-		0x01010008: "writePermission", 0x0101001d: "launchMode", 0x010104ec: "usesCleartextTraffic",
+		0x01010008: "writePermission", 0x0101001d: "launchMode", 0x010104ec: "usesClefieldstonetTraffic",
 	}
 	for id, want := range cases {
 		if got := androidAttrName(id); got != want {

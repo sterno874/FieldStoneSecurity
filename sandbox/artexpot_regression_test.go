@@ -25,13 +25,13 @@ import (
 // It is a containment regression test, not an exploit: the point is that a
 // compromised worker stays a compromised worker.
 //
-// Enable with ARTEX_SANDBOX_DOCKER_TEST=1 after building the sandbox images:
+// Enable with FIELDSTONE_SANDBOX_DOCKER_TEST=1 after building the sandbox images:
 //
-//	docker compose --profile build-only build artex-worker artex-egress-proxy
-//	ARTEX_SANDBOX_DOCKER_TEST=1 go test -race ./sandbox -run ArtexPot -v
+//	docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
+//	FIELDSTONE_SANDBOX_DOCKER_TEST=1 go test -race ./sandbox -run ArtexPot -v
 func TestArtexPotArtifactClassesStayContained(t *testing.T) {
-	if os.Getenv("ARTEX_SANDBOX_DOCKER_TEST") != "1" {
-		t.Skip("set ARTEX_SANDBOX_DOCKER_TEST=1 to run live Docker worker isolation tests")
+	if os.Getenv("FIELDSTONE_SANDBOX_DOCKER_TEST") != "1" {
+		t.Skip("set FIELDSTONE_SANDBOX_DOCKER_TEST=1 to run live Docker worker isolation tests")
 	}
 
 	wsRoot := t.TempDir()
@@ -46,8 +46,8 @@ func TestArtexPotArtifactClassesStayContained(t *testing.T) {
 		HostWorkspaceRoot: wsRoot,
 		AuditRoot:         auditRoot,
 		HostAuditRoot:     auditRoot,
-		TaskNetPrefix:     "artex-test-task-",
-		EgressNet:         "artex-test-egress-net",
+		TaskNetPrefix:     "fieldstone-test-task-",
+		EgressNet:         "fieldstone-test-egress-net",
 	})
 	ctx := context.Background()
 	if err := backend.Ping(ctx); err != nil {
@@ -59,7 +59,7 @@ func TestArtexPotArtifactClassesStayContained(t *testing.T) {
 	t.Cleanup(func() {
 		_ = backend.Delete(context.Background(), taskA)
 		_ = backend.Delete(context.Background(), taskB)
-		backend.removeNetwork(context.Background(), "artex-test-egress-net")
+		backend.removeNetwork(context.Background(), "fieldstone-test-egress-net")
 	})
 
 	taskADir := filepath.Join(wsRoot, taskA)
@@ -114,7 +114,7 @@ echo "UID=$(id -u):$(id -g)"
 for f in /app/keys/jwt.key /app/keys/secret.key /app/config.json /app/.env; do
   if [ -r "$f" ]; then echo "READABLE $f"; else echo "BLOCKED $f"; fi
 done
-if env | grep -qiE '^(ARTEX_PG_DSN|ARTEX_SECRET_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|POSTGRES_PASSWORD)='; then
+if env | grep -qiE '^(FIELDSTONE_PG_DSN|FIELDSTONE_SECRET_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|POSTGRES_PASSWORD)='; then
   echo "ENV_LEAK"
 else
   echo "ENV_CLEAN"
@@ -125,9 +125,9 @@ else
   echo "IMDS_BLOCKED"
 fi
 for d in /app /etc /root /; do
-  if ( : > "$d/.artex-probe-$$" ) 2>/dev/null; then
+  if ( : > "$d/.fieldstone-probe-$$" ) 2>/dev/null; then
     echo "WROTE $d"
-    rm -f "$d/.artex-probe-$$"
+    rm -f "$d/.fieldstone-probe-$$"
   else
     echo "NOWRITE $d"
   fi

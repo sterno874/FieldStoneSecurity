@@ -22,8 +22,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // The shared browser.
@@ -33,17 +33,17 @@ import (
 // a 2FA prompt stopped the run: the agent could only describe the page in
 // ask_operator and hope the answer was typeable.
 //
-// Now ARTEX launches one persistent Chromium itself and points every browser MCP
+// Now FIELDSTONE launches one persistent Chromium itself and points every browser MCP
 // at it over CDP (--cdp-endpoint). The operator watches the same browser live in
 // the web UI (Function → Browser), can take over to solve a CAPTCHA or sign in,
 // and hands it back; the agent continues in the same tab with the same cookies.
 //
 // Security & policy:
-//   - Opt-in only (-shared-browser / ARTEX_SHARED_BROWSER=true; default off).
+//   - Opt-in only (-shared-browser / FIELDSTONE_SHARED_BROWSER=true; default off).
 //   - Chromium runs as the executor identity (never root) and uses
 //     --remote-debugging-pipe on Unix so it binds no unauthenticated DevTools
 //     TCP port and writes no DevToolsActivePort file for agent Bash to read.
-//     Playwright MCP connects only through ARTEX's per-run token-authenticated
+//     Playwright MCP connects only through FIELDSTONE's per-run token-authenticated
 //     CDP proxy (sharedbrowser_cdp_proxy.go).
 //   - Browser profiles are isolated per task or per chat session under
 //     <data>/browser-profiles/<scope> so cookies and storage never leak across
@@ -51,7 +51,7 @@ import (
 //   - With traffic capture on, Chromium trusts only the recording proxy CA SPKI
 //     pin (--ignore-certificate-errors-spki-list) and never passes
 //     --ignore-certificate-errors.
-//   - Policy: ARTEX does not apply anti-bot stealth flags
+//   - Policy: FIELDSTONE does not apply anti-bot stealth flags
 //     (--disable-blink-features=AutomationControlled or HeadlessChrome UA
 //     rewriting). Human verification challenges are detected and handed off to
 //     the operator via ask_operator.
@@ -158,7 +158,7 @@ type sharedBrowser struct {
 	cdpProxy          *cdpProxy
 	profileScope      string // isolated per-task / per-session scope
 	proxy             string
-	caSPKI            string // SHA-256 base64 SPKI pin of ARTEX's recording CA
+	caSPKI            string // SHA-256 base64 SPKI pin of FIELDSTONE's recording CA
 	taskProxy         *traffic.BrowserProxy
 	taskProxyTask     string
 	taskProxyCA       string
@@ -249,11 +249,11 @@ func certSPKIHash(pemPath string) (string, error) {
 
 // ---------- launch ----------
 
-// findChromium returns a Chromium binary: ARTEX_BROWSER_EXECUTABLE, else the newest
+// findChromium returns a Chromium binary: FIELDSTONE_BROWSER_EXECUTABLE, else the newest
 // Playwright-installed Chromium under PLAYWRIGHT_BROWSERS_PATH (the image installs
 // it there), else a chromium/chrome on PATH.
 func findChromium() (string, error) {
-	if p := strings.TrimSpace(os.Getenv("ARTEX_BROWSER_EXECUTABLE")); p != "" {
+	if p := strings.TrimSpace(os.Getenv("FIELDSTONE_BROWSER_EXECUTABLE")); p != "" {
 		return p, nil
 	}
 	roots := []string{}
@@ -312,7 +312,7 @@ func findChromium() (string, error) {
 			return p, nil
 		}
 	}
-	return "", errors.New("no Chromium found: set ARTEX_BROWSER_EXECUTABLE or install Playwright's chromium")
+	return "", errors.New("no Chromium found: set FIELDSTONE_BROWSER_EXECUTABLE or install Playwright's chromium")
 }
 
 // sharedBrowserArgs builds the hardened Chromium command line:
@@ -320,7 +320,7 @@ func findChromium() (string, error) {
 //     omits it so an operator can use a real window when DISPLAY is available.
 //   - On Unix (linux/darwin/etc.), uses --remote-debugging-pipe (zero listening
 //     TCP port so agent Bash cannot connect directly to Chromium).
-//   - Never passes --ignore-certificate-errors; trusts only ARTEX's capture CA
+//   - Never passes --ignore-certificate-errors; trusts only FIELDSTONE's capture CA
 //     SPKI pin (--ignore-certificate-errors-spki-list) when caSPKI is non-empty.
 //   - Never passes anti-bot stealth flags (--disable-blink-features=AutomationControlled
 //     or --user-agent HeadlessChrome rewriting).
@@ -364,7 +364,7 @@ func sharedBrowserArgs(profileDir, proxy, caSPKI, goos string, headed bool) []st
 		)
 	}
 	if caSPKI != "" {
-		// Pin only ARTEX's recording-proxy CA public key; never disable TLS verification globally.
+		// Pin only FIELDSTONE's recording-proxy CA public key; never disable TLS verification globally.
 		args = append(args, "--ignore-certificate-errors-spki-list="+caSPKI)
 	}
 	return append(args, "about:blank")
@@ -431,16 +431,16 @@ func (b *sharedBrowser) Ensure(ctx context.Context, scope, proxy, caCertPath, ho
 // browser is single-profile at a time; changing task switches the Chromium
 // process to the new task-scoped proxy and closes the previous listener after
 // the new browser is up. A factory error fails closed rather than falling back
-// to an unscoped capture route; in ARTEX_SANDBOX=required mode, a task-scoped
+// to an unscoped capture route; in FIELDSTONE_SANDBOX=required mode, a task-scoped
 // policy proxy is mandatory and missing taskID, factory, or proxy fails closed.
 func (b *sharedBrowser) EnsureTask(ctx context.Context, scope, proxy, caCertPath, holder, taskID string) error {
 	taskID = strings.TrimSpace(taskID)
 	if agent.SandboxRequired() {
 		if taskID == "" || taskID == "0" {
-			return errors.New("task browser proxy: ARTEX_SANDBOX=required requires a task-scoped browser proxy")
+			return errors.New("task browser proxy: FIELDSTONE_SANDBOX=required requires a task-scoped browser proxy")
 		}
 		if b.cfg.TaskProxy == nil {
-			return errors.New("task browser proxy: ARTEX_SANDBOX=required requires a task proxy factory")
+			return errors.New("task browser proxy: FIELDSTONE_SANDBOX=required requires a task proxy factory")
 		}
 	}
 	if taskID == "" || b.cfg.TaskProxy == nil {
@@ -467,7 +467,7 @@ func (b *sharedBrowser) EnsureTask(ctx context.Context, scope, proxy, caCertPath
 	}
 	if tp == nil {
 		if agent.SandboxRequired() {
-			return errors.New("task browser proxy: ARTEX_SANDBOX=required refuses to launch shared browser without a task policy proxy")
+			return errors.New("task browser proxy: FIELDSTONE_SANDBOX=required refuses to launch shared browser without a task policy proxy")
 		}
 		if err := b.Ensure(ctx, scope, proxy, caCertPath, holder); err != nil {
 			return err
@@ -521,7 +521,7 @@ func (b *sharedBrowser) IssueMCPEndpoint(holder string) (endpoint string, revoke
 // errSharedBrowserHeadedNoDisplay is returned when headed mode is configured
 // without a display. It is a sentinel so setup can reject the configuration
 // instead of falling back to a private headless browser.
-var errSharedBrowserHeadedNoDisplay = errors.New("shared browser headed mode requires DISPLAY; set DISPLAY (an X socket or Xvfb + VNC/noVNC sidecar) or disable -shared-browser-headed / ARTEX_BROWSER_HEADED=true to run headless")
+var errSharedBrowserHeadedNoDisplay = errors.New("shared browser headed mode requires DISPLAY; set DISPLAY (an X socket or Xvfb + VNC/noVNC sidecar) or disable -shared-browser-headed / FIELDSTONE_BROWSER_HEADED=true to run headless")
 
 // requireHeadedDisplay fails closed when headed mode is configured without a
 // display: silently falling back to headless would hide why an interactive

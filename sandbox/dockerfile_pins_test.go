@@ -256,8 +256,8 @@ func TestAndroidPlatformToolsPinnedInWorkerAndReaImages(t *testing.T) {
 		for _, needle := range []string{
 			"platform-tools_r${ANDROID_PLATFORM_TOOLS_VERSION}-linux.zip",
 			"sha256sum -c -",
-			"/usr/local/lib/artex-adb/adb.real",
-			"/out/artex-adb-broker",
+			"/usr/local/lib/fieldstone-adb/adb.real",
+			"/out/fieldstone-adb-broker",
 			"/out/adb",
 		} {
 			if !strings.Contains(text, needle) {
@@ -267,7 +267,7 @@ func TestAndroidPlatformToolsPinnedInWorkerAndReaImages(t *testing.T) {
 	}
 	for _, needle := range []string{
 		"COPY --from=wrap-build /out/adb /usr/local/bin/adb",
-		"COPY --from=wrap-build /out/artex-adb-broker /usr/local/bin/artex-adb-broker",
+		"COPY --from=wrap-build /out/fieldstone-adb-broker /usr/local/bin/fieldstone-adb-broker",
 	} {
 		if !strings.Contains(workerText, needle) {
 			t.Errorf("Dockerfile.worker missing %q", needle)
@@ -454,7 +454,7 @@ func TestReleaseWorkflowVerifiesGHCRComposeTagPin(t *testing.T) {
 	foundCheck := false
 	for _, job := range wf.Jobs {
 		for _, step := range job.Steps {
-			if !strings.Contains(step.Run, "docker-compose.ghcr.yml") || !strings.Contains(step.Run, "ARTEX_IMAGE_TAG:-") {
+			if !strings.Contains(step.Run, "docker-compose.ghcr.yml") || !strings.Contains(step.Run, "FIELDSTONE_IMAGE_TAG:-") {
 				continue
 			}
 			foundCheck = true
@@ -467,7 +467,7 @@ func TestReleaseWorkflowVerifiesGHCRComposeTagPin(t *testing.T) {
 		}
 	}
 	if !foundCheck {
-		t.Error("release.yml is missing a step that verifies docker-compose.ghcr.yml ARTEX_IMAGE_TAG defaults match the release tag")
+		t.Error("release.yml is missing a step that verifies docker-compose.ghcr.yml FIELDSTONE_IMAGE_TAG defaults match the release tag")
 	}
 
 	rawCompose, err := os.ReadFile(filepath.Join("..", "docker-compose.ghcr.yml"))
@@ -475,23 +475,23 @@ func TestReleaseWorkflowVerifiesGHCRComposeTagPin(t *testing.T) {
 		t.Fatalf("read docker-compose.ghcr.yml: %v", err)
 	}
 	composeText := strings.ReplaceAll(string(rawCompose), "\r\n", "\n")
-	tagDefaultRe := regexp.MustCompile(`ARTEX_IMAGE_TAG:-([^}]+)`)
+	tagDefaultRe := regexp.MustCompile(`FIELDSTONE_IMAGE_TAG:-(?:\$\{ARTEX_IMAGE_TAG:-)?([^}]+)`)
 	semverRe := regexp.MustCompile(`^\d+\.\d+\.\d+$`)
 	matches := tagDefaultRe.FindAllStringSubmatch(composeText, -1)
 	if len(matches) < 6 {
-		t.Fatalf("docker-compose.ghcr.yml has %d ARTEX_IMAGE_TAG defaults, want at least 6", len(matches))
+		t.Fatalf("docker-compose.ghcr.yml has %d FIELDSTONE_IMAGE_TAG defaults, want at least 6", len(matches))
 	}
 	pinned := ""
 	for _, m := range matches {
 		ver := m[1]
 		if ver == "latest" || !semverRe.MatchString(ver) {
-			t.Errorf("docker-compose.ghcr.yml pins ARTEX_IMAGE_TAG:-%s, want a concrete X.Y.Z semver default", ver)
+			t.Errorf("docker-compose.ghcr.yml pins FIELDSTONE_IMAGE_TAG:-%s, want a concrete X.Y.Z semver default", ver)
 			continue
 		}
 		if pinned == "" {
 			pinned = ver
 		} else if ver != pinned {
-			t.Errorf("docker-compose.ghcr.yml has mixed ARTEX_IMAGE_TAG defaults: %q vs %q", pinned, ver)
+			t.Errorf("docker-compose.ghcr.yml has mixed FIELDSTONE_IMAGE_TAG defaults: %q vs %q", pinned, ver)
 		}
 	}
 	for i, line := range strings.Split(composeText, "\n") {
@@ -502,8 +502,8 @@ func TestReleaseWorkflowVerifiesGHCRComposeTagPin(t *testing.T) {
 		if strings.Contains(trimmed, ":latest") {
 			t.Errorf("docker-compose.ghcr.yml:%d uses floating :latest tag: %s", i+1, trimmed)
 		}
-		if pinned != "" && !strings.Contains(trimmed, "ARTEX_IMAGE_TAG:-"+pinned) {
-			t.Errorf("docker-compose.ghcr.yml:%d does not pin ARTEX_IMAGE_TAG:-%s: %s", i+1, pinned, trimmed)
+		if pinned != "" && !strings.Contains(trimmed, "FIELDSTONE_IMAGE_TAG:-"+pinned) && !strings.Contains(trimmed, "ARTEX_IMAGE_TAG:-"+pinned) {
+			t.Errorf("docker-compose.ghcr.yml:%d does not pin FIELDSTONE_IMAGE_TAG:-%s: %s", i+1, pinned, trimmed)
 		}
 	}
 }

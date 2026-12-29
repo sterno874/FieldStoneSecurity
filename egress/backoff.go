@@ -13,7 +13,7 @@ import (
 )
 
 // TargetBackoffEnv turns the per-host backoff off ("0", "off", "false", "no").
-const TargetBackoffEnv = "ARTEX_TARGET_BACKOFF"
+const TargetBackoffEnv = "FIELDSTONE_TARGET_BACKOFF"
 
 const (
 	backoffMaxLevel = 4
@@ -44,7 +44,7 @@ type backoffHost struct {
 	good    int       // answers without a limit since then
 }
 
-// NewBackoff returns a Backoff, nil when ARTEX_TARGET_BACKOFF turns it off. A
+// NewBackoff returns a Backoff, nil when FIELDSTONE_TARGET_BACKOFF turns it off. A
 // nil Backoff never waits.
 func NewBackoff() *Backoff {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv(TargetBackoffEnv))) {

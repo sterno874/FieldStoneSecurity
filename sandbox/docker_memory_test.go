@@ -17,9 +17,9 @@ const (
 	memoryWorker = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	memoryProxy  = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 	memoryMCP    = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-	workerRow    = `{"Id":"` + memoryWorker + `","Labels":{"artex.managed_by":"artex-runner","artex.task":"private-task","artex.component":"worker"}}`
+	workerRow    = `{"Id":"` + memoryWorker + `","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.task":"private-task","fieldstone.component":"worker"}}`
 	workerList   = "[" + workerRow + "]"
-	workerInfo   = `{"Id":"` + memoryWorker + `","Config":{"Labels":{"artex.managed_by":"artex-runner"}},"HostConfig":{"Memory":4294967296},"State":{"Running":true}}`
+	workerInfo   = `{"Id":"` + memoryWorker + `","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner"}},"HostConfig":{"Memory":4294967296},"State":{"Running":true}}`
 )
 
 func TestDockerMemorySnapshotCountsConfiguredAndRunning(t *testing.T) {
@@ -29,19 +29,19 @@ func TestDockerMemorySnapshotCountsConfiguredAndRunning(t *testing.T) {
 		}
 		switch r.URL.Path {
 		case "/containers/json":
-			if q := r.URL.Query(); q.Get("all") != "true" || q.Get("filters") != `{"label":["artex.managed_by=artex-runner"]}` {
+			if q := r.URL.Query(); q.Get("all") != "true" || q.Get("filters") != `{"label":["fieldstone.managed_by=fieldstone-runner"]}` {
 				t.Errorf("unexpected list query: %s", r.URL.RawQuery)
 			}
 			io.WriteString(w, `[`+workerRow+`,
-				{"Id":"`+memoryProxy+`","Labels":{"artex.managed_by":"artex-runner","artex.component":"egress-proxy"}},
-				{"Id":"`+memoryMCP+`","Labels":{"artex.managed_by":"artex-runner","artex.component":"mcp"}},
-				{"Id":"foreign","Labels":{"artex.managed_by":"another-runner"}}]`)
+				{"Id":"`+memoryProxy+`","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"egress-proxy"}},
+				{"Id":"`+memoryMCP+`","Labels":{"fieldstone.managed_by":"fieldstone-runner","fieldstone.component":"mcp"}},
+				{"Id":"foreign","Labels":{"fieldstone.managed_by":"another-runner"}}]`)
 		case "/containers/" + memoryWorker + "/json":
 			io.WriteString(w, workerInfo)
 		case "/containers/" + memoryProxy + "/json":
-			io.WriteString(w, `{"Id":"`+memoryProxy+`","Config":{"Labels":{"artex.managed_by":"artex-runner"}},"HostConfig":{"Memory":268435456},"State":{"Running":true}}`)
+			io.WriteString(w, `{"Id":"`+memoryProxy+`","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner"}},"HostConfig":{"Memory":268435456},"State":{"Running":true}}`)
 		case "/containers/" + memoryMCP + "/json":
-			io.WriteString(w, `{"Id":"`+memoryMCP+`","Config":{"Labels":{"artex.managed_by":"artex-runner"}},"HostConfig":{"Memory":1073741824},"State":{"Running":false}}`)
+			io.WriteString(w, `{"Id":"`+memoryMCP+`","Config":{"Labels":{"fieldstone.managed_by":"fieldstone-runner"}},"HostConfig":{"Memory":1073741824},"State":{"Running":false}}`)
 		default:
 			t.Errorf("unexpected request: %s", r.URL)
 			http.NotFound(w, r)
@@ -55,7 +55,7 @@ func TestDockerMemorySnapshotCountsConfiguredAndRunning(t *testing.T) {
 }
 
 func TestDockerMemorySnapshotRejectsMalformedAndUnknown(t *testing.T) {
-	const foreign = `{"Id":"` + memoryWorker + `","Labels":{"artex.managed_by":"other"}}`
+	const foreign = `{"Id":"` + memoryWorker + `","Labels":{"fieldstone.managed_by":"other"}}`
 	for _, tc := range []struct {
 		name, list, inspect, wantErr string
 		unknown                      int
@@ -65,8 +65,8 @@ func TestDockerMemorySnapshotRejectsMalformedAndUnknown(t *testing.T) {
 		{"duplicate list key", `[{"Id":"1","Id":"2"}]`, "", "decode container list failed", 0},
 		{"mixed case id", `[{"Id":"1","ID":"2"}]`, "", "decode container list failed", 0},
 		{"missing labels", `[{"Id":"` + memoryWorker + `","Labels":null}]`, "", "malformed container list entry", 1},
-		{"missing id", `[{"Labels":{"artex.managed_by":"artex-runner"}}]`, "", "malformed container list entry", 1},
-		{"invalid id", `[{"Id":"..","Labels":{"artex.managed_by":"artex-runner"}}]`, "", "malformed container list entry", 1},
+		{"missing id", `[{"Labels":{"fieldstone.managed_by":"fieldstone-runner"}}]`, "", "malformed container list entry", 1},
+		{"invalid id", `[{"Id":"..","Labels":{"fieldstone.managed_by":"fieldstone-runner"}}]`, "", "malformed container list entry", 1},
 		{"nonhex id", strings.Replace(workerList, memoryWorker, strings.Repeat("x", 64), 1), "", "malformed container list entry", 1},
 		{"incomplete entries", `[null,{}]`, "", "malformed container list entry", 2},
 		{"duplicate id", "[" + workerRow + "," + workerRow + "]", "", "duplicate container list entry", 1},
@@ -74,7 +74,7 @@ func TestDockerMemorySnapshotRejectsMalformedAndUnknown(t *testing.T) {
 		{"duplicate id foreign first", "[" + foreign + "," + workerRow + "]", "", "duplicate container list entry", 1},
 		{"inspect failure", workerList, "", "inspect container failed", 1},
 		{"changed id", workerList, strings.Replace(workerInfo, memoryWorker, memoryMCP, 1), "container identity mismatch", 1},
-		{"changed owner", workerList, strings.Replace(workerInfo, "artex-runner", "other", 1), "container ownership changed during inspection", 1},
+		{"changed owner", workerList, strings.Replace(workerInfo, "fieldstone-runner", "other", 1), "container ownership changed during inspection", 1},
 		{"unlimited", workerList, strings.Replace(workerInfo, "4294967296", "0", 1), "unparseable container limits", 1},
 		{"missing memory", workerList, strings.Replace(workerInfo, `"Memory":4294967296`, "", 1), "unparseable container limits", 1},
 		{"missing running", workerList, strings.Replace(workerInfo, `"Running":true`, "", 1), "unparseable container limits", 1},
@@ -83,7 +83,7 @@ func TestDockerMemorySnapshotRejectsMalformedAndUnknown(t *testing.T) {
 		{"duplicate running", workerList, strings.Replace(workerInfo, "true", `true,"Running":false`, 1), "decode container inspect failed", 1},
 		{"mixed case running", workerList, strings.Replace(workerInfo, "true", `true,"running":false`, 1), "decode container inspect failed", 1},
 		{"folded state alias", workerList, strings.TrimSuffix(workerInfo, "}") + `,"\u017ftate":{"Running":false}}`, "decode container inspect failed", 1},
-		{"duplicate label", workerList, strings.Replace(workerInfo, `"artex-runner"`, `"other","artex.managed_by":"artex-runner"`, 1), "decode container inspect failed", 1},
+		{"duplicate label", workerList, strings.Replace(workerInfo, `"fieldstone-runner"`, `"other","fieldstone.managed_by":"fieldstone-runner"`, 1), "decode container inspect failed", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newFakeDockerBackendWithConfig(t, DockerConfig{ObserveDockerMemory: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -117,9 +117,9 @@ func TestDockerMemoryCaseSensitiveMapKeys(t *testing.T) {
 	b := newFakeDockerBackendWithConfig(t, DockerConfig{ObserveDockerMemory: true}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/containers/json":
-			io.WriteString(w, `[{"Id":"`+memoryWorker+`","Labels":{"artex.managed_by":"artex-runner","ARTEX.MANAGED_BY":"other"},"NetworkSettings":{"Networks":{"app":{},"App":{}}}}]`)
+			io.WriteString(w, `[{"Id":"`+memoryWorker+`","Labels":{"fieldstone.managed_by":"fieldstone-runner","FIELDSTONE.MANAGED_BY":"other"},"NetworkSettings":{"Networks":{"app":{},"App":{}}}}]`)
 		case "/containers/" + memoryWorker + "/json":
-			io.WriteString(w, `{"Id":"`+memoryWorker+`","Config":{"Volumes":{"/Data":{},"/data":{}},"Labels":{"artex.managed_by":"artex-runner"}},"HostConfig":{"Memory":1048577},"State":{"Running":true}}`)
+			io.WriteString(w, `{"Id":"`+memoryWorker+`","Config":{"Volumes":{"/Data":{},"/data":{}},"Labels":{"fieldstone.managed_by":"fieldstone-runner"}},"HostConfig":{"Memory":1048577},"State":{"Running":true}}`)
 		default:
 			http.NotFound(w, r)
 		}
@@ -335,7 +335,7 @@ func TestDockerMemoryTimeoutKeepsFirstErrorAndCountsUniqueComponents(t *testing.
 	synctest.Test(t, func(t *testing.T) {
 		b := NewDockerBackend(DockerConfig{ObserveDockerMemory: true})
 		row := func(id string) string { return strings.Replace(workerRow, memoryWorker, id, 1) }
-		foreign := strings.Replace(row(strings.Repeat("d", 64)), "artex-runner", "other", 1)
+		foreign := strings.Replace(row(strings.Repeat("d", 64)), "fieldstone-runner", "other", 1)
 		b.http.Transport = cancelTestTransport(func(r *http.Request) (*http.Response, error) {
 			switch r.URL.Path {
 			case "/containers/json":

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -81,7 +81,7 @@ func TestUnfinishedIntentLeavesAnAutomaticCheckpoint(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			if name == "sweep loop" {
-				t.Setenv("ARTEX_GATE_CONSTANT_STRICT", "1") // without it a sweep ends no run in Turbo mode
+				t.Setenv("FIELDSTONE_GATE_CONSTANT_STRICT", "1") // without it a sweep ends no run in Turbo mode
 			}
 			f := newTargetScopeFixture(t)
 			task := f.newTask(t)

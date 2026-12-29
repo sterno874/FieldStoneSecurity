@@ -19,7 +19,7 @@ import (
 
 // PuctSchedulerEnv turns the order off: intents and cells are then taken by priority
 // and age alone.
-const PuctSchedulerEnv = "ARTEX_PUCT_SCHEDULER"
+const PuctSchedulerEnv = "FIELDSTONE_PUCT_SCHEDULER"
 
 const (
 	puctExplore    = 1.25  // weight of the prior against what was gained
@@ -33,7 +33,7 @@ const (
 )
 
 // PuctSchedulerEnabled reports whether ready work is ranked (default on; disabled only
-// by ARTEX_PUCT_SCHEDULER=off|false|0|no, case-insensitive).
+// by FIELDSTONE_PUCT_SCHEDULER=off|false|0|no, case-insensitive).
 func PuctSchedulerEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv(PuctSchedulerEnv))) {
 	case "0", "false", "off", "no":

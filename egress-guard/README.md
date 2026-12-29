@@ -1,6 +1,6 @@
 # egress-guard
 
-DNS-driven egress allowlist for the ARTEX container. It blocks data from leaving
+DNS-driven egress allowlist for the FIELDSTONE container. It blocks data from leaving
 to arbitrary hosts (e.g. a malicious PoC sending the keys to an attacker) without
 breaking asset discovery: any subdomain of an in-scope domain is allowed
 automatically the moment it resolves.
@@ -9,25 +9,25 @@ Opt-in and Linux-only. It is a separate compose file and needs `NET_ADMIN`; it
 edits the host firewall, so read this before enabling it.
 
 ## How it works
-1. ARTEX uses `172.31.250.1` (this service's dnsmasq) as its DNS. DNS queries to
+1. FIELDSTONE uses `172.31.250.1` (this service's dnsmasq) as its DNS. DNS queries to
    any other server (dnsx, bbot, `dig @8.8.8.8`) are redirected here.
 2. Names matching a suffix in `lists/base-domains.txt` or `lists/scope-domains.txt`
-   have their resolved IPs added to the `artex_allow` ipset (they expire 6 h after
+   have their resolved IPs added to the `fieldstone_allow` ipset (they expire 6 h after
    the last query).
-3. In the `DOCKER-USER` chain, outbound traffic from the ARTEX network and its
-   bridge interface (`br-artex` by default, auto-discovered from `ARTEX_GATEWAY`
-   or overridden via `ARTEX_BRIDGE`) is first checked against anti-spoofing drop
-   rules (`! -s $ARTEX_SUBNET` in `DOCKER-USER` and `INPUT`) and the `artex_never`
+3. In the `DOCKER-USER` chain, outbound traffic from the FIELDSTONE network and its
+   bridge interface (`br-fieldstone` by default, auto-discovered from `FIELDSTONE_GATEWAY`
+   or overridden via `FIELDSTONE_BRIDGE`) is first checked against anti-spoofing drop
+   rules (`! -s $FIELDSTONE_SUBNET` in `DOCKER-USER` and `INPUT`) and the `fieldstone_never`
    hard-deny ipset (loopback, unspecified, link-local/IMDS, CGNAT, and cloud
    metadata endpoints), and is then allowed only if the destination is in
-   `artex_allow` or in `lists/scope-cidrs.txt`. Everything else is logged
-   (`ARTEX-EGRESS-*` in the kernel log) and, in `enforce`, rejected.
+   `fieldstone_allow` or in `lists/scope-cidrs.txt`. Everything else is logged
+   (`FIELDSTONE-EGRESS-*` in the kernel log) and, in `enforce`, rejected.
 4. `dnsmasq` runs with `stop-dns-rebind` enabled by default so allowed domains
    cannot resolve to RFC1918/private/loopback/link-local addresses and populate
-   `artex_allow`. Use `lists/scope-cidrs.txt` for intentional internal targets,
+   `fieldstone_allow`. Use `lists/scope-cidrs.txt` for intentional internal targets,
    or set `EGRESS_REBIND_DOMAINS` (comma-separated) to emit `rebind-domain-ok`
    only for operator-trusted internal domains. Setting `EGRESS_ALLOW_DNS_REBIND=1`
-   disables `stop-dns-rebind` (not recommended; `artex_never` still blocks
+   disables `stop-dns-rebind` (not recommended; `fieldstone_never` still blocks
    loopback, link-local, CGNAT, and cloud metadata).
 
 ## Modes (`EGRESS_MODE` in `.env`)
@@ -42,12 +42,12 @@ edits the host firewall, so read this before enabling it.
 set `EGRESS_MODE=enforce` explicitly) once your scope lists are populated; only
 set `EGRESS_MODE=monitor` temporarily when calibrating. In `enforce`,
 setup is **fail-closed**: a blanket deny is installed before the allowlist is
-built, so if setup fails the ARTEX container loses outbound connectivity (except
+built, so if setup fails the FIELDSTONE container loses outbound connectivity (except
 DNS) until the guard restarts cleanly.
 
 ## Operation
 - New engagement: edit `lists/scope-domains.txt` and `lists/scope-cidrs.txt` (or
-  generate them, see "Deriving the scope lists from ARTEX"), then
+  generate them, see "Deriving the scope lists from FIELDSTONE"), then
   `docker compose -f docker-compose.yml -f docker-compose.egress.yml restart egress-guard`.
 - Calibrate: `sudo egress-guard/report.sh` (or pass `"48 hours ago"`). Lists flagged
   connections and resolved names outside the allowlist.
@@ -55,9 +55,9 @@ DNS) until the guard restarts cleanly.
 - Stopping the service removes the rules. If dnsmasq dies on its own, the rules stay
   (fail-closed).
 
-## Deriving the scope lists from ARTEX
+## Deriving the scope lists from FIELDSTONE
 `export-scope.sh` writes `lists/scope-domains.txt` and `lists/scope-cidrs.txt` from
-the ARTEX database instead of by hand, so the overlay cannot drift from the scope
+the FIELDSTONE database instead of by hand, so the overlay cannot drift from the scope
 the operator approved:
 
 ```bash
@@ -67,11 +67,11 @@ docker compose -f docker-compose.yml -f docker-compose.egress.yml restart egress
 ```
 
 - **Same source as the sandbox egress proxy.** The export runs the derivation the
-  per-task `artex-egress-proxy` policy is built from (see `docs/SANDBOX.md`):
+  per-task `fieldstone-egress-proxy` policy is built from (see `docs/SANDBOX.md`):
   operator-approved task scope (`approved_by_operator = true`), the company grants
   frozen at approval, and enabled operator task allow rules. Agent-added,
   auto-added and expanded rows are coverage-only and are never exported.
-- **One allowlist for all tasks.** The overlay filters the whole ARTEX network, so
+- **One allowlist for all tasks.** The overlay filters the whole FIELDSTONE network, so
   the lists are the union over the exported tasks; it cannot tell tasks apart the
   way the per-task proxy does. `base-domains.txt` is not touched.
 - **Fails closed.** The lists are replaced only when the whole export succeeded
@@ -83,34 +83,34 @@ docker compose -f docker-compose.yml -f docker-compose.egress.yml restart egress
   lists are generated.
 - **Not live.** The guard reads the lists at startup. Re-run the export and
   restart the guard after approving or revoking scope, and when a task starts or
-  finishes; restarting in `enforce` mode flushes `artex_allow`, flushes active
-  conntrack flows sourced from `ARTEX_SUBNET` (and `ARTEX_SUBNET6`), and enforces
+  finishes; restarting in `enforce` mode flushes `fieldstone_allow`, flushes active
+  conntrack flows sourced from `FIELDSTONE_SUBNET` (and `FIELDSTONE_SUBNET6`), and enforces
   the new allowlist immediately (only reply-direction `ESTABLISHED,RELATED`
   packets for inbound connections such as published UI ports return early;
   container-originated flows have no `ESTABLISHED,RELATED` shortcut ahead of the
   ipsets).
 - **IPv4 only & DNS rebinding protection.** IPv6 scope entries are reported and
   skipped (see Known gaps). By default `dnsmasq` runs with `stop-dns-rebind` and
-  `ARTEX-EGRESS` blocks `artex_never` (loopback, unspecified, link-local/IMDS,
-  CGNAT, and cloud metadata) ahead of `artex_allow` and `artex_scope`. For
+  `FIELDSTONE-EGRESS` blocks `fieldstone_never` (loopback, unspecified, link-local/IMDS,
+  CGNAT, and cloud metadata) ahead of `fieldstone_allow` and `fieldstone_scope`. For
   intentional internal RFC1918 targets, add their CIDRs to `lists/scope-cidrs.txt`
   or list trusted internal domain names in `EGRESS_REBIND_DOMAINS`.
-- The script runs `docker compose exec -T artex /app/artex -export-egress-guard-scope`.
+- The script runs `docker compose exec -T fieldstone /app/fieldstone -export-egress-guard-scope`.
   Pass another command after `--` for a different compose invocation or a
-  binary outside the container (with `ARTEX_PG_DSN` set). The command opens the
+  binary outside the container (with `FIELDSTONE_PG_DSN` set). The command opens the
   database the way the server does, which applies the schema and migrations, so
   that binary must be the same version as the running server.
 
 ## Known gaps
 - **IPv6 is not filtered by allowlist.** The allowlist is IPv4-only (ipset
-  `hash:ip`/`hash:net`). Keep the ARTEX network IPv4-only (do not set
+  `hash:ip`/`hash:net`). Keep the FIELDSTONE network IPv4-only (do not set
   `enable_ipv6` on it) — `enforce` also drops IPv6 traffic arriving on the
-  ARTEX bridge when `ARTEX_SUBNET6` is unset, or drops `ARTEX_SUBNET6` (and
+  FIELDSTONE bridge when `FIELDSTONE_SUBNET6` is unset, or drops `FIELDSTONE_SUBNET6` (and
   spoofed IPv6 sources on the bridge) when set.
 - **Bridge anti-spoofing and `rp_filter`.** In `enforce` mode the guard discovers
-  the ARTEX bridge interface (or uses `ARTEX_BRIDGE`, failing closed if no bridge
-  matches `ARTEX_GATEWAY`) and drops packets arriving on that bridge with a
-  source outside `ARTEX_SUBNET` in both `DOCKER-USER` and `INPUT`. Enabling
+  the FIELDSTONE bridge interface (or uses `FIELDSTONE_BRIDGE`, failing closed if no bridge
+  matches `FIELDSTONE_GATEWAY`) and drops packets arriving on that bridge with a
+  source outside `FIELDSTONE_SUBNET` in both `DOCKER-USER` and `INPUT`. Enabling
   strict reverse-path filtering (`net.ipv4.conf.<bridge>.rp_filter=1`) on the
   host is still recommended as defense in depth.
 - **Traffic to the host/gateway bypasses the filter.** Container→gateway traffic
@@ -120,10 +120,10 @@ docker compose -f docker-compose.yml -f docker-compose.egress.yml restart egress
   everything from the subnet/bridge to the gateway except DNS (off by default —
   it edits the host `INPUT` chain).
 - **DNS rebinding to non-private IPs or opt-in rebind domains.** `stop-dns-rebind`
-  and `artex_never` block RFC1918/loopback/link-local/CGNAT/cloud-metadata
+  and `fieldstone_never` block RFC1918/loopback/link-local/CGNAT/cloud-metadata
   rebinding by default; any domain explicitly listed in `EGRESS_REBIND_DOMAINS`
   (or any run with `EGRESS_ALLOW_DNS_REBIND=1`) can still resolve to RFC1918
-  addresses outside `artex_never`.
+  addresses outside `fieldstone_never`.
 - Exfiltration through an allowed destination (a GitHub gist, OAST servers, an
   in-scope host the attacker controls).
 - Data hidden in DNS queries (slow; visible in `logs/dnsmasq.log`).

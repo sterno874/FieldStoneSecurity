@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 func TestCheckSandboxWorkerMemoryProfile(t *testing.T) {
@@ -33,7 +33,7 @@ func TestCheckSandboxWorkerMemoryProfile(t *testing.T) {
 		t.Fatalf("unsupported heavy profile error = %v", err)
 	}
 	s.sandboxMode = sandbox.ModeOff
-	if err := s.checkSandboxWorkerMemoryProfile(context.Background(), "heavy"); err == nil || !strings.Contains(err.Error(), "ARTEX_SANDBOX=required") {
+	if err := s.checkSandboxWorkerMemoryProfile(context.Background(), "heavy"); err == nil || !strings.Contains(err.Error(), "FIELDSTONE_SANDBOX=required") {
 		t.Fatalf("sandbox-off heavy profile error = %v", err)
 	}
 }
@@ -41,7 +41,7 @@ func TestCheckSandboxWorkerMemoryProfile(t *testing.T) {
 func TestHeavyConcurrencyLimitEnv(t *testing.T) {
 	m := &Manager{}
 	for raw, want := range map[string]int{"": 0, "0": 0, "1": 1, "2": 2, "bad": 0, "-1": 0, "101": 0} {
-		t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", raw)
+		t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", raw)
 		if got := m.HeavyConcurrencyLimit(); got != want {
 			t.Errorf("HeavyConcurrencyLimit(%q) = %d, want %d", raw, got, want)
 		}
@@ -138,7 +138,7 @@ func reloadMemoryTasks(s *Server, tasks []*Task) {
 
 func heavyPairWithGoals(t *testing.T) (*Server, *recordingSandboxClient, *Task, *Task) {
 	t.Helper()
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
 	c.health = memoryHeavyHealth()
 	for _, task := range tasks {
@@ -175,7 +175,7 @@ func TestWorkerMemoryProfileOutagePreservesQueue(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileActiveDoesNotAdmit(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy", "standard")
 	c.health = memoryHeavyHealth()
 	a, b := tasks[0], tasks[1]
@@ -258,7 +258,7 @@ func TestWorkerMemoryProfileRetryQueueWrite(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileChatReservesWithoutRestart(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, _, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
 	holder, chat := tasks[0], tasks[1]
 	s.engine.started.Store(holder.ID, true)
@@ -281,7 +281,7 @@ func TestWorkerMemoryProfileChatReservesWithoutRestart(t *testing.T) {
 	if err := s.m.SetTaskStatus(holder.ID, "done"); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "0")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "0")
 	if _, _, err := s.startTaskChat(holder, turn); err != nil {
 		t.Fatalf("post-completion chat: %v", err)
 	}
@@ -328,7 +328,7 @@ func TestWorkerMemoryProfileBootstrapRechecksCapacity(t *testing.T) {
 		t.Run(profile, func(t *testing.T) {
 			s, c, tasks := memoryAdmissionFixture(t, profile, "heavy")
 			if profile == "heavy" {
-				t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+				t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 			} else if err := s.m.SetConcurrency(true, 1); err != nil {
 				t.Fatal(err)
 			}
@@ -411,7 +411,7 @@ func TestWorkerMemoryProfileChatRequiresSandbox(t *testing.T) {
 	s.sandboxMode = sandbox.ModeOff
 	s.engine.SetSandbox(nil, sandbox.ModeOff, "")
 	_, _, err := s.startTaskChat(task, taskChatTurn{Message: "example"})
-	if err == nil || !strings.Contains(err.Error(), "ARTEX_SANDBOX=required") || s.chatTurnSeq != 0 {
+	if err == nil || !strings.Contains(err.Error(), "FIELDSTONE_SANDBOX=required") || s.chatTurnSeq != 0 {
 		t.Fatalf("heavy chat admitted with sandbox off: %v", err)
 	}
 }
@@ -588,7 +588,7 @@ func TestWorkerMemoryProfileRestoreCountsLiveAdmission(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileBoundParkingCleanup(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, _, tasks := memoryAdmissionFixture(t, "heavy", "heavy", "heavy")
 	client := &stubSandboxClient{}
 	s.engine.SetSandbox(client, sandbox.ModeRequired, t.TempDir())
@@ -694,7 +694,7 @@ func TestWorkerMemoryProfileStopRecovery(t *testing.T) {
 	for _, stop := range []string{"terminal", "mirrored pause"} {
 		t.Run(stop, func(t *testing.T) {
 			s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
-			t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+			t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 			a, b := tasks[0], tasks[1]
 			s.skipGoalDecomposition(b)
 			s.engine.started.Store(a.ID, true)
@@ -770,7 +770,7 @@ func TestWorkerMemoryProfileQueuedFollowup(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileTerminalDrain(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
 	c.health = memoryHeavyHealth()
 	a, b := tasks[0], tasks[1]
@@ -853,7 +853,7 @@ func TestWorkerMemoryProfileTerminalDuringRestart(t *testing.T) {
 func TestWorkerMemoryProfileTerminalRestart(t *testing.T) {
 	for _, queued := range []bool{false, true} {
 		t.Run(fmt.Sprintf("queued=%v", queued), func(t *testing.T) {
-			t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+			t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 			s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
 			a, b := tasks[0].ID, tasks[1].ID
 			s.skipGoalDecomposition(tasks[1])
@@ -890,7 +890,7 @@ func (c memoryMissingWorker) Kill(context.Context, string) (sandbox.KillResponse
 }
 
 func TestWorkerMemoryProfileUnconfirmedStop(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy")
 	task := tasks[0]
 	c.health = memoryHeavyHealth()
@@ -911,7 +911,7 @@ func TestWorkerMemoryProfileUnconfirmedStop(t *testing.T) {
 }
 
 func TestWorkerMemoryProfilePausedChatDrainsBeforePromotion(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy")
 	a, b := tasks[0], tasks[1]
 	if err := s.m.ApplyTaskPause(a.ID); err != nil {
@@ -951,7 +951,7 @@ func TestWorkerMemoryProfilePausedChatDrainsBeforePromotion(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileRestartRechecksFailedStops(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "2")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "2")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy", "heavy", "heavy")
 	for _, task := range tasks {
 		s.skipGoalDecomposition(task)

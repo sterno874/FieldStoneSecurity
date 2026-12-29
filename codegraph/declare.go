@@ -3,7 +3,7 @@ package codegraph
 import (
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // declaring are the names of the calls and annotations that declare a route, in the

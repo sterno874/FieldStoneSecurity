@@ -53,7 +53,7 @@ BEGIN
     END IF;
 
     -- Legacy installs can create this table before migrations are applied.
-    IF to_regprocedure('artex_cleanup_unused_indexes(boolean)') IS NOT NULL THEN
-        PERFORM artex_cleanup_unused_indexes(true);
+    IF to_regprocedure('fieldstone_cleanup_unused_indexes(boolean)') IS NOT NULL THEN
+        PERFORM fieldstone_cleanup_unused_indexes(true);
     END IF;
 END $$;

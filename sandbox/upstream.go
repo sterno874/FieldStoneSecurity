@@ -24,12 +24,12 @@ import (
 // EnvEgressUpstreamProxy names an operator's HTTP, HTTPS, or SOCKS5 proxy. When
 // it is set, every connection of a task to a target leaves through that proxy
 // (docs/SANDBOX.md). Empty keeps the direct connection.
-const EnvEgressUpstreamProxy = "ARTEX_EGRESS_UPSTREAM_PROXY"
+const EnvEgressUpstreamProxy = "FIELDSTONE_EGRESS_UPSTREAM_PROXY"
 
-// EgressNeedsUpstream is an entry of ARTEX_SCOPE_CIDRS that the runner adds with
+// EgressNeedsUpstream is an entry of FIELDSTONE_SCOPE_CIDRS that the runner adds with
 // EnvEgressUpstreamProxy. An egress proxy image from before that setting would
 // ignore it and connect directly; it ends at this entry instead, which is no
-// address. ARTEX_NEVER_CIDRS would not do: the image of 0.7.1 does not read it.
+// address. FIELDSTONE_NEVER_CIDRS would not do: the image of 0.7.1 does not read it.
 const EgressNeedsUpstream = "needs-upstream-proxy"
 
 // upstreamProxyTimeout covers the whole hop: the connection to the proxy, the

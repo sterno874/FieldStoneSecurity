@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // Selection integrity of what the planner reads from the graph (the idea of

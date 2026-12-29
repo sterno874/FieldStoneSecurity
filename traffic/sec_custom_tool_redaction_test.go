@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

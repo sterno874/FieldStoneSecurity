@@ -47,7 +47,7 @@ it. Run on the intended database and schema, outside a transaction.
 psql -X -d <database> -f scripts/sql/asset-ip-inet-index.sql
 ```
 
-Schedule the build separately from ARTEX restarts, upgrades and secret rotation
+Schedule the build separately from FIELDSTONE restarts, upgrades and secret rotation
 on the same database. The concurrent build allows ordinary writes, but these
 operations run schema DDL when opening the database. That DDL can deadlock
 with the build or leave writes queued behind it. For urgent rotation, cancel

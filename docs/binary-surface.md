@@ -3,7 +3,7 @@
 A worker that finds a compiled program in the evidence of an audit calls
 `ingest_binary_surface` once and gets a structured description of it: format,
 build, protections, imports by category, unusual sections, embedded addresses and
-secret previews. ARTEX keeps a fact about it, registers the in-scope addresses as
+secret previews. FIELDSTONE keeps a fact about it, registers the in-scope addresses as
 assets and, in a coverage task, opens a few frontier cells.
 
 The server reads the file (Go package `binaryintel`). Nothing is run, unpacked,

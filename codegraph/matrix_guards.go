@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // Bounds of the search for the guards of one route.

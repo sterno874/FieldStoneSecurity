@@ -1,5 +1,5 @@
 {
-  "name": "artex-playwright-tools",
+  "name": "fieldstone-playwright-tools",
   "private": true,
   "version": "1.0.0",
   "dependencies": {

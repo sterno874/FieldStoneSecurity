@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Autumn-27/artex/landlock"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/landlock"
+	"github.com/Autumn-27/fieldstone/sandbox"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -40,7 +40,7 @@ type PathDecisionAudit struct {
 }
 
 // TaskPathScope is one filesystem directory in a task's worker policy. An agent
-// request (source='agent') is only a proposal: artex-runner forwards a grant to
+// request (source='agent') is only a proposal: fieldstone-runner forwards a grant to
 // the worker policy once the request is approved, either automatically by the
 // LLM review (decided_by='model') or by an operator (approved_by_operator).
 type TaskPathScope struct {
@@ -528,7 +528,7 @@ func (d *DB) PinTaskPathGrants(ctx context.Context, taskID int64) ([]sandbox.Pat
 	return grants, release, nil
 }
 
-// ApprovedTaskPathScope returns the grants artex-runner may enforce for a task:
+// ApprovedTaskPathScope returns the grants fieldstone-runner may enforce for a task:
 // operator-approved rows and rows approved by the automatic model review.
 func (s *AssetStore) ApprovedTaskPathScope(taskID int64) ([]TaskPathScope, error) {
 	return s.ApprovedTaskPathScopeContext(context.Background(), taskID)

@@ -171,11 +171,11 @@ func TestComposeAllowUnisolatedPodmanBridge(t *testing.T) {
 			if err := yaml.Unmarshal(raw, &project); err != nil {
 				t.Fatal(err)
 			}
-			const want = "${ARTEX_ALLOW_UNISOLATED_PODMAN_BRIDGE:-}"
+			const want = "${FIELDSTONE_ALLOW_UNISOLATED_PODMAN_BRIDGE:-${ARTEX_ALLOW_UNISOLATED_PODMAN_BRIDGE:-}}"
 			for name, svc := range project.Services {
 				got, ok := svc.Environment[EnvAllowUnisolatedPodmanBridge]
-				if ok != (name == "artex-runner") || (ok && got != want) {
-					t.Errorf("%s: %s on %s = %q (present=%v), want %q on artex-runner only", file, EnvAllowUnisolatedPodmanBridge, name, got, ok, want)
+				if ok != (name == "fieldstone-runner") || (ok && got != want) {
+					t.Errorf("%s: %s on %s = %q (present=%v), want %q on fieldstone-runner only", file, EnvAllowUnisolatedPodmanBridge, name, got, ok, want)
 				}
 			}
 		})

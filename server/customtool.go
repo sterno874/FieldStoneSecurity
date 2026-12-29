@@ -27,15 +27,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/notify"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/config"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/guard"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/notify"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -1017,7 +1017,7 @@ func (s *Server) runCommandTool(ctx context.Context, key string, execRaw json.Ra
 		}
 		sresp, serr := agent.ExecInSandbox(ctx, []string{"bash", "-c", cmd}, workDir, spec.TimeoutMs, env)
 		if serr != nil {
-			res = actool.Errorf(fmt.Sprintf("sandbox command tool failed (ARTEX_SANDBOX=required, no local fallback): %v", serr))
+			res = actool.Errorf(fmt.Sprintf("sandbox command tool failed (FIELDSTONE_SANDBOX=required, no local fallback): %v", serr))
 		} else {
 			out := agent.FormatSandboxOutput(sresp.Stdout, sresp.Stderr)
 			if sresp.ExitCode != 0 || sresp.TimedOut {
@@ -1085,7 +1085,7 @@ func (s *Server) runScriptTool(ctx context.Context, key string, execRaw json.Raw
 		// to block symlink escape) so large scripts/params never hit argv E2BIG.
 		sresp, serr := execScriptInSandbox(ctx, key, spec.Code, rawParams, workDir, spec.TimeoutMs, sessionEnv)
 		if serr != nil {
-			err = fmt.Errorf("sandbox script tool failed (ARTEX_SANDBOX=required, no local fallback): %w", serr)
+			err = fmt.Errorf("sandbox script tool failed (FIELDSTONE_SANDBOX=required, no local fallback): %w", serr)
 		} else {
 			body = formatSandboxScriptOutput(sresp)
 			if sresp.ExitCode != 0 || sresp.TimedOut {
@@ -1212,7 +1212,7 @@ func (s *Server) runHTTPTool(ctx context.Context, key string, execRaw json.RawMe
 	if strings.TrimSpace(spec.Proxy) != "" && toolProxy.url == "" {
 		return actool.Errorf("invalid custom HTTP tool proxy URL"), nil
 	}
-	// ARTEX_SANDBOX=required: the request leaves from the panel process, not from
+	// FIELDSTONE_SANDBOX=required: the request leaves from the panel process, not from
 	// the task's worker container and its egress proxy. The task's egress policy,
 	// the one WebFetch enforces, applies here to the URL, to every redirect hop
 	// and to every connection (see sandboxHTTPTransport); a refusal is final,
@@ -1256,7 +1256,7 @@ func (s *Server) runHTTPTool(ctx context.Context, key string, execRaw json.RawMe
 	// mode too: the sandbox scope says where the panel may connect, not which
 	// targets the operator approved.
 	if proxy := toolProxy.own; proxy != "" {
-		// The proxy is a direct hop: ARTEX dials it itself, so its pin binds
+		// The proxy is a direct hop: FIELDSTONE dials it itself, so its pin binds
 		// the addresses the approval resolved, not the name alone.
 		if res := intercept.GateRenderedURL(intercept.WithDirectHop(ctx), key, gateProxyURL(proxy)); res.Code != "" {
 			return actool.Errorf(guard.TargetBlockMessage(res)), nil
@@ -1596,10 +1596,10 @@ func maskURLQuerySecrets(raw string) string {
 // CustomToolProxyAllowlistEnv is an opt-in comma-separated allowlist of exact
 // host:port entries (for example "127.0.0.1:8080,proxy.internal:3128") that
 // custom HTTP tool exec.proxy may target on loopback or private addresses when
-// TargetGate and ARTEX_SANDBOX=required are not governing the call. Cloud
+// TargetGate and FIELDSTONE_SANDBOX=required are not governing the call. Cloud
 // metadata, link-local, unspecified, multicast, and reserved addresses remain
 // blocked even when listed.
-const CustomToolProxyAllowlistEnv = "ARTEX_CUSTOM_TOOL_PROXY_ALLOWLIST"
+const CustomToolProxyAllowlistEnv = "FIELDSTONE_CUSTOM_TOOL_PROXY_ALLOWLIST"
 
 func customToolProxyEffectivePort(u *url.URL) (int, bool) {
 	if p := u.Port(); p != "" {
@@ -1650,12 +1650,12 @@ func validateHTTPToolProxy(raw string) error {
 	if kind == intercept.TargetIP {
 		addr, err := netip.ParseAddr(normHost)
 		if err != nil || (*Server)(nil).isBlockedModelAddr(addr, allowPrivate) {
-			return errors.New("custom HTTP tool proxy host is not allowed (configure ARTEX_CUSTOM_TOOL_PROXY_ALLOWLIST to opt in to a private/loopback proxy)")
+			return errors.New("custom HTTP tool proxy host is not allowed (configure FIELDSTONE_CUSTOM_TOOL_PROXY_ALLOWLIST to opt in to a private/loopback proxy)")
 		}
 		return nil
 	}
 	if !allowPrivate && (normHost == "localhost" || strings.HasSuffix(normHost, ".localhost")) {
-		return errors.New("custom HTTP tool proxy host is not allowed (configure ARTEX_CUSTOM_TOOL_PROXY_ALLOWLIST to opt in to a private/loopback proxy)")
+		return errors.New("custom HTTP tool proxy host is not allowed (configure FIELDSTONE_CUSTOM_TOOL_PROXY_ALLOWLIST to opt in to a private/loopback proxy)")
 	}
 	return nil
 }
@@ -2001,7 +2001,7 @@ func (s *Server) httpToolTransportWithGuard(ctx context.Context, key string, pro
 				tr.DialContext = intercept.PinnedDialerDirect(key)
 				tr.DisableKeepAlives = true
 			} else {
-				// Outside TargetGate and ARTEX_SANDBOX=required, guard the tool's own
+				// Outside TargetGate and FIELDSTONE_SANDBOX=required, guard the tool's own
 				// proxy dial: unscoped calls (including /api/tools/custom/test) enforce
 				// strict public-only unless allowlisted; task-scoped gate-off calls
 				// still hard-block cloud metadata, link-local, unspecified, and
@@ -2257,8 +2257,8 @@ func execScriptInSandbox(ctx context.Context, key, code string, rawParams []byte
 	var nonce [8]byte
 	_, _ = rand.Read(nonce[:])
 	tag := hex.EncodeToString(nonce[:])
-	scriptName := ".artex-tool-" + tag + ".py"
-	paramsName := ".artex-tool-" + tag + ".json"
+	scriptName := ".fieldstone-tool-" + tag + ".py"
+	paramsName := ".fieldstone-tool-" + tag + ".json"
 
 	writeFile := func(name string, data []byte) error {
 		f, err := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)

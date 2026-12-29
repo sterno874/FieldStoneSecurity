@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 function load({
   serverUrl = "http://127.0.0.1:8787",
-  token = "artex-admin-jwt-secret",
+  token = "fieldstone-admin-jwt-secret",
   allowedHosts = "",
   redactHeaders = false,
   tabUrl = "https://target.example/dashboard",
@@ -59,7 +59,7 @@ function emitSimple(ev, id, method, url, reqHeaders = {}, postData = "", respHea
 test("default scope captures active tab host and drops unrelated hosts, panel origin, and extension token", async () => {
   const { posted, send, ev } = load({
     serverUrl: "http://127.0.0.1:8787",
-    token: "artex-admin-jwt-secret",
+    token: "fieldstone-admin-jwt-secret",
     tabUrl: "https://target.example/app",
   });
   const started = await send({ type: "start" });
@@ -70,11 +70,11 @@ test("default scope captures active tab host and drops unrelated hosts, panel or
   emitSimple(ev, "1", "GET", "https://target.example/api/items", { "X-App": "1" });
   // Third-party SSO login with password in POST body is dropped.
   emitSimple(ev, "2", "POST", "https://sso.unrelated.example/login", { Cookie: "sso=secret" }, "user=alice&pass=Hunter2!");
-  // Requests to the configured ARTEX panel origin (and loopback alias) are dropped.
+  // Requests to the configured FIELDSTONE panel origin (and loopback alias) are dropped.
   emitSimple(ev, "3", "GET", "http://127.0.0.1:8787/api/tasks", { Authorization: "Bearer other" });
   emitSimple(ev, "4", "GET", "http://localhost:8787/api/settings", {});
   // Request carrying the extension's own Bearer token (case-insensitive) is dropped even on the target host.
-  emitSimple(ev, "5", "GET", "https://target.example/leak", { authorization: "bearer artex-admin-jwt-secret" });
+  emitSimple(ev, "5", "GET", "https://target.example/leak", { authorization: "bearer fieldstone-admin-jwt-secret" });
   // Request whose ExtraInfo carries the extension token is dropped too.
   ev("Network.requestWillBeSent", {
     requestId: "6",
@@ -87,7 +87,7 @@ test("default scope captures active tab host and drops unrelated hosts, panel or
   });
   ev("Network.requestWillBeSentExtraInfo", {
     requestId: "6",
-    headers: { Authorization: "Bearer artex-admin-jwt-secret" },
+    headers: { Authorization: "Bearer fieldstone-admin-jwt-secret" },
   });
   ev("Network.responseReceivedExtraInfo", {
     requestId: "6",
@@ -102,7 +102,7 @@ test("default scope captures active tab host and drops unrelated hosts, panel or
   );
 });
 
-test("start refuses non-http(s) tabs and refuses the ARTEX panel tab", async () => {
+test("start refuses non-http(s) tabs and refuses the FIELDSTONE panel tab", async () => {
   const chromeTab = load({ tabUrl: "chrome://settings" });
   assert.equal((await chromeTab.send({ type: "start" })).ok, false);
 
@@ -113,13 +113,13 @@ test("start refuses non-http(s) tabs and refuses the ARTEX panel tab", async () 
 });
 
 test("plain http serverUrl is rejected for non-loopback hosts and allowed for loopback and https", async () => {
-  for (const bad of ["http://artex.remote:8787", "http://10.0.0.5:8787", "http://127.0.0.1.evil.test:8787", "ftp://artex.remote"]) {
+  for (const bad of ["http://fieldstone.remote:8787", "http://10.0.0.5:8787", "http://127.0.0.1.evil.test:8787", "ftp://fieldstone.remote"]) {
     const h = load({ serverUrl: bad, tabUrl: "https://target.example/" });
     const res = await h.send({ type: "start" });
     assert.equal(res.ok, false, `expected ${bad} to be rejected`);
     assert.equal(h.fetchCalls.length, 0);
   }
-  for (const okUrl of ["https://artex.remote:8787", "http://localhost:8787", "http://127.0.0.1:8787", "http://[::1]:8787"]) {
+  for (const okUrl of ["https://fieldstone.remote:8787", "http://localhost:8787", "http://127.0.0.1:8787", "http://[::1]:8787"]) {
     const h = load({ serverUrl: okUrl, tabUrl: "https://target.example/" });
     const res = await h.send({ type: "start" });
     assert.equal(res.ok, true, `expected ${okUrl} to be allowed: ${res.error}`);
@@ -129,7 +129,7 @@ test("plain http serverUrl is rejected for non-loopback hosts and allowed for lo
 
 test("flush refuses to transmit Bearer token if storage serverUrl is downgraded to remote http", async () => {
   const { fetchCalls, store, send, ev } = load({
-    serverUrl: "https://artex.remote:8787",
+    serverUrl: "https://fieldstone.remote:8787",
     token: "super-secret-jwt",
     tabUrl: "https://target.example/",
   });
@@ -168,7 +168,7 @@ test("cross-origin redirect captures scoped hop and drops out-of-scope redirect 
 
 test("explicit wildcard allowedHosts and opt-in header redaction work as configured", async () => {
   const { posted, send, ev } = load({
-    serverUrl: "https://artex.corp",
+    serverUrl: "https://fieldstone.corp",
     token: "panel-jwt",
     allowedHosts: "target.example, *.api.target.example",
     redactHeaders: true,
@@ -186,7 +186,7 @@ test("explicit wildcard allowedHosts and opt-in header redaction work as configu
     { "Set-Cookie": "sid=xyz; HttpOnly", "X-Resp": "ok" }
   );
   emitSimple(ev, "2", "GET", "https://evil-api.target.example/nope", {});
-  emitSimple(ev, "3", "GET", "https://artex.corp/api/tasks", {});
+  emitSimple(ev, "3", "GET", "https://fieldstone.corp/api/tasks", {});
 
   await send({ type: "stop" });
   assert.equal(posted.length, 1);
@@ -298,7 +298,7 @@ test("A -> excluded B -> accepted C preserves submission order even when C settl
 
 test("excluded first hop with early ExtraInfo retains cursor so later hop token cookie is still dropped", async () => {
   const { posted, send, ev } = load({
-    token: "artex-admin-jwt-secret",
+    token: "fieldstone-admin-jwt-secret",
     tabUrl: "https://target.example/",
   });
   assert.equal((await send({ type: "start" })).ok, true);
@@ -313,7 +313,7 @@ test("excluded first hop with early ExtraInfo retains cursor so later hop token 
   // Hop 1 is in-scope by URL, but its ExtraInfo Cookie carries the extension token.
   ev("Network.requestWillBeSentExtraInfo", {
     requestId: "early",
-    headers: { cookie: "artex_token=artex-admin-jwt-secret" },
+    headers: { cookie: "artex_token=fieldstone-admin-jwt-secret" },
   });
   ev("Network.requestWillBeSent", {
     requestId: "early",
@@ -380,7 +380,7 @@ test("ExtraInfo entry survives until all dependent captures finish after loading
 test("accepted exchange waiting across detach is delivered on flushNow and stop without dropping scope or token filter", async () => {
   for (const mode of ["flushNow", "stop"]) {
     const { posted, send, ev, detach } = load({
-      token: "artex-admin-jwt-secret",
+      token: "fieldstone-admin-jwt-secret",
       tabUrl: "https://target.example/",
     });
     assert.equal((await send({ type: "start" })).ok, true);
@@ -410,7 +410,7 @@ test("accepted exchange waiting across detach is delivered on flushNow and stop 
     });
     ev("Network.requestWillBeSentExtraInfo", {
       requestId: "tok1",
-      headers: { Authorization: "Bearer artex-admin-jwt-secret" },
+      headers: { Authorization: "Bearer fieldstone-admin-jwt-secret" },
     });
     ev("Network.loadingFinished", { requestId: "tok1" });
 

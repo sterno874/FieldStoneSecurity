@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // ref names exactly one scope: one positive task id or one positive
@@ -97,7 +97,7 @@ func TestDecideLateClickAfterTimeoutIsRefused(t *testing.T) {
 		}
 		probe := ic.pending.add(res.PendingID)
 		defer ic.pending.remove(res.PendingID, probe)
-		if err := ic.Decide(res.PendingID, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+		if err := ic.Decide(res.PendingID, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 			t.Fatalf("late click = %v, want ErrAlreadyDecided", err)
 		}
 		noWake(t, probe)
@@ -120,7 +120,7 @@ func TestDecideLateClickAfterTimeoutIsRefused(t *testing.T) {
 		}
 		probe := ic.pending.add(id)
 		defer ic.pending.remove(id, probe)
-		if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+		if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 			t.Fatalf("late click = %v, want ErrAlreadyDecided", err)
 		}
 		noWake(t, probe)
@@ -156,7 +156,7 @@ func TestDecideRefusesApprovalOutsideTargetGate(t *testing.T) {
 		}
 		probe := ic.pending.add(id)
 		defer ic.pending.remove(id, probe)
-		err := ic.Decide(id, true, "ARTEX", "198.51.100.9")
+		err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9")
 		if !errors.Is(err, ErrAlreadyDecided) || !errors.Is(err, db.ErrTargetGateDisabled) {
 			t.Fatalf("approval outside the gate = %v, want ErrAlreadyDecided carrying ErrTargetGateDisabled", err)
 		}
@@ -181,7 +181,7 @@ func TestDecideRefusesApprovalOutsideTargetGate(t *testing.T) {
 		}
 		probe := ic.pending.add(id)
 		defer ic.pending.remove(id, probe)
-		if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+		if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 			t.Fatalf("approval after the task was deleted = %v, want ErrAlreadyDecided", err)
 		}
 		noWake(t, probe)
@@ -194,7 +194,7 @@ func TestDecideRefusesApprovalOutsideTargetGate(t *testing.T) {
 	t.Run("gate on", func(t *testing.T) {
 		scope := taskScope(t, d, ic, 0)
 		id := openNoWaitRequest(t, ic, scope, "in-gate.example.com")
-		if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); err != nil {
+		if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); err != nil {
 			t.Fatalf("approval on a gated task = %v", err)
 		}
 		if got := pins(t, d, scope); len(got) != 1 {
@@ -230,7 +230,7 @@ func TestDecideBlockedBehindTimeoutIsRefused(t *testing.T) {
 	probe := ic.pending.add(id)
 	defer ic.pending.remove(id, probe)
 	done := make(chan error, 1)
-	go func() { done <- ic.Decide(id, true, "ARTEX", "198.51.100.9") }()
+	go func() { done <- ic.Decide(id, true, "FIELDSTONE", "198.51.100.9") }()
 	select {
 	case err := <-done:
 		t.Fatalf("Decide returned %v while the timeout held the row lock", err)
@@ -276,7 +276,7 @@ func TestDecideRacesTimeoutExactlyOneWins(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			decideErr = ic.Decide(id, true, "ARTEX", "198.51.100.9")
+			decideErr = ic.Decide(id, true, "FIELDSTONE", "198.51.100.9")
 		}()
 		go func() {
 			defer wg.Done()
@@ -313,7 +313,7 @@ func TestDecideRacesTimeoutExactlyOneWins(t *testing.T) {
 			}
 		case decideErr == nil:
 			wins["click"]++
-			if row.Status != "allowed" || row.DecidedBy != "human" || row.Audit.Approver != "ARTEX" || hostPins != 1 {
+			if row.Status != "allowed" || row.DecidedBy != "human" || row.Audit.Approver != "FIELDSTONE" || hostPins != 1 {
 				t.Fatalf("round %d: click won but row = %+v, %d pins", n, row, hostPins)
 			}
 		default:

@@ -1,4 +1,4 @@
-"""HTTP scoring service of artex-jepa (wire version 1). Inference only.
+"""HTTP scoring service of fieldstone-jepa (wire version 1). Inference only.
 
 Run as: python -m jepa_service.serve, configured by the environment only.
 The service answers with numbers and opens no outbound connection. Without
@@ -22,7 +22,7 @@ import numpy as np
 
 from .features import encode_act, encode_obs, parse_json, validate_act, validate_obs
 
-LOG = logging.getLogger("artex-jepa")
+LOG = logging.getLogger("fieldstone-jepa")
 
 WIRE_VERSION = 1
 MAX_ITEMS = 32
@@ -203,7 +203,7 @@ ROUTES = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "artex-jepa"
+    server_version = "fieldstone-jepa"
     sys_version = ""
     timeout = 10  # seconds a client may take to send its request
 
@@ -385,23 +385,23 @@ def _single_thread():
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s artex-jepa %(message)s", stream=sys.stderr)
-    token = os.environ.get("ARTEX_JEPA_TOKEN", "").strip()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s fieldstone-jepa %(message)s", stream=sys.stderr)
+    token = os.environ.get("FIELDSTONE_JEPA_TOKEN", "").strip()
     if len(token) < MIN_TOKEN:
-        LOG.error("ARTEX_JEPA_TOKEN must be set, with at least %d characters", MIN_TOKEN)
+        LOG.error("FIELDSTONE_JEPA_TOKEN must be set, with at least %d characters", MIN_TOKEN)
         return 2
     if _unexpanded(token):
-        LOG.error("ARTEX_JEPA_TOKEN holds an unexpanded $( or ${: set it to what the command prints, not to the command")
+        LOG.error("FIELDSTONE_JEPA_TOKEN holds an unexpanded $( or ${: set it to what the command prints, not to the command")
         return 2
-    uds = os.environ.get("ARTEX_JEPA_UDS", "").strip() or None
-    addr = os.environ.get("ARTEX_JEPA_ADDR", "").strip() or DEFAULT_ADDR
+    uds = os.environ.get("FIELDSTONE_JEPA_UDS", "").strip() or None
+    addr = os.environ.get("FIELDSTONE_JEPA_ADDR", "").strip() or DEFAULT_ADDR
     parsed = _parse_addr(addr)
     if parsed is None:
-        LOG.error("ARTEX_JEPA_ADDR must be host:port")
+        LOG.error("FIELDSTONE_JEPA_ADDR must be host:port")
         return 2
     host, port = parsed
-    checkpoint = os.environ.get("ARTEX_JEPA_CHECKPOINT", "").strip() or DEFAULT_CHECKPOINT
-    device = os.environ.get("ARTEX_JEPA_DEVICE", "").strip() or "cpu"
+    checkpoint = os.environ.get("FIELDSTONE_JEPA_CHECKPOINT", "").strip() or DEFAULT_CHECKPOINT
+    device = os.environ.get("FIELDSTONE_JEPA_DEVICE", "").strip() or "cpu"
     _single_thread()
     try:
         srv = make_server(token, checkpoint, (host, port), device, uds)

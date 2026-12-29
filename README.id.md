@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="web/public/logo.svg" width="84" alt="ARTEX logo" />
+<img src="web/public/logo.svg" width="84" alt="FIELDSTONE logo" />
 
-# ARTEX
+# FIELDSTONE
 
 **Uji penetrasi otonom yang menyimpan buktinya.**
 
@@ -27,7 +27,7 @@ dan setiap temuan tetap terikat pada aset dan lalu lintas HTTP yang membuktikann
 
 > Terjemahan bahasa Indonesia dari [README.md](README.md). Versi bahasa Inggris adalah rujukan resmi jika ada perbedaan.
 
-ARTEX adalah platform uji penetrasi yang di-host sendiri dan digerakkan LLM. Ini bukan wrapper chat di atas
+FIELDSTONE adalah platform uji penetrasi yang di-host sendiri dan digerakkan LLM. Ini bukan wrapper chat di atas
 scanner: planner memecah tujuan menjadi intent, worker mengeksekusinya dengan tool sungguhan, dan
 hasilnya ditulis kembali ke **dua graf yang saling terhubung**: satu untuk apa yang kamu ketahui tentang target, satu
 untuk bagaimana pengujian berjalan. Setiap temuan dapat membawa request dan response yang tertangkap yang
@@ -46,36 +46,36 @@ menjustifikasinya, dan setiap aksi otonom melewati aturan scope, gerbang persetu
 
 ---
 
-> **Baru pertama kali menginstal ARTEX?** [INSTALL.md](INSTALL.md) berisi setup Docker tiga perintah,
+> **Baru pertama kali menginstal FIELDSTONE?** [INSTALL.md](INSTALL.md) berisi setup Docker tiga perintah,
 > login pertama dengan setup token, dan perbaikan untuk error instalasi yang paling umum.
 
 ## Mulai cepat
 
 ```bash
 git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
-cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+cd FIELDSTONE
+cp .env.example .env            # set POSTGRES_PASSWORD, FIELDSTONE_RUNNER_TOKEN (and optionally an LLM key)
+docker compose build fieldstone fieldstone-runner
+docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
 docker compose up -d            # starts PostgreSQL, the panel and the runner
 ```
 
-Image `artex-worker` dan `artex-egress-proxy` adalah layanan build-only: runner
+Image `fieldstone-worker` dan `fieldstone-egress-proxy` adalah layanan build-only: runner
 membuatnya per tugas dari Docker socket, dan `docker compose up -d --build` biasa
 tidak membangunnya, sehingga tugas pertama dari instalasi baru akan gagal dengan
-`No such image: artex-egress-proxy:local` (#900).
+`No such image: fieldstone-egress-proxy:local` (#900).
 
 Buka **http://localhost:8787**. Pada kunjungan pertama `/setup` meminta setup token sekali pakai
 yang dicetak saat startup:
 
 ```bash
-docker compose logs artex | grep "Setup token"
+docker compose logs fieldstone | grep "Setup token"
 ```
 
 > **Di Docker Desktop untuk Windows atau macOS**, tambahkan overlay Desktop agar isolasi agent tetap terjaga:
 > jalankan dua perintah build di atas, lalu mulai dengan
 > `docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d`. Tanpa itu,
-> container `artex` crash-loop pada self-test isolasi. Lihat
+> container `fieldstone` crash-loop pada self-test isolasi. Lihat
 > [Docker Desktop di Windows dan macOS](#docker-desktop-di-windows-dan-macos).
 
 > Image rilis multi-arch (`linux/amd64`, `linux/arm64`) dipublikasikan ke GitHub Container
@@ -147,7 +147,7 @@ API pembuatan tugas dan `PUT /api/tasks/{id}/llm` menerima `llm_rotate: true` be
 
 ### Arsitektur dua graf: graf eksplorasi dan graf aset
 
-ARTEX memisahkan *apa tujuannya* dari *sejauh mana pengujian berjalan* ke dalam dua graf
+FIELDSTONE memisahkan *apa tujuannya* dari *sejauh mana pengujian berjalan* ke dalam dua graf
 independen yang dihubungkan anchor:
 
 - **Graf aset (dibagi antar tugas).** Satu sumber kebenaran untuk `root_domain / subdomain / ip /
@@ -248,10 +248,10 @@ worker tetap terbatas pada intent yang diklaimnya.
   <summary>Menggunakan ekstensi traffic capture</summary>
 
   - Muat ekstensi unpacked dari `extension/` (Chrome/Edge: Developer Mode → Load unpacked);
-  - Di popup, atur URL dan token ARTEX, lalu tekan **Start capture** pada tab yang sedang kamu
+  - Di popup, atur URL dan token FIELDSTONE, lalu tekan **Start capture** pada tab yang sedang kamu
     jelajahi;
   - Gunakan situs seperti biasa; request/response teks dikirim berbatch ke `POST /api/traffic/ingest`
-    (terautentikasi) di server ARTEX yang dikonfigurasi. Body binary (gambar, font) dilewati,
+    (terautentikasi) di server FIELDSTONE yang dikonfigurasi. Body binary (gambar, font) dilewati,
     body dipotong pada 256 KiB, batch dibatasi 50 entri;
   - Request yang direkam dapat memuat data sesi. Rekam hanya tab yang dimaksud dan tekan
     **Stop** setelah selesai, meskipun Traffic capture dinonaktifkan di pengaturan Sistem.
@@ -259,23 +259,23 @@ worker tetap terbatas pada intent yang diklaimnya.
   </details>
 - **Browser bersama opt-in dengan live view dan take-over** (Function → Browser): nonaktif secara default
   (setiap run agent meluncurkan browser headless privatnya sendiri). Aktifkan dengan `-shared-browser` atau
-  `ARTEX_SHARED_BROWSER=true` untuk melihat browser secara live dan menangani CAPTCHA, kode email/SMS, 2FA,
+  `FIELDSTONE_SHARED_BROWSER=true` untuk melihat browser secara live dan menangani CAPTCHA, kode email/SMS, 2FA,
   atau login. Tidak ada flag stealth anti-bot (`AutomationControlled` atau penulisan ulang user-agent `HeadlessChrome`)
   yang diterapkan: ketika tantangan verifikasi manusia muncul, tool yang beraksi ditolak dan agent menyerahkan
   diri via `ask_operator`; tekan **Take over**, selesaikan di tampilan, lalu **Hand back** agar agent
   melanjutkan di tab yang sama (lock operator yang idle atau hold `ask_operator` kedaluwarsa otomatis setelah
-  `-shared-browser-lock-timeout` / `ARTEX_SHARED_BROWSER_LOCK_TIMEOUT`, default `15m`). Secara default
+  `-shared-browser-lock-timeout` / `FIELDSTONE_SHARED_BROWSER_LOCK_TIMEOUT`, default `15m`). Secara default
   browser bersama berjalan headless. Agar operator bisa menyelesaikan login interaktif yang butuh jendela
-  browser sungguhan (MFA, SSO, WebAuthn, widget anti-automation), jalankan ARTEX dengan
-  `-shared-browser-headed` atau `ARTEX_BROWSER_HEADED=true` dan sediakan `DISPLAY` di host server
+  browser sungguhan (MFA, SSO, WebAuthn, widget anti-automation), jalankan FIELDSTONE dengan
+  `-shared-browser-headed` atau `FIELDSTONE_BROWSER_HEADED=true` dan sediakan `DISPLAY` di host server
   (mount socket X, atau sidecar Xvfb + VNC/noVNC). Mode headed gagal saat start jika `DISPLAY`
-  kosong alih-alih jatuh ke headless. Jendela native berada di luar hold take-over ARTEX:
+  kosong alih-alih jatuh ke headless. Jendela native berada di luar hold take-over FIELDSTONE:
   input di jendela itu tidak memperbarui hold, dan Hand back tidak menutup jendela. Gunakan kontrol
   Take over web ketika agent harus tetap berhenti selama interaksi native. Profil diisolasi per tugas atau
   sesi chat di bawah `<data>/browser-profiles/<scope>`, CDP diisolasi lewat
   `--remote-debugging-pipe` (Unix) di balik proxy server per-run yang diautentikasi token sehingga `Bash`
   milik agent tidak bisa mengendalikan Chromium secara langsung, dan traffic capture hanya mempercayai pin SPKI
-  CA perekam ARTEX alih-alih mematikan verifikasi sertifikat. Risiko residual: karena Playwright MCP berjalan
+  CA perekam FIELDSTONE alih-alih mematikan verifikasi sertifikat. Risiko residual: karena Playwright MCP berjalan
   di bawah UID executor yang sama dengan `Bash` agent, token per-run dalam argv `--cdp-endpoint` Playwright
   MCP dapat dibaca oleh proses agent dengan UID yang sama selama run aktif; token dicabut segera saat run
   berakhir, Chromium tidak mengikat port TCP apa pun di Unix, dan proxy CDP server menegakkan hold operator
@@ -318,7 +318,7 @@ worker tetap terbatas pada intent yang diklaimnya.
 - **Mode Turbo**: switch per tugas, diatur saat pembuatan atau dari overview tugas. Secara default
   aktif untuk tugas yang dibuat di web UI atau dengan `POST /api/tasks`; untuk meninjau permintaan
   sendiri, nonaktifkan di formulir atau kirim `"turbo": false`. Pengecualiannya MCP server bawaan:
-  `artex_create_task` membiarkannya nonaktif kecuali panggilan mengirim `turbo: true`.
+  `fieldstone_create_task` membiarkannya nonaktif kecuali panggilan mengirim `turbo: true`.
   Selama aktif, permintaan persetujuan tugas itu (persetujuan target dan intersepsi) diterima
   otomatis alih-alih menunggu operator. Masing-masing melewati keputusan yang sama dengan klik operator
   dan dicatat dengan `decided_by: turbo`; persetujuan target mem-pin alamat untuk tugas, seperti klik,
@@ -333,8 +333,8 @@ worker tetap terbatas pada intent yang diklaimnya.
   mengalahkannya), dan persetujuan bawaan untuk perubahan persisten (custom tool, MCP server, skill).
   Mematikan Turbo menghentikan keputusan otomatis berikutnya; keputusan yang sudah tercatat dan pin-nya
   tetap ada sampai dicabut. Setiap switch dicatat di riwayat aktivitas tugas seperti perubahan gerbang.
-- **Anggaran**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` membatasi satu tugas penuh
-  (planner dan worker); `ARTEX_INTENT_BUDGET_TOKENS` / `ARTEX_INTENT_BUDGET_TURNS` membatasi satu run
+- **Anggaran**: `FIELDSTONE_TASK_BUDGET_TOKENS` / `FIELDSTONE_TASK_BUDGET_TURNS` membatasi satu tugas penuh
+  (planner dan worker); `FIELDSTONE_INTENT_BUDGET_TOKENS` / `FIELDSTONE_INTENT_BUDGET_TURNS` membatasi satu run
   worker. Mendekati batas, tugas masuk wrap-up paksa; worker tidak dimulai jika sisa anggaran tidak
   menutupinya. Satu putaran planner normal hanya dimulai jika sisa anggaran menutup estimasi planner
   dan worker berikutnya; melewati anggaran tugas plus reserve, penilaian tujuan final dilewati, sehingga
@@ -342,13 +342,13 @@ worker tetap terbatas pada intent yang diklaimnya.
   setelah restart. Tugas yang sudah berada di reserve wrap-up hanya menyisakan reserve itu, sehingga run
   yang dihidupkan kembali wrap-up alih-alih memulai worker lain. Estimasi biaya per worker dimulai lagi
   dari default (50.000 token dan 10 turn) sampai ada worker yang selesai di proses ini.
-- **Governor kebisingan**: `ARTEX_NOISE_PROFILE=quiet|balanced|aggressive` mengatur laju request
-  yang dikirim ARTEX ke target (rate per host, burst, batas in-flight, jitter, backoff pada 429/503,
+- **Governor kebisingan**: `FIELDSTONE_NOISE_PROFILE=quiet|balanced|aggressive` mengatur laju request
+  yang dikirim FIELDSTONE ke target (rate per host, burst, batas in-flight, jitter, backoff pada 429/503,
   caching GET singkat). Dengan profil aktif, agent juga menerima flag low-and-slow untuk scanner
   yang terpasang.
 - **Batas output tidak tepercaya (aktif secara default)**: hasil tool dibingkai di antara marker
   bertag nonce agar model memperlakukannya sebagai data, bukan instruksi. Nonaktifkan dengan
-  `ARTEX_UNTRUSTED_BOUNDARY=0`.
+  `FIELDSTONE_UNTRUSTED_BOUNDARY=0`.
 
 ### Aset dan cakupan
 
@@ -399,7 +399,7 @@ worker tetap terbatas pada intent yang diklaimnya.
 
 ```bash
 git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+cd FIELDSTONE
 ./install.sh
 ```
 
@@ -408,10 +408,10 @@ image panel, runner dan sandbox, menjalankan stack) atau **② local build and r
 `config.json`, membangun binary dengan UI tertanam, menjalankannya).
 
 Buka **http://localhost:8787**; `/setup` meminta setup token sekali pakai yang dicetak saat startup
-(`docker compose logs artex | grep "Setup token"`).
+(`docker compose logs fieldstone | grep "Setup token"`).
 
 UI mendengarkan di `127.0.0.1` secara default. Untuk mengaksesnya dari mesin lain (atau dari Windows
-saat ARTEX berjalan di dalam WSL), set `ARTEX_BIND_ADDR=0.0.0.0` di `.env` (setup token tetap
+saat FIELDSTONE berjalan di dalam WSL), set `FIELDSTONE_BIND_ADDR=0.0.0.0` di `.env` (setup token tetap
 melindungi klaim first-run), atau pertahankan loopback dan gunakan reverse proxy atau SSH tunnel.
 
 ### Opsi 2: Docker (build dari checkout Compose atau image GHCR siap pakai)
@@ -420,17 +420,17 @@ Build dari checkout dengan Docker Compose:
 
 ```bash
 git clone https://github.com/BaaRai/ARTEX.git
-cd ARTEX
+cd FIELDSTONE
 cp .env.example .env            # set POSTGRES_PASSWORD, optionally ANTHROPIC_API_KEY
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose build fieldstone fieldstone-runner
+docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
 docker compose up -d
 # → http://localhost:8787
 ```
 
-Kedua perintah build diperlukan: `artex-worker` dan `artex-egress-proxy` adalah layanan
+Kedua perintah build diperlukan: `fieldstone-worker` dan `fieldstone-egress-proxy` adalah layanan
 build-only yang dibuat runner per tugas, dan `docker compose up -d --build` biasa melewatinya
-(tugas pertama lalu gagal dengan `No such image: artex-egress-proxy:local`, #900).
+(tugas pertama lalu gagal dengan `No such image: fieldstone-egress-proxy:local`, #900).
 
 Build dari checkout membutuhkan plugin Docker **buildx** (BuildKit). Docker Desktop dan
 get.docker.com menyertakannya; paket distro dan docker CLI Homebrew (Colima) mungkin tidak. Jika
@@ -445,7 +445,7 @@ memverifikasi bahwa setiap image yang diterbitkan bisa di-pull secara anonim dan
 jika tidak.
 
 Container standalone membutuhkan database PostgreSQL yang sudah ada dan dapat dijangkau dari
-container. Set variabel `ARTEX_PG_*` di bawah. Contoh menggunakan `host.docker.internal` milik
+container. Set variabel `FIELDSTONE_PG_*` di bawah. Contoh menggunakan `host.docker.internal` milik
 Docker Desktop untuk menjangkau PostgreSQL di host. Pada Docker Engine Linux native, tambahkan
 `--add-host=host.docker.internal:host-gateway` ke `docker run` untuk database di host, atau gunakan
 hostname database server yang dapat dijangkau.
@@ -454,27 +454,27 @@ hostname database server yang dapat dijangkau.
 docker pull ghcr.io/baarai/artex:latest
 
 mkdir -p data keys
-docker run -d --name artex \
+docker run -d --name fieldstone \
   --security-opt no-new-privileges:true \
   -p 127.0.0.1:8787:8787 \
   -p 127.0.0.1:8788:8788 \
-  -e ARTEX_PG_HOST=host.docker.internal \
-  -e ARTEX_PG_PORT=5432 \
-  -e ARTEX_PG_USER=artex \
-  -e ARTEX_PG_PASSWORD='yourpass' \
-  -e ARTEX_PG_DBNAME=artex \
-  -e ARTEX_PG_SSLMODE=disable \
-  -e ARTEX_JWT_KEY_DIR=/app/keys \
+  -e FIELDSTONE_PG_HOST=host.docker.internal \
+  -e FIELDSTONE_PG_PORT=5432 \
+  -e FIELDSTONE_PG_USER=fieldstone \
+  -e FIELDSTONE_PG_PASSWORD='yourpass' \
+  -e FIELDSTONE_PG_DBNAME=fieldstone \
+  -e FIELDSTONE_PG_SSLMODE=disable \
+  -e FIELDSTONE_JWT_KEY_DIR=/app/keys \
   -v "$PWD/data:/app/data" \
   -v "$PWD/keys:/app/keys" \
   ghcr.io/baarai/artex:latest
-# → http://localhost:8787  (docker logs artex | grep "Setup token")
+# → http://localhost:8787  (docker logs fieldstone | grep "Setup token")
 ```
 
-Di `docker-compose.yml` dan `docker-compose.ghcr.yml`, `POSTGRES_PASSWORD` diteruskan ke ARTEX
+Di `docker-compose.yml` dan `docker-compose.ghcr.yml`, `POSTGRES_PASSWORD` diteruskan ke FIELDSTONE
 sebagai variabelnya sendiri. Server melakukan percent-encode ke connection URL, sehingga password
 boleh berisi `/`, `?`, `%`, `@`, `:` atau spasi. Di `.env`, kutip nilai yang berisi `#`, dan tulis
-`$$` untuk `$` literal. Variabel `ARTEX_PG_*` menerima password mentah; kutip di shell.
+`$$` untuk `$` literal. Variabel `FIELDSTONE_PG_*` menerima password mentah; kutip di shell.
 
 Image mencakup toolchain scanner (`nmap`, `nuclei`, `httpx`, `katana`, `ffuf`, `dalfox`,
 `sqlmap`, `ripgrep`, `curl`, `npm`, …), template nuclei yang sudah tertanam
@@ -487,47 +487,47 @@ bawaan image yang digunakan.
 
 #### Stack Compose dari image siap pakai
 
-`docker-compose.ghcr.yml` menjalankan stack ARTEX + PostgreSQL yang sama dari image rilis, tanpa
-build dari checkout. Ia mem-pin `0.7.2` kecuali ditimpa `ARTEX_IMAGE_TAG`. Unduh file dan
+`docker-compose.ghcr.yml` menjalankan stack FIELDSTONE + PostgreSQL yang sama dari image rilis, tanpa
+build dari checkout. Ia mem-pin `0.7.2` kecuali ditimpa `FIELDSTONE_IMAGE_TAG`. Unduh file dan
 `.env.example` untuk instalasi awal:
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/docker-compose.ghcr.yml
 curl -fsSLO https://raw.githubusercontent.com/BaaRai/ARTEX/main/.env.example
-cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32)
+cp .env.example .env            # set POSTGRES_PASSWORD, FIELDSTONE_RUNNER_TOKEN (openssl rand -hex 32)
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
-# --profile build-only also pulls artex-worker and artex-egress-proxy. The runner
+# --profile build-only also pulls fieldstone-worker and fieldstone-egress-proxy. The runner
 # starts them per task; without them the stack looks healthy but the first task fails.
 docker compose -f docker-compose.ghcr.yml up -d
-# → http://localhost:8787  (docker compose -f docker-compose.ghcr.yml logs artex | grep "Setup token")
+# → http://localhost:8787  (docker compose -f docker-compose.ghcr.yml logs fieldstone | grep "Setup token")
 ```
 
 Sebelum upgrade image, gabungkan perubahan dari `docker-compose.ghcr.yml` rilis target ke salinan
-lokalmu. Pertahankan `.env` dan override lokalmu. Untuk Landlock, environment `artex-runner`
-membutuhkan `ARTEX_LANDLOCK: ${ARTEX_LANDLOCK:-enforce}`. Menarik image saja tidak mengubah file
+lokalmu. Pertahankan `.env` dan override lokalmu. Untuk Landlock, environment `fieldstone-runner`
+membutuhkan `FIELDSTONE_LANDLOCK: ${FIELDSTONE_LANDLOCK:-enforce}`. Menarik image saja tidak mengubah file
 Compose lama. Log startup runner menampilkan mode yang dikonfigurasi.
 [Hasil interaktif](docs/LANDLOCK.md#interactive-sessions) mencakup `landlock_warning` ketika worker
-melaporkan penegakan yang degradasi. Set `ARTEX_LANDLOCK=required` jika worker harus menolak
+melaporkan penegakan yang degradasi. Set `FIELDSTONE_LANDLOCK=required` jika worker harus menolak
 berjalan tanpa Landlock.
 
 ```bash
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
-# --profile build-only also updates artex-worker and artex-egress-proxy, which the
+# --profile build-only also updates fieldstone-worker and fieldstone-egress-proxy, which the
 # runner starts per task; a plain pull leaves the old sandbox images in place.
 docker compose -f docker-compose.ghcr.yml up -d
 ```
 
-`ARTEX_IMAGE_TAG` default-nya `0.7.2` di `docker-compose.ghcr.yml`; set ke tag yang sudah terbit
-(misalnya `ARTEX_IMAGE_TAG=0.7.2`) untuk pin eksplisit, atau `latest` untuk mengikuti yang terbaru.
+`FIELDSTONE_IMAGE_TAG` default-nya `0.7.2` di `docker-compose.ghcr.yml`; set ke tag yang sudah terbit
+(misalnya `FIELDSTONE_IMAGE_TAG=0.7.2`) untuk pin eksplisit, atau `latest` untuk mengikuti yang terbaru.
 Untuk skill kustom, salin ke direktori host dan tambahkan `- ./skills:/app/skills` ke volume
-`artex`, yang menimpa `/app/skills` bawaan.
+`fieldstone`, yang menimpa `/app/skills` bawaan.
 
 #### Docker Desktop di Windows dan macOS
 
 Docker Desktop menjalankan container di dalam VM Linux dan menyajikan direktori host `./data`,
 `./keys` dan `./skills` proyek ke container sebagai bind mount yang tidak bisa dikunci server.
 Self-test isolasi agent (privilege drop yang fail-closed) lalu menolak start, sehingga container
-`artex` crash-loop saat startup dengan `self-test failed ... Bash can create files in /app/data`.
+`fieldstone` crash-loop saat startup dengan `self-test failed ... Bash can create files in /app/data`.
 Saat startup server berjalan sebagai root dan melakukan `chown`/`chmod` pada path tersebut agar
 executor agent uid-10001 tidak bisa menulis ke sana; di Docker Desktop itu tidak bisa: Windows/WSL
 memaksa bind mount world-writable (`0777`) dan mengabaikan `chown`/`chmod`, sementara macOS
@@ -542,36 +542,36 @@ pengerasan permission server berlaku, sehingga isolasi tetap **aktif** (tanpa
 
 Jika kamu memigrasikan **deployment bind-mount yang sudah ada** yang database Postgres-nya sudah
 menyimpan secret terenkripsi, isi named volume `keys` dan `data` **sebelum `up` pertama** (atau set
-`ARTEX_SECRET_KEY`), jika tidak ARTEX akan menolak start terhadap database dengan secret tersegel
+`FIELDSTONE_SECRET_KEY`), jika tidak FIELDSTONE akan menolak start terhadap database dengan secret tersegel
 dan volume `keys` kosong:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml create artex
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./keys/. artex:/app/keys
-docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./data/. artex:/app/data
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml create fieldstone
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./keys/. fieldstone:/app/keys
+docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./data/. fieldstone:/app/data
 ```
 
 Lalu jalankan stack:
 
 ```bash
 # From this checkout — the build-only sandbox images need an explicit build (#900):
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose build fieldstone fieldstone-runner
+docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
 docker compose -f docker-compose.yml -f docker-compose.desktop.yml up -d
 # or, from the prebuilt image (use -f docker-compose.ghcr.yml in the migration commands above too):
 docker compose -f docker-compose.ghcr.yml -f docker-compose.desktop.yml up -d
 ```
 
 Gunakan pasangan `-f` yang sama untuk setiap perintah `docker compose` berikutnya (`logs`,
-`up -d artex`, `down`, `cp`): `-f docker-compose.yml -f docker-compose.desktop.yml` untuk build
+`up -d fieldstone`, `down`, `cp`): `-f docker-compose.yml -f docker-compose.desktop.yml` untuk build
 lokal, atau `-f docker-compose.ghcr.yml -f docker-compose.desktop.yml` saat menjalankan image GHCR
 siap pakai. Named volume bertahan lintas rebuild, tetapi `data` dan `keys` tidak lagi bisa dijelajahi
 langsung di path proyek — periksa atau backup dengan
-`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp artex:/app/data ./data` (dan
+`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp fieldstone:/app/data ./data` (dan
 hal yang sama untuk `/app/keys`, mengganti dengan `-f docker-compose.ghcr.yml` untuk GHCR).
 `/app/skills` diisi dari skill bawaan image saat volume pertama kali dibuat; dengan checkout lokal
 kamu bisa menyegarkannya dengan
-`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./skills/. artex:/app/skills`,
+`docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp ./skills/. fieldstone:/app/skills`,
 sementara instalasi GHCR tanpa checkout bisa menghentikan stack (`down`) dan menghapus volume
 `skills` agar start berikutnya mengisi ulang skill bawaan dari image baru, atau me-mount direktori
 host berisi skill kustom. **Instalasi Linux native di filesystem Linux tidak memerlukan overlay
@@ -598,27 +598,27 @@ docker compose -f docker-compose.yml -f docker-compose.ghidra.yml up -d
 
 Overlay opt-in menjalankan image `ghidra-headless-rest` yang dipin digest pada jaringan Compose
 `internal: true` yang terisolasi (tanpa port host, tanpa egress keluar, `read_only`, `cap_drop: ALL`,
-`no-new-privileges`, `pids_limit`/`mem_limit`/`cpus`) dan menempelkan `artex` ke `default` dan
-`ghidra-internal` (`ARTEX_GHIDRA_URL=http://ghidra:9090`). Tanpa overlay tidak ada yang berubah dan
+`no-new-privileges`, `pids_limit`/`mem_limit`/`cpus`) dan menempelkan `fieldstone` ke `default` dan
+`ghidra-internal` (`FIELDSTONE_GHIDRA_URL=http://ghidra:9090`). Tanpa overlay tidak ada yang berubah dan
 agent tidak diberi tool ini. Lihat [`docs/ghidra.md`](docs/ghidra.md) untuk
 trust boundary, daftar tool, penggunaan resource dan troubleshooting.
 
 ### Opsi 3: binary siap pakai (Releases)
 
 Unduh zip untuk platformmu dari [Releases](https://github.com/BaaRai/ARTEX/releases). Isinya
-`artex`, `start.sh` (`start.bat` di Windows), `skills/` dan `config.example.json`:
+`fieldstone`, `start.sh` (`start.bat` di Windows), `skills/` dan `config.example.json`:
 
 ```bash
 cp config.example.json config.json   # fill in the database connection
 ./start.sh                           # → http://localhost:8787
 ```
 
-Mulai dengan `start.sh` / `start.bat`, bukan `./artex`: itu skrip daemon yang me-restart proses
-setelah backoff. Untuk menjalankannya di background: `nohup ./start.sh >artex.log 2>&1 &`.
+Mulai dengan `start.sh` / `start.bat`, bukan `./fieldstone`: itu skrip daemon yang me-restart proses
+setelah backoff. Untuk menjalankannya di background: `nohup ./start.sh >fieldstone.log 2>&1 &`.
 
 #### Memverifikasi rilis
 
-Setiap rilis melampirkan `SHA256SUMS` dan SBOM CycloneDX, `artex-<tag>.cdx.json` (modul Go di
+Setiap rilis melampirkan `SHA256SUMS` dan SBOM CycloneDX, `fieldstone-<tag>.cdx.json` (modul Go di
 binary linux/amd64, `package-lock.json` frontend, `go.mod`/`go.sum`), di samping zip. Zip-nya
 juga membawa attestation provenance build GitHub. Rilis yang diterbitkan sebelum ini ditambahkan
 tidak memiliki keduanya.
@@ -636,7 +636,7 @@ memeriksa versi Node di awal.
 ```bash
 cd web && npm ci && npm run build:static && cd ..
 rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o fieldstone ./cmd/fieldstone
 ./start.sh
 ```
 
@@ -649,9 +649,9 @@ amd64/arm64, macOS amd64/arm64 dan Windows amd64 secara default:
 
 ```bash
 ./build.sh --release
-# output: dist/artex-<version>-*.zip
+# output: dist/fieldstone-<version>-*.zip
 
-ARTEX_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
+FIELDSTONE_TARGETS=linux/amd64,windows/amd64 ./build.sh --release
 ./build.sh --target linux/amd64 --upx
 ```
 
@@ -663,7 +663,7 @@ runtime target mendukungnya.
 
 ## Konfigurasi
 
-**Database** (`config.json`, `ARTEX_PG_DSN`, atau variabel environment `ARTEX_PG_*` — lihat [PostgreSQL eksternal](#postgresql-eksternal)):
+**Database** (`config.json`, `FIELDSTONE_PG_DSN`, atau variabel environment `FIELDSTONE_PG_*` — lihat [PostgreSQL eksternal](#postgresql-eksternal)):
 
 ```json
 {
@@ -678,16 +678,16 @@ runtime target mendukungnya.
 **LLM**: `export ANTHROPIC_API_KEY=sk-...` (atau `OPENAI_API_KEY`), atau konfigurasikan di halaman
 "LLM Configuration" UI, yang juga dapat menambahkan server Ollama lokal sebagai provider tanpa key
 (format "Ollama", base URL default `http://127.0.0.1:11434/v1`). Opsional:
-`ARTEX_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | bedrock-gateway`), `ARTEX_LLM_MODEL`,
-`ARTEX_LLM_BASE_URL`, `ARTEX_LLM_PROXY`. Daftar model dan tes koneksi hanya menjangkau alamat publik; untuk menguji server lokal, tambahkan `host:port` persisnya ke `ARTEX_LLM_PRIVATE_ENDPOINTS` (dipisah koma, misalnya `host.docker.internal:11434`). Untuk model self-hosted, lihat [docs/local-models.md](docs/local-models.md) untuk empat pengaturan yang menentukan apakah tugas bisa selesai lewat pembuktian.
+`FIELDSTONE_LLM_PROVIDER` (`anthropic | openai | openai-responses | ollama | bedrock-gateway`), `FIELDSTONE_LLM_MODEL`,
+`FIELDSTONE_LLM_BASE_URL`, `FIELDSTONE_LLM_PROXY`. Daftar model dan tes koneksi hanya menjangkau alamat publik; untuk menguji server lokal, tambahkan `host:port` persisnya ke `FIELDSTONE_LLM_PRIVATE_ENDPOINTS` (dipisah koma, misalnya `host.docker.internal:11434`). Untuk model self-hosted, lihat [docs/local-models.md](docs/local-models.md) untuk empat pengaturan yang menentukan apakah tugas bisa selesai lewat pembuktian.
 
 **Jebakan Base URL**: untuk format Anthropic, masukkan host **tanpa** `/v1` (misalnya
-`https://api.anthropic.com`); ARTEX menambahkan `/v1/messages`. Provider format OpenAI menambahkan
+`https://api.anthropic.com`); FIELDSTONE menambahkan `/v1/messages`. Provider format OpenAI menambahkan
 `/chat/completions` (atau `/responses` untuk `openai-responses`), jadi base mereka **memang** berakhir
 dengan `/v1` (misalnya `https://api.openai.com/v1`).
 
 **Extra argument Responses**: untuk profil **OpenAI (Responses API)**, masukkan objek JSON di
-**Extra arguments (JSON)** untuk menambahkan field top-level ke setiap request. ARTEX menolak
+**Extra arguments (JSON)** untuk menambahkan field top-level ke setiap request. FIELDSTONE menolak
 field yang sudah dikendalikannya, termasuk `store` dan `prompt_cache_key`. Misalnya, proyek
 [Daybreak Blue](https://developers.openai.com/api/docs/guides/daybreak) yang disetujui dan
 menggunakan `gpt-5.6-sol` dapat mengisi `{"access_programs":{"cyber":"daybreak_blue"}}`.
@@ -706,13 +706,13 @@ mengekspos path Bedrock `InvokeModel` dan `InvokeModelWithResponseStream` dan me
 autentikasi bearer token. Masukkan base URL gateway (misalnya,
 `https://gateway.example.com/bedrock`), model ID Bedrock lengkap, dan token
 di **Bearer token**. Jika diperlukan, masukkan header statis sebagai satu `Name: Value` per baris
-di **Custom gateway headers**. ARTEX menambahkan `/model/{model}/invoke` (atau
+di **Custom gateway headers**. FIELDSTONE menambahkan `/model/{model}/invoke` (atau
 `/invoke-with-response-stream`), mengirim `anthropic_version: bedrock-2023-05-31`,
 dan mendekode aliran event binary Bedrock. InvokeModel dapat mengembalikan pesan
 Anthropic atau chat completion OpenAI (`choices[].message.content`,
-dengan reasoning di `message.reasoning`); ARTEX menyesuaikan chat completion menjadi
+dengan reasoning di `message.reasoning`); FIELDSTONE menyesuaikan chat completion menjadi
 bentuk pesan yang sama, termasuk saat datang sebagai frame `chat.completion.chunk`.
-Jika gateway menolak body request Anthropic dengan HTTP 400, ARTEX
+Jika gateway menolak body request Anthropic dengan HTTP 400, FIELDSTONE
 mencoba sekali lagi dengan body chat-completion OpenAI dan mempertahankan format itu untuk request
 berikutnya. Masukkan model ID secara manual; format gateway ini tidak memiliki operasi daftar model.
 Token dan nilai header kustom dienkripsi di database dan write-only di UI. Mengedit
@@ -720,11 +720,11 @@ URL gateway mengharuskan memasukkan ulang token, sehingga kredensial tersimpan t
 ke host lain dengan mengubah URL. Format ini untuk gateway ber-autentikasi bearer;
 AWS Bedrock langsung dengan kredensial SigV4 tidak didukung.
 
-Untuk setup berbasis environment, set `ARTEX_LLM_PROVIDER=bedrock-gateway`,
-`ARTEX_LLM_BASE_URL`, `ARTEX_LLM_MODEL`, dan `ARTEX_LLM_API_KEY`. Opsional
-`ARTEX_LLM_CUSTOM_HEADERS` memakai format `Name: Value` yang dipisah baris baru yang sama.
+Untuk setup berbasis environment, set `FIELDSTONE_LLM_PROVIDER=bedrock-gateway`,
+`FIELDSTONE_LLM_BASE_URL`, `FIELDSTONE_LLM_MODEL`, dan `FIELDSTONE_LLM_API_KEY`. Opsional
+`FIELDSTONE_LLM_CUSTOM_HEADERS` memakai format `Name: Value` yang dipisah baris baru yang sama.
 
-**Penyimpanan arsip tugas**: disk lokal secara default. Set `ARTEX_ARCHIVE_STORAGE=s3` untuk
+**Penyimpanan arsip tugas**: disk lokal secara default. Set `FIELDSTONE_ARCHIVE_STORAGE=s3` untuk
 menyimpan paket tugas dingin di bucket S3-compatible dan melepaskan ruang paket lokalnya setelah
 verifikasi. Arsip lokal yang ada tetap dapat digunakan. Lihat
 [Penyimpanan arsip tugas](docs/task-archive-storage.md) untuk konfigurasi, izin,
@@ -734,7 +734,7 @@ pemeriksaan integritas, kebutuhan disk sementara dan pemulihan.
 
 **Batas output tidak tepercaya (aktif secara default)**: hasil tool untuk worker, planner, chat dan agent utama
 dibingkai di antara marker bertag nonce agar model memperlakukannya sebagai data, bukan instruksi.
-Tidak diset atau kosong berarti batas aktif; set `ARTEX_UNTRUSTED_BOUNDARY=0` (atau `false` / `off` / `no`) untuk
+Tidak diset atau kosong berarti batas aktif; set `FIELDSTONE_UNTRUSTED_BOUNDARY=0` (atau `false` / `off` / `no`) untuk
 menonaktifkannya. Biaya: sekitar 154 byte per hasil tool ditambah satu catatan sistem.
 
 **Polling dan loop kegagalan**: worker yang mengulang panggilan Bash atau WebFetch read-only yang sama,
@@ -747,19 +747,19 @@ Klasifikasi otomatis hanya memakai bagian tool dari `mcp__<server>__<tool>` untu
 wait dan write. `__` tambahan membuat batasnya ambigu dan mereset streak. Write (seperti `click`, `type`, `fill`, `submit`, atau HTTP
 `POST` / `PUT` / `PATCH` / `DELETE`) memutus streak. `SearchExtraTools`, `ask_operator`,
 `record_fact`, dan tool platform lainnya terus meresetnya. Tiga pengulangan adalah default
-(`ARTEX_ANTIPOLL_REPEAT`, integer 2–100; tidak diset atau tidak valid tetap 3).
-Set `ARTEX_ANTIPOLL_EXTRA_RESPONSE_HASH=0` (atau `false` / `off` / `no`) untuk menghitung pembacaan extra-tool
+(`FIELDSTONE_ANTIPOLL_REPEAT`, integer 2–100; tidak diset atau tidak valid tetap 3).
+Set `FIELDSTONE_ANTIPOLL_EXTRA_RESPONSE_HASH=0` (atau `false` / `off` / `no`) untuk menghitung pembacaan extra-tool
 hanya dari signature panggilan. Jika tidak, response harus cocok.
-`ARTEX_ANTIPOLL_EXTRA_TOOLS` adalah daftar dipisah koma berisi nama tool persis tambahan atau prefix
+`FIELDSTONE_ANTIPOLL_EXTRA_TOOLS` adalah daftar dipisah koma berisi nama tool persis tambahan atau prefix
 yang berakhiran `*` (`browser_*`) untuk tool yang berjalan di luar `ExecuteExtraTool` dan `mcp__…`.
 Untuk menimpa klasifikasi otomatis, daftarkan nama tool lengkap dipisah koma. Daftar ini
 kosong secara default, mengabaikan huruf besar/kecil dan tidak menerima wildcard. Gunakan nama yang sama untuk panggilan langsung
-dan untuk tool di dalam `ExecuteExtraTool`. Tidak perlu entri `ARTEX_ANTIPOLL_EXTRA_TOOLS` terpisah.
+dan untuk tool di dalam `ExecuteExtraTool`. Tidak perlu entri `FIELDSTONE_ANTIPOLL_EXTRA_TOOLS` terpisah.
 
 ```dotenv
-ARTEX_ANTIPOLL_READ_TOOLS=mcp__foo__get_status
-ARTEX_ANTIPOLL_WAIT_TOOLS=mcp__foo__wait
-ARTEX_ANTIPOLL_MUTATE_TOOLS=mcp__foo__custom_action
+FIELDSTONE_ANTIPOLL_READ_TOOLS=mcp__foo__get_status
+FIELDSTONE_ANTIPOLL_WAIT_TOOLS=mcp__foo__wait
+FIELDSTONE_ANTIPOLL_MUTATE_TOOLS=mcp__foo__custom_action
 ```
 
 Read memakai pemeriksaan response normal. Wait berperilaku seperti `Sleep`: hasilnya, bahkan `OK` atau string
@@ -768,34 +768,34 @@ daftar, write lebih diutamakan daripada wait, dan wait daripada read. Aturan tet
 `WebFetch`, `Sleep` dan nama reserved seperti `record_fact` dan `knowledge_lookup` tetap berlaku.
 
 Loop kegagalan terpisah menghentikan worker setelah panggilan yang sama gagal dengan error yang sama tiga kali
-(`ARTEX_FAILLOOP_REPEAT`, default dan rentang sama), dan kegagalan `ExecuteExtraTool` atau MCP dihitung
+(`FIELDSTONE_FAILLOOP_REPEAT`, default dan rentang sama), dan kegagalan `ExecuteExtraTool` atau MCP dihitung
 di bawah nama tool dalamnya. Kedua knob tidak mengubah pencocokan Bash atau WebFetch.
 
-**Profil kebisingan (nonaktif secara default)**: `ARTEX_NOISE_PROFILE` mengatur laju request yang dikirim ARTEX ke target
+**Profil kebisingan (nonaktif secara default)**: `FIELDSTONE_NOISE_PROFILE` mengatur laju request yang dikirim FIELDSTONE ke target
 (WebFetch, custom tool HTTP, probe enrich). Tidak diset atau `off` mempertahankan perilaku saat ini: tanpa batas,
 tanpa cache. `quiet` = 2 req/s per host (burst 4, 1 in flight), `balanced` = 5 req/s (burst 10, 2 in
 flight), `aggressive` = 20 req/s (burst 40, 4 in flight). Profil menambahkan jitter, backoff pada
 429/503 (menghormati `Retry-After`, retry terbatas, hanya GET/HEAD/OPTIONS), mendeduplikasi GET
 in-flight yang identik dan menyimpannya sebentar di cache (60/30/10 s; tidak pernah POST/PUT/PATCH/DELETE), dan mencatat
-baris kebisingan per host setiap menit. `ARTEX_TARGET_USER_AGENT` menetapkan User-Agent pada request target
+baris kebisingan per host setiap menit. `FIELDSTONE_TARGET_USER_AGENT` menetapkan User-Agent pada request target
 yang tidak membawanya. Dengan traffic capture aktif, perintah Bash yang memakai proxy (curl, wget,
 python-requests) juga diatur lajunya, per host dengan rate dan jitter yang sama, dan dihitung di baris
-per host yang sama. Batas in-flight, retry dan cache hanya berlaku untuk request ARTEX sendiri. Ini
+per host yang sama. Batas in-flight, retry dan cache hanya berlaku untuk request FIELDSTONE sendiri. Ini
 best effort, bukan batas keamanan. Scanner mentah seperti nmap tidak diatur lajunya, begitu pula
 perintah yang melewati proxy (`--noproxy`, variabel proxy yang dihapus). Dengan capture nonaktif,
 tidak ada yang diluncurkan dari Bash yang diatur lajunya. Blok prompt low-and-slow menyediakan flag rate dalam
 setiap kasus.
 Kartu **Target noise** di System settings menetapkan profil saat runtime (tanpa restart) dan menampilkan
-counter per host; setelah disimpan, pengaturan itu lebih diutamakan daripada `ARTEX_NOISE_PROFILE`.
+counter per host; setelah disimpan, pengaturan itu lebih diutamakan daripada `FIELDSTONE_NOISE_PROFILE`.
 
 **Egress pengayaan DNS (batas sendiri)**: engine pengayaan async melakukan query DNS langsung, bukan
 lewat proxy perekam, sehingga HTTP proxy yang dikonfigurasi tidak membawa maupun menyembunyikan lookup tersebut.
-`ARTEX_DNS_RESOLVERS` memilih resolver: tidak diset memakai `/etc/resolv.conf` deployment,
+`FIELDSTONE_DNS_RESOLVERS` memilih resolver: tidak diset memakai `/etc/resolv.conf` deployment,
 `off` menonaktifkan pengayaan DNS, dan daftar dipisah koma berisi `IP`, `IP:port` atau `host:port`
 membatasinya ke resolver tersebut. Tanpa resolver yang dapat dipakai, pengayaan tetap nonaktif
 alih-alih jatuh ke resolver publik.
 
-**User-Agent Scanner (opt-in per tugas)** menambahkan User-Agent ARTEX yang stabil ke request target yang didukung
+**User-Agent Scanner (opt-in per tugas)** menambahkan User-Agent FIELDSTONE yang stabil ke request target yang didukung
 agar defender dapat mengorelasikannya dengan assessment yang disetujui. Lihat
 [panduan konfigurasi dan triase WAF](docs/scanner-user-agent.md).
 
@@ -804,9 +804,9 @@ agent utama dan agent chat menerima blok prompt milik kode berisi batas per host
 flag rate/delay persis untuk scanner yang terpasang. Ia meminta mereka menguji satu host pada satu waktu, back
 off pada 429/503 dan tidak pernah menaikkan rate demi mengejar deadline.
 
-**Anggaran run (nonaktif secara default)**: `ARTEX_TASK_BUDGET_TOKENS` / `ARTEX_TASK_BUDGET_TURNS` membatasi
-total belanja satu tugas (putaran planner dan worker); `ARTEX_INTENT_BUDGET_TOKENS` /
-`ARTEX_INTENT_BUDGET_TURNS` membatasi satu run worker. Tidak diset atau `0` berarti tanpa batas. Worker tidak
+**Anggaran run (nonaktif secara default)**: `FIELDSTONE_TASK_BUDGET_TOKENS` / `FIELDSTONE_TASK_BUDGET_TURNS` membatasi
+total belanja satu tugas (putaran planner dan worker); `FIELDSTONE_INTENT_BUDGET_TOKENS` /
+`FIELDSTONE_INTENT_BUDGET_TURNS` membatasi satu run worker. Tidak diset atau `0` berarti tanpa batas. Worker tidak
 dimulai ketika sisa anggaran tugas tidak menutup estimasi biayanya (rata-rata worker yang selesai, jika tidak
 50.000 token dan 10 turn). Mendekati reserve wrap-up (yang lebih besar dari 5% dan 20.000
 token, dan 2 turn) tugas masuk wrap-up paksa: planner menulis ringkasan dan penilaian tujuan
@@ -826,11 +826,11 @@ Chat, dekomposisi tujuan, dan pertanyaan sampingan disimpan pada tugas yang sama
 Rata-rata per worker tidak dipulihkan (baris usage tidak memiliki batas run), jadi estimasi dimulai
 dari default sampai ada worker yang selesai di proses ini.
 
-**Sidecar world model (nonaktif secara default)**: `ARTEX_JEPA_MODE` (`off | shadow | active`) memungkinkan
-panel meminta sidecar `artex-jepa` opsional untuk menilai lalu lintas yang ditangkap proxy perekam tugas,
+**Sidecar world model (nonaktif secara default)**: `FIELDSTONE_JEPA_MODE` (`off | shadow | active`) memungkinkan
+panel meminta sidecar `fieldstone-jepa` opsional untuk menilai lalu lintas yang ditangkap proxy perekam tugas,
 dari deskripsi struktural tanpa secret. Ia tidak pernah melebarkan scope atau melarang request, dan sidecar yang lambat atau
 mati tidak pernah memblokir tugas. Model mulai tanpa training: rekam transisi dengan
-`ARTEX_JEPA_RECORD=true` dan latih dulu, atau unduh checkpoint yang sudah terbit. Jalankan dengan
+`FIELDSTONE_JEPA_RECORD=true` dan latih dulu, atau unduh checkpoint yang sudah terbit. Jalankan dengan
 overlay `docker-compose.jepa.yml` (atau `jepa.enabled` di Helm); lihat [docs/jepa.md](docs/jepa.md).
 
 **Flag umum**: `./start.sh -addr :8787 -proxy :8788` (`-addr` frontend/API, `-proxy` proxy perekam
@@ -838,52 +838,52 @@ lalu lintas).
 
 ### PostgreSQL eksternal
 
-ARTEX sudah mendukung instance PostgreSQL 16+ eksternal — layanan `postgres` di
+FIELDSTONE sudah mendukung instance PostgreSQL 16+ eksternal — layanan `postgres` di
 `docker-compose.yml` hanyalah default bawaan. Karena database adalah konfigurasi startup dan
 satu-satunya sumber kebenaran sistem, tidak ada pengalih database saat runtime di UI: ubah
 variabel environment dan restart server untuk mengarah ke instance lain.
 
 Konfigurasikan koneksi dengan connection string lengkap atau bagian-bagian terpisah:
 
-- **`ARTEX_PG_DSN`**: URL koneksi PostgreSQL lengkap (misalnya
+- **`FIELDSTONE_PG_DSN`**: URL koneksi PostgreSQL lengkap (misalnya
   `postgres://artex:pass@db.example.internal:5432/artex?sslmode=require`). Jika diset, ia lebih
-  diutamakan daripada variabel `ARTEX_PG_*` dan kamu bertanggung jawab melakukan percent-encode
+  diutamakan daripada variabel `FIELDSTONE_PG_*` dan kamu bertanggung jawab melakukan percent-encode
   karakter khusus URL di username atau password.
-- **Bagian `ARTEX_PG_*`** (disarankan ketika password berisi `/`, `?`, `%`, `@`, `:`, atau spasi —
-  ARTEX melakukan percent-encode user dan password serta menghapus `ARTEX_PG_PASSWORD` dari environment
+- **Bagian `FIELDSTONE_PG_*`** (disarankan ketika password berisi `/`, `?`, `%`, `@`, `:`, atau spasi —
+  FIELDSTONE melakukan percent-encode user dan password serta menghapus `FIELDSTONE_PG_PASSWORD` dari environment
   saat startup):
-  - `ARTEX_PG_HOST` — host PostgreSQL
-  - `ARTEX_PG_PORT` — port PostgreSQL (default `5432`)
-  - `ARTEX_PG_USER` — user database
-  - `ARTEX_PG_PASSWORD` — password database (mentah, bukan URL-encoded)
-  - `ARTEX_PG_DBNAME` — nama database
-  - `ARTEX_PG_SSLMODE` — mode TLS (`disable`, `require`, `verify-ca`, `verify-full`)
+  - `FIELDSTONE_PG_HOST` — host PostgreSQL
+  - `FIELDSTONE_PG_PORT` — port PostgreSQL (default `5432`)
+  - `FIELDSTONE_PG_USER` — user database
+  - `FIELDSTONE_PG_PASSWORD` — password database (mentah, bukan URL-encoded)
+  - `FIELDSTONE_PG_DBNAME` — nama database
+  - `FIELDSTONE_PG_SSLMODE` — mode TLS (`disable`, `require`, `verify-ca`, `verify-full`)
 
 #### Compose tanpa layanan `postgres` bawaan
 
-Untuk menjalankan ARTEX terhadap server PostgreSQL eksternal dengan Docker Compose, hapus layanan
+Untuk menjalankan FIELDSTONE terhadap server PostgreSQL eksternal dengan Docker Compose, hapus layanan
 `postgres`, blok `depends_on`, dan volume `pgdata` dari `docker-compose.yml`, lalu arahkan
-`artex` ke databasemu:
+`fieldstone` ke databasemu:
 
 ```yaml
 services:
-  artex:
+  fieldstone:
     image: ghcr.io/baarai/artex:latest
     security_opt:
       - "no-new-privileges:true"
     environment:
       # Option A: individual parts (recommended; percent-encodes special characters)
-      ARTEX_PG_HOST: ${ARTEX_PG_HOST:?Set ARTEX_PG_HOST in .env}
-      ARTEX_PG_PORT: ${ARTEX_PG_PORT:-5432}
-      ARTEX_PG_USER: ${ARTEX_PG_USER:-artex}
-      ARTEX_PG_PASSWORD: ${ARTEX_PG_PASSWORD:?Set ARTEX_PG_PASSWORD in .env}
-      ARTEX_PG_DBNAME: ${ARTEX_PG_DBNAME:-artex}
-      ARTEX_PG_SSLMODE: ${ARTEX_PG_SSLMODE:-require}
-      # Option B: full DSN (overrides ARTEX_PG_* when set)
-      # ARTEX_PG_DSN: ${ARTEX_PG_DSN}
-      ARTEX_JWT_KEY_DIR: /app/keys
+      FIELDSTONE_PG_HOST: ${FIELDSTONE_PG_HOST:?Set FIELDSTONE_PG_HOST in .env}
+      FIELDSTONE_PG_PORT: ${FIELDSTONE_PG_PORT:-5432}
+      FIELDSTONE_PG_USER: ${FIELDSTONE_PG_USER:-fieldstone}
+      FIELDSTONE_PG_PASSWORD: ${FIELDSTONE_PG_PASSWORD:?Set FIELDSTONE_PG_PASSWORD in .env}
+      FIELDSTONE_PG_DBNAME: ${FIELDSTONE_PG_DBNAME:-fieldstone}
+      FIELDSTONE_PG_SSLMODE: ${FIELDSTONE_PG_SSLMODE:-require}
+      # Option B: full DSN (overrides FIELDSTONE_PG_* when set)
+      # FIELDSTONE_PG_DSN: ${FIELDSTONE_PG_DSN}
+      FIELDSTONE_JWT_KEY_DIR: /app/keys
     ports:
-      - "${ARTEX_BIND_ADDR:-127.0.0.1}:8787:8787"
+      - "${FIELDSTONE_BIND_ADDR:-127.0.0.1}:8787:8787"
       - "127.0.0.1:8788:8788"
     volumes:
       - ./data:/app/data
@@ -897,7 +897,7 @@ Memindahkan PostgreSQL ke host eksternal **tidak** memindahkan direktori runtime
 lokal. `data/` tetap menyimpan blob lalu lintas HTTP/TCP yang melimpah (`data/traffic/_blobs`),
 transkrip LLM, file kerja tugas, dan arsip tugas lokal, sehingga beban berat tetap bisa memenuhi
 disk host jika `data/` berada di volume kecil. Mount `data/` pada volume yang ukurannya memadai, dan pertimbangkan
-set `ARTEX_ARCHIVE_STORAGE=s3` (lihat [Penyimpanan arsip tugas](docs/task-archive-storage.md)) untuk
+set `FIELDSTONE_ARCHIVE_STORAGE=s3` (lihat [Penyimpanan arsip tugas](docs/task-archive-storage.md)) untuk
 memindahkan arsip tugas dingin ke object storage.
 
 ### Deployment reverse proxy (HTTPS / hanya mengekspos 443)
@@ -950,18 +950,18 @@ server {
 **Rate limit login di balik proxy**: login mengizinkan 10 percobaan per menit per IP klien. Di balik
 proxy setiap request datang dari alamat proxy, jadi tanpa setup tambahan semua pengguna berbagi satu
 anggaran dan penyerang yang gagal 10 kali login memblokir semua orang, termasuk admin, hingga 15 menit.
-Pertahankan baris `X-Forwarded-For` dan set `ARTEX_TRUSTED_PROXIES` (CIDR dipisah koma, kosong secara
-default) ke alamat tempat ARTEX melihat proxy terhubung:
+Pertahankan baris `X-Forwarded-For` dan set `FIELDSTONE_TRUSTED_PROXIES` (CIDR dipisah koma, kosong secara
+default) ke alamat tempat FIELDSTONE melihat proxy terhubung:
 
-- **nginx dan ARTEX sama-sama di host** (binary, `./start.sh`): peer-nya `127.0.0.1`; jalankan ARTEX
-  dengan `ARTEX_TRUSTED_PROXIES=127.0.0.1/32`.
-- **nginx di host, ARTEX di Docker** (`docker-compose.yml`): koneksi mencapai
+- **nginx dan FIELDSTONE sama-sama di host** (binary, `./start.sh`): peer-nya `127.0.0.1`; jalankan FIELDSTONE
+  dengan `FIELDSTONE_TRUSTED_PROXIES=127.0.0.1/32`.
+- **nginx di host, FIELDSTONE di Docker** (`docker-compose.yml`): koneksi mencapai
   container dari gateway bridge Docker (alamat `172.x`), bukan dari `127.0.0.1`. Temukan dengan
-  `docker network inspect artex_default --format '{{(index .IPAM.Config 0).Gateway}}'` (jaringan
-  bernama `<project directory>_default`), taruh `ARTEX_TRUSTED_PROXIES=<gateway>/32` di `.env`, lalu
+  `docker network inspect fieldstone_default --format '{{(index .IPAM.Config 0).Gateway}}'` (jaringan
+  bernama `<project directory>_default`), taruh `FIELDSTONE_TRUSTED_PROXIES=<gateway>/32` di `.env`, lalu
   `docker compose up -d`.
 
-Untuk peer dalam daftar itu, ARTEX membaca `X-Forwarded-For` dari kanan dan mengambil alamat pertama
+Untuk peer dalam daftar itu, FIELDSTONE membaca `X-Forwarded-For` dari kanan dan mengambil alamat pertama
 yang bukan trusted proxy; dari peer lain header diabaikan. Hanya percayai proxy yang kamu jalankan:
 peer yang dipercaya dapat mengklaim alamat klien mana pun.
 
@@ -970,7 +970,7 @@ same-origin dan CSP `frame-ancestors 'self'`; dokumen konsol tambahan mendapat
 `Permissions-Policy` dan COOP/CORP. `Strict-Transport-Security` hanya dikirim ketika request
 diketahui HTTPS: langsung lewat TLS, atau via `X-Forwarded-Proto: https` dari trusted proxy. Daftar
 yang sama di atas mengaktifkannya, jadi dengan nginx di depan, server 443 menjawab dengan HSTS setelah kamu set
-`ARTEX_TRUSTED_PROXIES`.
+`FIELDSTONE_TRUSTED_PROXIES`.
 
 > Hanya ketika SSE membutuhkan origin berbeda dari halaman (mis. subdomain khusus) kamu perlu set
 > `NEXT_PUBLIC_SSE_BASE` **saat build** (nilai itu ditanam ke bundle statis selama `next build`;
@@ -995,7 +995,7 @@ sebaiknya tetap aktif saat troubleshooting.
 - **Output menampilkan `[]`.** Ini adalah body hasil yang terekam. Periksa indikator sukses atau gagal baris itu
   dan inputnya secara terpisah sebelum menyimpulkan apa yang dijalankan.
 
-Untuk masalah yang berulang, sertakan versi atau commit ARTEX, model dan versinya, dan kutipan
+Untuk masalah yang berulang, sertakan versi atau commit FIELDSTONE, model dan versinya, dan kutipan
 yang sudah disanitasi dari input dan hasil yang bermasalah. Hapus kredensial, data target, dan konten
 sensitif lain sebelum membagikannya.
 
@@ -1016,9 +1016,9 @@ scripts/backup.sh --keep 7             # db only, keep 7
 
 > **Dengan `docker-compose.desktop.yml` (named volume):** `--with-data` mengarsipkan direktori host `./data`,
 > bukan volume `data` yang dikelola Docker. Backup named volume langsung via
-> `docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp artex:/app/data ./data`
+> `docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp fieldstone:/app/data ./data`
 > (gunakan `-f docker-compose.ghcr.yml -f docker-compose.desktop.yml` untuk GHCR), atau arsipkan dengan
-> `docker run --rm -v <project>_data:/from:ro -v "$PWD/backups":/to alpine tar -czf /to/artex-data.tar.gz -C /from .`
+> `docker run --rm -v <project>_data:/from:ro -v "$PWD/backups":/to alpine tar -czf /to/fieldstone-data.tar.gz -C /from .`
 > (di mana `<project>_data` adalah volume `data` proyek Compose — periksa nama volume dengan
 > `docker compose -f docker-compose.yml -f docker-compose.desktop.yml config --volumes` dan
 > `docker volume ls`; backup volume `keys` proyek dengan cara yang sama).
@@ -1026,7 +1026,7 @@ scripts/backup.sh --keep 7             # db only, keep 7
 Dengan layanan `postgres` berjalan dan database target kosong, pulihkan dump:
 
 ```bash
-gunzip -c backups/artex-db-<timestamp>.sql.gz | docker compose exec -T postgres \
+gunzip -c backups/fieldstone-db-<timestamp>.sql.gz | docker compose exec -T postgres \
   sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
@@ -1037,20 +1037,20 @@ aturan rewrite capture-proxy) dienkripsi
 di database dengan key di `keys/secret.key` (dibuat saat start pertama, mode 0600,
 di samping `jwt.key`). **Backup database tanpa key itu tidak dapat memulihkan secret tersebut**: backup
 `keys/` bersama dump, secara terpisah. Deployment tanpa disk persisten set
-`ARTEX_SECRET_KEY` (32 byte, base64 atau hex, mis. `openssl rand -base64 32`). ARTEX menolak start
+`FIELDSTONE_SECRET_KEY` (32 byte, base64 atau hex, mis. `openssl rand -base64 32`). FIELDSTONE menolak start
 ketika database menyimpan secret terenkripsi dan tidak ada key yang tersedia.
 
 Contoh cron harian (03:20, crontab operator):
 
 ```
-20 3 * * * cd /path/to/ARTEX && scripts/backup.sh --with-data >> backups/backup.log 2>&1
+20 3 * * * cd /path/to/FIELDSTONE && scripts/backup.sh --with-data >> backups/backup.log 2>&1
 ```
 
 ### Memperbarui dan meningkatkan versi
 
 > Upgrade mengganti program dan tidak pernah menyentuh data: volume Postgres `pgdata`, `./data`
 > (indeks lalu lintas, file tugas, transkrip), `./keys` (`jwt.key`, `secret.key`) dan `./skills`
-> dipertahankan. **Tidak perlu langkah database manual**: pada setiap start ARTEX menerapkan baseline
+> dipertahankan. **Tidak perlu langkah database manual**: pada setiap start FIELDSTONE menerapkan baseline
 > `schema.sql` bawaannya, lalu [migrasi yang tertunda](docs/ARCHITECTURE.md#database-migrations) sesuai urutan dependensi, masing-masing
 > dalam transaksinya sendiri. Restart binary baru adalah upgrade-nya. Backup `./data`, `keys/` dan
 > database sebelum upgrade.
@@ -1060,17 +1060,17 @@ Contoh cron harian (03:20, crontab operator):
 > upgrade dengan cara yang sama, tetapi volume `skills` hanya diisi dari image saat pertama kali
 > dibuat, sehingga skill bawaan yang diperbarui di image lebih baru tidak sampai ke volume yang sudah ada. Setelah
 > upgrade, segarkan dari checkout lokal dengan `docker compose -f docker-compose.yml -f
-> docker-compose.desktop.yml cp ./skills/. artex:/app/skills`, atau — untuk instalasi GHCR tanpa
+> docker-compose.desktop.yml cp ./skills/. fieldstone:/app/skills`, atau — untuk instalasi GHCR tanpa
 > checkout — hentikan stack dulu (`docker compose -f docker-compose.ghcr.yml -f
 > docker-compose.desktop.yml down`, atau `-f docker-compose.yml` untuk build lokal) sebelum menghapus
 > volume (`docker volume rm <project>_skills`, periksa nama volume proyek via `docker compose ... config --volumes` / `docker volume ls`) agar start berikutnya mengisi ulang skill bawaan dari
 > image baru (alternatifnya, bind-mount direktori host berisi skill kustom).
 
-**Banner update (opt-in, nonaktif secara default)**: jalankan ARTEX dengan `ARTEX_UPDATE_CHECK=1` untuk
+**Banner update (opt-in, nonaktif secara default)**: jalankan FIELDSTONE dengan `FIELDSTONE_UPDATE_CHECK=1` untuk
 menanyakan API rilis GitHub publik tentang tag terbaru, paling sering sekali per 24 jam (di-cache di memori;
 pemeriksaan yang gagal tidak dicoba lagi dalam jendela itu). Ketika rilisnya lebih baru, UI web menampilkan
-strip yang dapat ditutup yang menautkan ke Releases. Request hanya mengirim `User-Agent: artex-update-check`.
-Jika tidak diset, ARTEX tidak membuat request update dan tidak menampilkan banner.
+strip yang dapat ditutup yang menautkan ke Releases. Request hanya mengirim `User-Agent: fieldstone-update-check`.
+Jika tidak diset, FIELDSTONE tidak membuat request update dan tidak menampilkan banner.
 
 #### Meningkatkan versi dari clone sebelum 2026-10-23
 
@@ -1090,22 +1090,22 @@ Datamu tidak terpengaruh: `./data`, volume `pgdata` dan `./skills` bukan bagian 
 #### Opsi 1: skrip update sekali klik
 
 ```bash
-cd ARTEX
+cd FIELDSTONE
 ./update.sh
 ```
 
 Skrip opsional melakukan `git pull`, lalu menawarkan **① Docker update** (membangun ulang image panel, runner dan
-sandbox, lalu membuat ulang `artex` dan `artex-runner`) atau **② local build update** (membangun ulang
-aset statis frontend, lalu mengompilasi ulang `./artex`; restart proses agar berlaku).
+sandbox, lalu membuat ulang `fieldstone` dan `fieldstone-runner`) atau **② local build update** (membangun ulang
+aset statis frontend, lalu mengompilasi ulang `./fieldstone`; restart proses agar berlaku).
 
 #### Opsi 2: Docker (Compose atau image GHCR)
 
 ```bash
-cd ARTEX
+cd FIELDSTONE
 git pull
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
-docker compose up -d artex artex-runner
+docker compose build fieldstone fieldstone-runner
+docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
+docker compose up -d fieldstone fieldstone-runner
 docker image prune -f            # optional
 ```
 
@@ -1124,11 +1124,11 @@ docker compose -f docker-compose.ghcr.yml up -d
 
 #### Opsi 3: binary siap pakai
 
-Unduh zip baru, hentikan proses lama, timpa `artex` dan `skills/` (pertahankan `config.json` dan
+Unduh zip baru, hentikan proses lama, timpa `fieldstone` dan `skills/` (pertahankan `config.json` dan
 `data/`), lalu restart:
 
 ```bash
-cp -r <extracted dir>/skills ./ && cp <extracted dir>/artex ./
+cp -r <extracted dir>/skills ./ && cp <extracted dir>/fieldstone ./
 ./start.sh
 ```
 
@@ -1138,7 +1138,7 @@ cp -r <extracted dir>/skills ./ && cp <extracted dir>/artex ./
 git pull
 cd web && npm ci && npm run build:static && cd ..
 rm -rf server/webui/dist && mkdir -p server/webui && cp -r web/out server/webui/dist
-CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
+CGO_ENABLED=0 go build -tags embedui -o fieldstone ./cmd/fieldstone
 # restart ./start.sh
 ```
 
@@ -1150,7 +1150,7 @@ CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
 ./dev.sh    # backend(:8787) + traffic proxy(:8788) + frontend next dev(:5173) → http://localhost:5173
 ```
 
-- Backend: `go run ./cmd/artex` (tanpa `-tags embedui`, frontend tidak ditanamkan)
+- Backend: `go run ./cmd/fieldstone` (tanpa `-tags embedui`, frontend tidak ditanamkan)
 - Frontend: `cd web && npm run dev` (`/api` di-reverse-proxy ke backend, dengan hot reload)
 - Test: `go test ./...`
 - Reproduksi pemeriksaan CI cepat secara lokal: `./scripts/verify.sh` (tambahkan `--full` untuk `-race` dan build web statis; tambahkan `--security` untuk `govulncheck`)
@@ -1161,7 +1161,7 @@ CGO_ENABLED=0 go build -tags embedui -o artex ./cmd/artex
 
 ## Arsitektur
 
-ARTEX adalah **sistem uji penetrasi otonom multi-agent yang digerakkan LLM**: backend monolitik
+FIELDSTONE adalah **sistem uji penetrasi otonom multi-agent yang digerakkan LLM**: backend monolitik
 Go (dengan UI Next.js tertanam) + PostgreSQL. Kemampuan agent berasal dari SDK
 [`norma`](https://github.com/Autumn-27/norma) (`agentcore` / `tool` / `permission` / `harness` /
 `memory` / `transcript`). Intinya adalah **arsitektur dua graf**, plus dua mekanisme otonomi:
@@ -1238,11 +1238,11 @@ Properti keamanan operasional:
   token chat bot,
   key pencarian, proxy, spec eksekusi custom tool, aturan rewrite capture-proxy dan snapshot
   bukti lalu lintas dienkripsi
-  dengan AES-256-GCM menggunakan `keys/secret.key` (atau `ARTEX_SECRET_KEY`). ARTEX menolak start ketika
+  dengan AES-256-GCM menggunakan `keys/secret.key` (atau `FIELDSTONE_SECRET_KEY`). FIELDSTONE menolak start ketika
   data terenkripsi ada dan tidak ada key yang dapat dipakai.
 - **Klaim first-run**: `/setup` membutuhkan token sekali pakai yang dicetak saat startup; UI terikat ke
   `127.0.0.1` secara default.
-- **Perlindungan login**: 10 percobaan per menit per IP klien, dengan `ARTEX_TRUSTED_PROXIES` untuk
+- **Perlindungan login**: 10 percobaan per menit per IP klien, dengan `FIELDSTONE_TRUSTED_PROXIES` untuk
   atribusi klien yang benar di balik reverse proxy.
 - **Output tool tidak tepercaya**: dibingkai sebagai data untuk setiap agent secara default (batas prompt-injection).
 - **Integritas rilis**: checksum SHA-256, SBOM CycloneDX dan attestation provenance build GitHub untuk
@@ -1252,7 +1252,7 @@ Properti keamanan operasional:
 
 ## Tentang proyek ini
 
-Repository ini adalah kelanjutan komunitas ARTEX yang aktif dipelihara, awalnya oleh [Autumn-27](https://github.com/Autumn-27). Ia menyimpang dari yang asli dengan fitur dan perbaikannya sendiri, yang dilacak di [CHANGELOG.md](CHANGELOG.md), di bawah lisensi AGPL-3.0 yang sama. Repository aslinya tidak lagi publik, sehingga tautannya mengarah ke profil penulis.
+Repository ini adalah kelanjutan komunitas FIELDSTONE yang aktif dipelihara, awalnya oleh [Autumn-27](https://github.com/Autumn-27). Ia menyimpang dari yang asli dengan fitur dan perbaikannya sendiri, yang dilacak di [CHANGELOG.md](CHANGELOG.md), di bawah lisensi AGPL-3.0 yang sama. Repository aslinya tidak lagi publik, sehingga tautannya mengarah ke profil penulis.
 
 ---
 
@@ -1280,7 +1280,7 @@ lengkap yang sesuai kepada pengguna tersebut**.
 > **Penting**: lisensi open source tidak membatasi bagaimana perangkat lunak ini digunakan. Pembatasan
 > penggunaan dan disclaimer di bawah ini adalah ketentuan tambahan dari maintainer.
 
-**ARTEX adalah tool keamanan ofensif. Gunakan hanya terhadap sistem yang kamu miliki, atau yang secara
+**FIELDSTONE adalah tool keamanan ofensif. Gunakan hanya terhadap sistem yang kamu miliki, atau yang secara
 eksplisit kamu boleh uji (lab milikmu sendiri, aset organisasimu, atau target program bug bounty /
 vulnerability disclosure sesuai scope dan rules of engagement yang dipublikasikan). Penggunaan apa pun
 tanpa otorisasi melanggar ketentuan ini.**
@@ -1315,18 +1315,18 @@ kontributor tidak bertanggung jawab atas kerugian langsung atau tidak langsung, 
 hukum yang disebabkan oleh penggunaan tool ini (baik digunakan dengan benar maupun tidak). **Mengunduh, menginstal atau
 menggunakan proyek ini berarti kamu telah membaca, memahami dan menyetujui semua ketentuan di atas.**
 
-## Sandbox Container (`ARTEX_SANDBOX=required` default)
+## Sandbox Container (`FIELDSTONE_SANDBOX=required` default)
 
-> **Perubahan yang memutus kompatibilitas:** `ARTEX_SANDBOX` default-nya `required`. Perintah agent
-> (`Bash`, shell, tool perintah/skrip kustom) dieksekusi di dalam container `artex-worker`
-> sekali pakai per tugas via `artex-runner`, bukan di container panel.
-> Jika `artex-runner` tidak tersedia, ARTEX menolak memulai tugas dan menjeda
+> **Perubahan yang memutus kompatibilitas:** `FIELDSTONE_SANDBOX` default-nya `required`. Perintah agent
+> (`Bash`, shell, tool perintah/skrip kustom) dieksekusi di dalam container `fieldstone-worker`
+> sekali pakai per tugas via `fieldstone-runner`, bukan di container panel.
+> Jika `fieldstone-runner` tidak tersedia, FIELDSTONE menolak memulai tugas dan menjeda
 > tugas yang berjalan tanpa fallback lokal. Untuk keluar secara eksplisit demi
-> pengembangan lokal, set `ARTEX_SANDBOX=off` (mencatat banner startup yang mencolok dan menulis
+> pengembangan lokal, set `FIELDSTONE_SANDBOX=off` (mencatat banner startup yang mencolok dan menulis
 > `sandbox=off` ke event log setiap tugas).
 
 Layanan runner, worker dan proxy adalah bagian dari `docker-compose.yml` dan
-file compose GHCR. `install.sh` dan `update.sh` membuat `ARTEX_RUNNER_TOKEN` dan
+file compose GHCR. `install.sh` dan `update.sh` membuat `FIELDSTONE_RUNNER_TOKEN` dan
 membangun ketiga image:
 
 ```bash
@@ -1337,22 +1337,22 @@ membangun ketiga image:
 Manual, dari checkout sumber:
 
 ```bash
-# Set ARTEX_RUNNER_TOKEN in .env once: paste after ARTEX_RUNNER_TOKEN= what the
+# Set FIELDSTONE_RUNNER_TOKEN in .env once: paste after FIELDSTONE_RUNNER_TOKEN= what the
 # next command prints. Compose runs no command it finds in .env.
 openssl rand -hex 32
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose build fieldstone fieldstone-runner
+docker compose --profile build-only build fieldstone-worker fieldstone-egress-proxy
 docker compose up -d
 ```
 
-Baris `.env` seperti `ARTEX_RUNNER_TOKEN=$(openssl rand -hex 32)` akan membuat
+Baris `.env` seperti `FIELDSTONE_RUNNER_TOKEN=$(openssl rand -hex 32)` akan membuat
 karakter-karakter itu sendiri sebagai token, sama di setiap instalasi. Panel dan
-`artex-runner` menolak start dengan token yang berisi `$(` atau `${`.
+`fieldstone-runner` menolak start dengan token yang berisi `$(` atau `${`.
 
 Dari image yang sudah terbit:
 
 ```bash
-# ARTEX_RUNNER_TOKEN must be set in .env.
+# FIELDSTONE_RUNNER_TOKEN must be set in .env.
 docker compose -f docker-compose.ghcr.yml --profile build-only pull
 docker compose -f docker-compose.ghcr.yml up -d
 ```

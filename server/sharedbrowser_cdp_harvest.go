@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // The CDP proxy passes every event of a run to its client. The observer here also
@@ -21,7 +21,7 @@ import (
 // the queue does not take is dropped and counted.
 
 // cdpHarvestEnv switches the observer off with 0, false, off or no.
-const cdpHarvestEnv = "ARTEX_CDP_HARVEST"
+const cdpHarvestEnv = "FIELDSTONE_CDP_HARVEST"
 
 const (
 	cdpHarvestQueue      = 256

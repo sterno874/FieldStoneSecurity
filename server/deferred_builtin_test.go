@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/traffic"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -88,8 +88,8 @@ func TestDeferredBuiltinToolsInWorkerRuns(t *testing.T) {
 	}
 	g.m.traffic = tr // the traffic and wire tools need the capture
 	// Configured, so that the ghidra_* tools are in every list.
-	t.Setenv("ARTEX_GHIDRA_URL", "http://127.0.0.1:9")
-	t.Setenv("ARTEX_TOOL_RAG", "")
+	t.Setenv("FIELDSTONE_GHIDRA_URL", "http://127.0.0.1:9")
+	t.Setenv("FIELDSTONE_TOOL_RAG", "")
 	wireTools(g.m.pg, g.s.buildDomainReg(), g.m.TrafficEnabled)
 
 	type run struct {
@@ -100,7 +100,7 @@ func TestDeferredBuiltinToolsInWorkerRuns(t *testing.T) {
 	}
 	work := func(option, summary string, calls ...scriptedCall) run {
 		t.Helper()
-		t.Setenv("ARTEX_DEFERRED_BUILTIN_TOOLS", option)
+		t.Setenv("FIELDSTONE_DEFERRED_BUILTIN_TOOLS", option)
 		p := &requestLog{toolScript: &toolScript{calls: calls, results: make(chan string, len(calls)+1)}}
 		if _, err := task.Store.AddIntent(map[string]any{"summary": summary}, 1, nil, "planner"); err != nil {
 			t.Fatal(err)
@@ -163,7 +163,7 @@ func TestDeferredBuiltinToolsInWorkerRuns(t *testing.T) {
 	if other := work("on", "decompile the native library of the app"); other.tools != on.tools {
 		t.Error("option on: the lists of two workers differ")
 	}
-	t.Setenv("ARTEX_TOOL_RAG", "on")
+	t.Setenv("FIELDSTONE_TOOL_RAG", "on")
 	if other := work("on", "decompile the native library of the app"); other.tools != on.tools {
 		t.Error("option on with tool RAG: the list depends on the intent")
 	}

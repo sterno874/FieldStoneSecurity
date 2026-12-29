@@ -25,7 +25,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 	"github.com/gorilla/websocket"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 )
@@ -94,7 +94,7 @@ func exchangeIDByPath(t *testing.T, tr *Traffic, suffix string) string {
 	return id
 }
 
-// logBuf captures the standard logger, where every ARTEX log goes.
+// logBuf captures the standard logger, where every FIELDSTONE log goes.
 type logBuf struct {
 	mu sync.Mutex
 	b  bytes.Buffer

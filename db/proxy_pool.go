@@ -165,6 +165,8 @@ var secretKeyMu sync.RWMutex
 
 // proxyPoolHashDomain separates the address-hash key from the secret key it
 // is derived from.
+// Kept as the original derivation label so stored proxy_pool address hashes
+// stay valid after the product rename.
 const proxyPoolHashDomain = "artex-proxy-pool-address"
 
 // proxyAddressHash is the uniqueness key of a normalized address: an HMAC

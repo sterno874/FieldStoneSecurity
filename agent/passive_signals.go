@@ -9,7 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // PassiveSignalSummary is one compact, zero-LLM vulnerability lead derived

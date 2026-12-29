@@ -14,20 +14,20 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	pgdb "github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/fieldstone/agent"
+	pgdb "github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/llmrec"
 	"github.com/Autumn-27/norma/llm"
 )
 
 func clearBudgetEnv(t *testing.T) {
 	t.Helper()
 	for _, k := range []string{
-		"ARTEX_TASK_BUDGET_TOKENS", "ARTEX_TASK_BUDGET_TURNS",
-		"ARTEX_INTENT_BUDGET_TOKENS", "ARTEX_INTENT_BUDGET_TURNS",
-		"ARTEX_TASK_BUDGET_COST", "ARTEX_TASK_BUDGET_USD",
-		"ARTEX_INTENT_BUDGET_COST", "ARTEX_INTENT_BUDGET_USD",
-		"ARTEX_BUDGET_CACHE_FACTOR",
+		"FIELDSTONE_TASK_BUDGET_TOKENS", "FIELDSTONE_TASK_BUDGET_TURNS",
+		"FIELDSTONE_INTENT_BUDGET_TOKENS", "FIELDSTONE_INTENT_BUDGET_TURNS",
+		"FIELDSTONE_TASK_BUDGET_COST", "FIELDSTONE_TASK_BUDGET_USD",
+		"FIELDSTONE_INTENT_BUDGET_COST", "FIELDSTONE_INTENT_BUDGET_USD",
+		"FIELDSTONE_BUDGET_CACHE_FACTOR",
 	} {
 		t.Setenv(k, "")
 	}
@@ -59,7 +59,7 @@ func TestEngineBudgetPassthroughAndGate(t *testing.T) {
 		t.Fatal("no budget: a tool call was refused")
 	}
 
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
 	e = NewEngine(nil)
 	_, meter = budgetIntent(ctx, testBudgetLedger(t, e, task.ID))
 	meter.Record(llm.Usage{InputTokens: 60_000}) // remaining 40k < default worker estimate 50k
@@ -78,8 +78,8 @@ func TestEngineBudgetPassthroughAndGate(t *testing.T) {
 
 func TestEngineBudgetCacheFactorFromEnv(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
-	t.Setenv("ARTEX_BUDGET_CACHE_FACTOR", "0.1")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_BUDGET_CACHE_FACTOR", "0.1")
 
 	e := NewEngine(nil)
 	ledger := testBudgetLedger(t, e, "cache-task")
@@ -101,8 +101,8 @@ func TestEngineBudgetCacheFactorFromEnv(t *testing.T) {
 
 func TestEngineBudgetCacheFactorRoundingMatchesRestore(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
-	t.Setenv("ARTEX_BUDGET_CACHE_FACTOR", "0.145")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_BUDGET_CACHE_FACTOR", "0.145")
 
 	// Live ledger with factor 0.145 on 100 input / 100 cache-read must round
 	// exact decimal 14.5 -> 15 (matching PostgreSQL numeric restore).
@@ -133,7 +133,7 @@ func TestEngineBudgetCacheFactorRoundingMatchesRestore(t *testing.T) {
 
 func TestBudgetRestoreFailureBlocksWithoutCaching(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
 	closed, err := sql.Open("pgx", "")
 	if err != nil {
 		t.Fatal(err)
@@ -182,7 +182,7 @@ func TestBudgetRestoreFailureBlocksWithoutCaching(t *testing.T) {
 // after resetSettledRun the task plans and claims again, with a fresh ledger.
 func TestResetSettledRunRestartsBudget(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
 	ctx, task := context.Background(), &Task{ID: "9"}
 	e := NewEngine(nil)
 	e.settling.Store(task.ID, true)
@@ -207,7 +207,7 @@ func TestResetSettledRunRestartsBudget(t *testing.T) {
 // and the worker estimate starts from the defaults.
 func TestResetSettledRunReseedsBudgetFromUsage(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
 		pgdb.SkipPGUnavailable(t, err)
@@ -265,7 +265,7 @@ func TestResetSettledRunReseedsBudgetFromUsage(t *testing.T) {
 // planner round during settleTask (0 additional LLM calls).
 func TestHardExhaustedBudgetSkipsFinalPlannerRound(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "250000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "250000")
 	e := NewEngine(nil)
 	plannerCalls := 0
 	e.SetAuthoritativeAgentResolver(func(*Task) (*agent.Planner, *agent.Worker) {
@@ -353,10 +353,10 @@ func TestDeadlineSettleHonorsHardBudget(t *testing.T) {
 // cost would leave too little budget to dispatch any worker.
 func TestBudgetStopReservesPlannerRoundCost(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "250000")
-	t.Setenv("ARTEX_TASK_BUDGET_TURNS", "150")
-	t.Setenv("ARTEX_INTENT_BUDGET_TOKENS", "30000")
-	t.Setenv("ARTEX_INTENT_BUDGET_TURNS", "10")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "250000")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_TURNS", "150")
+	t.Setenv("FIELDSTONE_INTENT_BUDGET_TOKENS", "30000")
+	t.Setenv("FIELDSTONE_INTENT_BUDGET_TURNS", "10")
 
 	e := NewEngine(nil)
 	task := &Task{ID: "706"}
@@ -436,8 +436,8 @@ func TestReviveGuardsPreventTimeoutSettlingAndBudgetLoops(t *testing.T) {
 
 	t.Run("terminal task with exhausted budget cannot be revived", func(t *testing.T) {
 		clearBudgetEnv(t)
-		t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "250000")
-		t.Setenv("ARTEX_INTENT_BUDGET_TOKENS", "30000")
+		t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "250000")
+		t.Setenv("FIELDSTONE_INTENT_BUDGET_TOKENS", "30000")
 		for _, status := range []string{"timeout", "done"} {
 			task := &Task{ID: "103", Status: status}
 			s := newTestServer(task)
@@ -476,8 +476,8 @@ func (p usageEchoProvider) Stream(context.Context, llm.CompletionRequest) iter.S
 func TestEngineCostBudgetLiveMeteringAndWrapup(t *testing.T) {
 	clearBudgetEnv(t)
 	// Task cap 0.50 (margin 0.025 -> 0.475 available above reserve), intent cap 0.30.
-	t.Setenv("ARTEX_TASK_BUDGET_COST", "0.50")
-	t.Setenv("ARTEX_INTENT_BUDGET_COST", "0.30")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_COST", "0.50")
+	t.Setenv("FIELDSTONE_INTENT_BUDGET_COST", "0.30")
 
 	e := NewEngine(nil)
 	e.priceCacheMu.Lock()
@@ -553,7 +553,7 @@ func TestEngineCostBudgetLiveMeteringAndWrapup(t *testing.T) {
 
 func TestEngineCostBudgetUnpricedProfileWarnsOnceNonBlocking(t *testing.T) {
 	clearBudgetEnv(t)
-	t.Setenv("ARTEX_TASK_BUDGET_COST", "0.10")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_COST", "0.10")
 
 	e := NewEngine(nil)
 	e.priceCacheMu.Lock()
@@ -596,7 +596,7 @@ func TestEngineCostBudgetUnpricedProfileWarnsOnceNonBlocking(t *testing.T) {
 func TestEngineCostBudgetRestoresSpendFromUsage(t *testing.T) {
 	clearBudgetEnv(t)
 	// Task cap 1.00 (margin 0.05 -> 0.95 above reserve).
-	t.Setenv("ARTEX_TASK_BUDGET_USD", "1.00")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_USD", "1.00")
 
 	// Closed DB must fail closed when restoring cost spend.
 	closed, err := sql.Open("pgx", "")
@@ -659,8 +659,8 @@ func TestEngineCostBudgetRestoresSpendFromUsage(t *testing.T) {
 func TestEngineCostBudgetPricingFailureReconcilesWithoutFalseUnpricedWarning(t *testing.T) {
 	clearBudgetEnv(t)
 	// Task cap 0.30 (reserve 0.02 -> 0.28 above reserve), intent cap 0.25.
-	t.Setenv("ARTEX_TASK_BUDGET_COST", "0.30")
-	t.Setenv("ARTEX_INTENT_BUDGET_COST", "0.25")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_COST", "0.30")
+	t.Setenv("FIELDSTONE_INTENT_BUDGET_COST", "0.25")
 
 	var mu sync.Mutex
 	failLookup := true
@@ -831,7 +831,7 @@ func (p *deadlineBudgetProbeProvider) Stream(_ context.Context, req llm.Completi
 func TestDeadlineFinalPlannerRoundMetersCostAndEnforcesHardCeiling(t *testing.T) {
 	clearBudgetEnv(t)
 	// Task cap 0.10 (reserve 0.02 -> hard ceiling at 0.12 = 120,000 micros).
-	t.Setenv("ARTEX_TASK_BUDGET_COST", "0.10")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_COST", "0.10")
 
 	f := newTargetScopeFixture(t)
 	task := f.newTask(t)
@@ -878,7 +878,7 @@ func TestDeadlineFinalPlannerRoundMetersCostAndEnforcesHardCeiling(t *testing.T)
 func TestDeadlineFinalPlannerRoundCtxMetersWithoutBudgetWrapup(t *testing.T) {
 	clearBudgetEnv(t)
 	// Task cap 0.10 (reserve 0.02 -> hard ceiling at 0.12 = 120,000 micros).
-	t.Setenv("ARTEX_TASK_BUDGET_COST", "0.10")
+	t.Setenv("FIELDSTONE_TASK_BUDGET_COST", "0.10")
 
 	e := NewEngine(nil)
 	e.priceListFn = func() ([]*pgdb.LLMProfile, error) {

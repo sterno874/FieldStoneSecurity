@@ -26,7 +26,7 @@ what this revision replaces and what remains an acceptance requirement.
 
 | Original requirement | Current status | Evidence and remaining boundary |
 | --- | --- | --- |
-| Isolated command execution and no silent host fallback | **Main: implemented with Docker** | [agent/sandbox.go](../agent/sandbox.go), [server/sandbox.go](../server/sandbox.go), [sandbox/docker.go](../sandbox/docker.go). `ARTEX_SANDBOX=required` is the default; `off` explicitly degrades isolation. One worker container per task, not per logical worker/run. |
+| Isolated command execution and no silent host fallback | **Main: implemented with Docker** | [agent/sandbox.go](../agent/sandbox.go), [server/sandbox.go](../server/sandbox.go), [sandbox/docker.go](../sandbox/docker.go). `FIELDSTONE_SANDBOX=required` is the default; `off` explicitly degrades isolation. One worker container per task, not per logical worker/run. |
 | Private execution network and final-dial scope checks | **Main: implemented for enrolled paths** | [sandbox/policy.go](../sandbox/policy.go), [sandbox/proxy.go](../sandbox/proxy.go), [docker-compose.yml](../docker-compose.yml). Per-task internal network and domain/CIDR proxy; panel HTTP/WebFetch have separate scope checks. This is not the entire proposed policy gateway. |
 | Operator scope cannot be widened by agent-discovered assets | **Main: implemented with regression coverage** | [server/sandbox.go](../server/sandbox.go), [scope-drift tests](../server/sandbox_scope_drift_test.go), [company-grant tests](../server/sandbox_company_egress_test.go). Operator-approved scope and approved company snapshots; task intercept allow rules also enter the egress scope. Target-gate approval alone does not widen task egress. |
 | Execution failure/timeout cleanup and deletion | **Main: hardened by merged #764** | [PR #764](https://github.com/BaaRai/ARTEX/pull/764), [exec cleanup tests](../sandbox/exec_cleanup_test.go), [concurrency tests](../sandbox/exec_concurrency_test.go). Unprovable completion/timeouts remove the captured worker; Delete removes worker before network and retains failed cleanup state. This does not prove all policy-revocation/tunnel semantics. |
@@ -119,8 +119,8 @@ and test revocation semantics separately rather than inferring them from Delete.
 ## Audit implementation in pending #596
 
 The reviewed implementation is
-[`203185f`](https://github.com/renaesop/ARTEX/tree/203185f6dbb23dadafa8e84e25b196aa2dcbdb93),
-not main. Its [implementation/coverage documentation](https://github.com/renaesop/ARTEX/blob/203185f6dbb23dadafa8e84e25b196aa2dcbdb93/docs/access-audit.md)
+[`203185f`](https://github.com/renaesop/FIELDSTONE/tree/203185f6dbb23dadafa8e84e25b196aa2dcbdb93),
+not main. Its [implementation/coverage documentation](https://github.com/renaesop/FIELDSTONE/blob/203185f6dbb23dadafa8e84e25b196aa2dcbdb93/docs/access-audit.md)
 is the source for this section. It must be reconciled with newly merged main work,
 including #764, before merge; branch test results do not certify a future rebase.
 
@@ -166,7 +166,7 @@ universal even after this PR. Do not equate inspection with method/path enforcem
 Deploy matching panel, runner and egress-proxy images. #596 rejects an unready/old
 proxy image and recreates pre-audit workers to install the trust mount while
 preserving their workspace. A rollback must restore compatible components and
-workers; it must not silently set `ARTEX_SANDBOX=off` or erase retained audit data.
+workers; it must not silently set `FIELDSTONE_SANDBOX=off` or erase retained audit data.
 
 ## Remaining policy and authorization contract
 
@@ -214,7 +214,7 @@ isolation, TLS inspection and audit do not make reverse shells universally
 impossible. Stronger restrictions require explicit action/protocol/target policies
 and a corresponding compatibility decision.
 
-A request from ARTEX to allowed target A can induce A to contact B. Neither Docker
+A request from FIELDSTONE to allowed target A can induce A to contact B. Neither Docker
 nor a local proxy controls A's network. The original #553 investigation requirement
 therefore remains open even if every direct request to A is collected:
 

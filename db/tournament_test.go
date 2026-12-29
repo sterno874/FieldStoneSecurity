@@ -914,7 +914,7 @@ var (
 func openBranchSQLDB(t *testing.T, steps []branchSQLStep) (*DB, *branchSQLState) {
 	t.Helper()
 	branchSQLDriverOnce.Do(func() {
-		sql.Register("artex_test_branch_sql", branchSQLReg)
+		sql.Register("fieldstone_test_branch_sql", branchSQLReg)
 	})
 	dsn := fmt.Sprintf("%s-%d", t.Name(), time.Now().UnixNano())
 	st := &branchSQLState{steps: steps}
@@ -926,7 +926,7 @@ func openBranchSQLDB(t *testing.T, steps []branchSQLStep) (*DB, *branchSQLState)
 		delete(branchSQLReg.states, dsn)
 		branchSQLReg.mu.Unlock()
 	})
-	raw, err := sql.Open("artex_test_branch_sql", dsn)
+	raw, err := sql.Open("fieldstone_test_branch_sql", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

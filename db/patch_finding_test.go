@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/fieldstone/notify"
 )
 
 // PatchFinding is all or nothing: an error in its last step must also undo the

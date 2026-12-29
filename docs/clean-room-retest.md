@@ -1,6 +1,6 @@
 # Clean-room re-verification of findings
 
-Off by default. With `ARTEX_CLEAN_ROOM_RETEST=on` (also `1`, `true` or `yes`) in the
+Off by default. With `FIELDSTONE_CLEAN_ROOM_RETEST=on` (also `1`, `true` or `yes`) in the
 environment of the server, a high or critical finding is reproduced by a separate
 session before it is marked verified. The session is given the recorded exchange and
 nothing of what was claimed about it, so it cannot simply agree with the report.

@@ -10,8 +10,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
 )
 
 const (
@@ -155,7 +155,7 @@ func (t *Traffic) ObserveBashCommand(call *BashLoopCall, command string) {
 	// A script written by an earlier command runs in this one.
 	call.setParallel(parallel || r.wrote && hintScriptRe.MatchString(command))
 	if framing != "" {
-		h.tellLocked(g, r, call.taskID, call.token, "desync", "[ARTEX tool hint] "+framing+desyncHintAdvice)
+		h.tellLocked(g, r, call.taskID, call.token, "desync", "[FIELDSTONE tool hint] "+framing+desyncHintAdvice)
 	}
 }
 
@@ -235,7 +235,7 @@ func (t *Traffic) observeHints(id, taskID, callToken string, rq requestView, rs 
 			r.refused[page][sent] = struct{}{}
 		}
 		if len(r.refused[page]) >= hintRefusals {
-			text := fmt.Sprintf("[ARTEX tool hint] %d different requests to %s were refused (HTTP %d, blocked exchange %s)", hintRefusals, name, rs.status, boundedOneLine(id, 32))
+			text := fmt.Sprintf("[FIELDSTONE tool hint] %d different requests to %s were refused (HTTP %d, blocked exchange %s)", hintRefusals, name, rs.status, boundedOneLine(id, 32))
 			if normal != "" {
 				text += fmt.Sprintf(", while a normal request got an answer (exchange %s)", boundedOneLine(normal, 32))
 			}
@@ -246,12 +246,12 @@ func (t *Traffic) observeHints(id, taskID, callToken string, rq requestView, rs 
 		return
 	}
 	if g.countSent(taskID, callToken, sent) > 1 {
-		h.tellLocked(g, r, taskID, callToken, "race", fmt.Sprintf("[ARTEX tool hint] This command sent the same %s more than once, from code that runs jobs in parallel.", name)+raceHintAdvice)
+		h.tellLocked(g, r, taskID, callToken, "race", fmt.Sprintf("[FIELDSTONE tool hint] This command sent the same %s more than once, from code that runs jobs in parallel.", name)+raceHintAdvice)
 	}
 	if hintRaceRouteRe.MatchString(rq.url.Path) {
 		makeRoom(r.races, page, hintMaxPages)
 		if r.races[page]++; r.races[page] >= hintRaceRuns {
-			h.tellLocked(g, r, taskID, callToken, "race", fmt.Sprintf("[ARTEX tool hint] %d requests of this intent went to %s with Bash. Such a route often checks a state and changes it in two steps.", r.races[page], name)+raceHintAdvice)
+			h.tellLocked(g, r, taskID, callToken, "race", fmt.Sprintf("[FIELDSTONE tool hint] %d requests of this intent went to %s with Bash. Such a route often checks a state and changes it in two steps.", r.races[page], name)+raceHintAdvice)
 		}
 	}
 }

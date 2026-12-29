@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -19,13 +19,13 @@ import (
 // (intercept.PinnedDialer), on the client that uses proxy and on the direct
 // retry client alike. ctx is the context of the run: when it carries a target
 // scope the dialer never connects without one, and whenever an explicit proxy
-// is configured, the target gate is on, or ARTEX_SANDBOX=required is active,
+// is configured, the target gate is on, or FIELDSTONE_SANDBOX=required is active,
 // direct retry is turned off so requests fail closed instead of bypassing the
 // proxy on proxy errors. The tool is added after the session's own tools, where
 // agentcore adds it, so the tool list keeps its order. caCert is the recording
 // proxy's CA, trusted to verify the HTTPS it re-signs. Each call goes through
 // the shared egress governor (see governedFetch). tools is not modified.
-// In ARTEX_SANDBOX=required mode each redirect hop is first checked against the
+// In FIELDSTONE_SANDBOX=required mode each redirect hop is first checked against the
 // task's egress policy (sandboxRedirectCheck): through a proxy the sandbox
 // dialer only sees the proxy. When that proxy is the recording proxy
 // (SandboxProxyHop) the dialer opens it without the egress check.
@@ -97,7 +97,7 @@ func (f governedFetch) Call(ctx context.Context, input json.RawMessage, tc *acto
 }
 
 // NewWebFetchTool builds a WebFetch tool configured for ctx (including
-// ARTEX_SANDBOX=required scope enforcement when SandboxRequired() is true).
+// FIELDSTONE_SANDBOX=required scope enforcement when SandboxRequired() is true).
 func NewWebFetchTool(ctx context.Context, proxy, caCert string) actool.CoreTool {
 	tools := withWebFetch(ctx, nil, proxy, caCert)
 	return tools[len(tools)-1]

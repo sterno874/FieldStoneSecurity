@@ -47,13 +47,13 @@ type LessonExtractOptions struct {
 	IncludeUnattendedRetests bool
 }
 
-// RSIAutoExtractEnabled reports whether ARTEX_RSI_AUTO_EXTRACT enables
+// RSIAutoExtractEnabled reports whether FIELDSTONE_RSI_AUTO_EXTRACT enables
 // unattended retest extraction for pending/in_progress findings. Machine-checked
 // S1 proof outcomes (verification_status='verified' with poe_level>=3, or
 // verification_status='false_positive') are always extracted regardless of this
 // flag.
 func RSIAutoExtractEnabled() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_RSI_AUTO_EXTRACT"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIELDSTONE_RSI_AUTO_EXTRACT"))) {
 	case "1", "true", "yes", "on":
 		return true
 	default:
@@ -202,7 +202,7 @@ func lessonExtractCompanyID(companyIDs []int64) int64 {
 // with poe_level>=3, or verification_status='false_positive'), it extracts
 // under source_kind='finding_verified' and is superseded or retracted cleanly
 // if human disposition or verification later changes. When
-// ARTEX_RSI_AUTO_EXTRACT=true (or LessonExtractOptions.IncludeUnattendedRetests
+// FIELDSTONE_RSI_AUTO_EXTRACT=true (or LessonExtractOptions.IncludeUnattendedRetests
 // is set), completed retest verdicts on pending/in_progress findings also
 // extract under source_kind='retest'.
 //

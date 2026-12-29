@@ -18,7 +18,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Autumn-27/artex/internal/proxyguard"
+	"github.com/Autumn-27/fieldstone/internal/proxyguard"
 )
 
 // clientIdleTimeout closes a keep-alive client connection of the HTTP proxy

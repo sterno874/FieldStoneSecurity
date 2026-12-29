@@ -147,7 +147,7 @@ func newFakeDockerBackendWithConfig(t *testing.T, cfg DockerConfig, f http.Handl
 	t.Helper()
 	// t.TempDir includes the subtest name, which can exceed the Unix socket
 	// path limit before the cancellation and cleanup checks even start.
-	dir, err := os.MkdirTemp(os.Getenv("GOTMPDIR"), "artex-")
+	dir, err := os.MkdirTemp(os.Getenv("GOTMPDIR"), "fieldstone-")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,7 +185,7 @@ func seedTask(b *DockerBackend, taskID, workerID, proxyID, netName string) *task
 func TestKillKeepsStateWhenContainerRemovalFails(t *testing.T) {
 	f := &fakeDocker{execStatus: http.StatusInternalServerError, deleteCode: map[string]int{"dead-worker": http.StatusInternalServerError}}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "dead-worker", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "dead-worker", "proxy-1", "fieldstone-task-t1")
 
 	if err := b.Kill(context.Background(), "t1"); err == nil {
 		t.Fatal("Kill reported success although the worker container could not be removed")
@@ -202,7 +202,7 @@ func TestKillKeepsStateWhenContainerRemovalFails(t *testing.T) {
 func TestKillClearsWorkerOnlyWhenRemovalProven(t *testing.T) {
 	f := &fakeDocker{execStatus: http.StatusInternalServerError}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "dead-worker", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "dead-worker", "proxy-1", "fieldstone-task-t1")
 
 	if err := b.Kill(context.Background(), "t1"); err != nil {
 		t.Fatalf("Kill: %v", err)
@@ -256,7 +256,7 @@ func TestKillUsesFreshContextAfterCancellation(t *testing.T) {
 func TestDeleteKeepsStateWhenProxyRemovalFails(t *testing.T) {
 	f := &fakeDocker{deleteCode: map[string]int{"proxy-1": http.StatusInternalServerError}}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 
 	if err := b.Delete(context.Background(), "t1"); err == nil {
 		t.Fatal("Delete reported success although the proxy container could not be removed")
@@ -291,7 +291,7 @@ func TestDeleteKeepsStateWhenProxyRemovalFails(t *testing.T) {
 func TestDeleteUnpublishesOnlyAfterFullSuccess(t *testing.T) {
 	f := &fakeDocker{requireWorkerRemoval: true}
 	b := newFakeDockerBackend(t, f)
-	seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 
 	if err := b.Delete(context.Background(), "t1"); err != nil {
 		t.Fatalf("Delete: %v", err)
@@ -299,7 +299,7 @@ func TestDeleteUnpublishesOnlyAfterFullSuccess(t *testing.T) {
 	if _, ok := b.tasks["t1"]; ok {
 		t.Fatal("Delete left the task in the map after full success")
 	}
-	if !f.seen("DELETE /containers/worker-1") || !f.seen("DELETE /containers/proxy-1") || !f.seen("DELETE /networks/artex-task-t1") {
+	if !f.seen("DELETE /containers/worker-1") || !f.seen("DELETE /containers/proxy-1") || !f.seen("DELETE /networks/fieldstone-task-t1") {
 		t.Fatalf("Delete skipped resources: %v", f.calls)
 	}
 }
@@ -314,7 +314,7 @@ func TestDeleteRetainsWorkerAfterRemovalFailure(t *testing.T) {
 		}
 		f.ServeHTTP(w, r)
 	}))
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	if err := b.Delete(context.Background(), "t1"); err == nil {
 		t.Fatal("Delete succeeded although the worker could not be removed")
 	}
@@ -331,7 +331,7 @@ func TestDeleteRetainsWorkerAfterRemovalFailure(t *testing.T) {
 	if err := b.Delete(ctx, "t1"); err != nil {
 		t.Fatalf("retry Delete after cancellation: %v", err)
 	}
-	if attempts.Load() != 2 || b.tasks["t1"] != nil || !f.seen("DELETE /networks/artex-task-t1") {
+	if attempts.Load() != 2 || b.tasks["t1"] != nil || !f.seen("DELETE /networks/fieldstone-task-t1") {
 		t.Fatal("cleanup retry did not finish removing the retained task")
 	}
 }
@@ -341,7 +341,7 @@ func TestDeleteRetainsWorkerAfterRemovalFailure(t *testing.T) {
 func TestDeleteUsesFreshContextAfterCancellation(t *testing.T) {
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -360,7 +360,7 @@ func TestDeleteTreatsAbsentResourcesAsSuccess(t *testing.T) {
 		"proxy-1": http.StatusNotFound,
 	}, networkCode: http.StatusNotFound}
 	b := newFakeDockerBackend(t, f)
-	seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 
 	if err := b.Delete(context.Background(), "t1"); err != nil {
 		t.Fatalf("Delete on already-absent resources: %v", err)

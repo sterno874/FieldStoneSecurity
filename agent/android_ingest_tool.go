@@ -15,8 +15,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/android"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/android"
+	"github.com/Autumn-27/fieldstone/db"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -106,14 +106,14 @@ func canonicalHostPort(scheme, host, port string) string {
 
 func androidNetworkConfigRisky(configs []android.NetworkSecurityConfig, debuggable bool) bool {
 	for _, c := range configs {
-		if c.BaseCleartext != nil && *c.BaseCleartext {
+		if c.BaseClefieldstonet != nil && *c.BaseClefieldstonet {
 			return true
 		}
 		if c.TrustUserCerts || (debuggable && c.DebugTrustUserCerts) {
 			return true
 		}
 		for _, d := range c.Domains {
-			if d.Cleartext != nil && *d.Cleartext {
+			if d.Clefieldstonet != nil && *d.Clefieldstonet {
 				return true
 			}
 		}
@@ -151,7 +151,7 @@ func androidSurfaceCells(s *android.Surface, pkg string, appAssetID int64, calle
 	debuggable := s.App.Debuggable != nil && *s.App.Debuggable
 	riskyConfig := debuggable ||
 		(s.App.AllowBackup != nil && *s.App.AllowBackup) ||
-		(s.App.UsesCleartext != nil && *s.App.UsesCleartext) ||
+		(s.App.UsesClefieldstonet != nil && *s.App.UsesClefieldstonet) ||
 		androidNetworkConfigRisky(s.NetworkSecurity, debuggable)
 	if riskyConfig {
 		add(db.AndroidFrontierCell{
@@ -536,7 +536,7 @@ func (t *ToolSet) findPriorAndroidSurfaceIngest(pkg, apkSHA, actor, wantedHash, 
 }
 
 // ingestAndroidSurface reads the JSON document produced by
-// artex-android-surface; it registers the app asset and declared-scope hosts,
+// fieldstone-android-surface; it registers the app asset and declared-scope hosts,
 // records SDK/out-of-scope hosts only as third_party_intel facts, and seeds
 // vector/device-required frontier candidates only when the app package is a
 // declared task scope root. It never adds task_scope rows or network scope.
@@ -544,7 +544,7 @@ func (t *ToolSet) ingestAndroidSurface() actool.CoreTool {
 	const name = "ingest_android_surface"
 	return actool.Build(actool.Spec{
 		Name: name,
-		Description: "Ingest the JSON output of artex-android-surface (-o android_surface.json) by path.\n" +
+		Description: "Ingest the JSON output of fieldstone-android-surface (-o android_surface.json) by path.\n" +
 			"path is relative to your working directory; a path outside it, a symlink or a non-regular file is refused.\n" +
 			"Registers the app asset, registers embedded hosts and in-scope embedded URLs (as endpoint assets with method UNKNOWN; userinfo, query and fragment stripped) only when they are not third_party and fall inside a declared domain/IP root through insert_assets, and records every SDK/third-party or out-of-scope host as a third_party_intel fact (never an asset and never task_scope). " +
 			"Seeds frontier candidates with their entry vector and requires_device flag (exported components, deep links, provider authorities, risky app config, hardcoded-secret kinds, native libraries when present, plus app-level review cells for logging, storage, crypto, WebView and DEX/native secrets) only when the app package is a declared app scope root and the task is in coverage mode; otherwise it returns frontier_skipped and adds no blocking cell. " +
@@ -553,7 +553,7 @@ func (t *ToolSet) ingestAndroidSurface() actool.CoreTool {
 			"Only needs to run once per APK on a task: re-ingesting an identical (package, apk_sha256) surface short-circuits cleanly with already_ingested=true without re-running insert_assets or duplicating facts.\n" +
 			"Returns: {package, app_asset_id, already_ingested, exported_components, frontier_candidates, frontier_cells_added, ledger_entries_added, frontier_capped, frontier_skipped, app_in_declared_scope, coverage_mode, assets_written, asset_errors, hosts_in_scope, endpoints_in_scope, hosts_third_party_intel, hosts_out_of_scope_intel, intel_facts_written, intel_facts_existing, fact_errors}",
 		Schema: obj(map[string]any{
-			"path": str("path of the artex-android-surface JSON file, relative to your working directory"),
+			"path": str("path of the fieldstone-android-surface JSON file, relative to your working directory"),
 			"actor": map[string]any{
 				"type":        "string",
 				"maxLength":   db.MaxCoverageActor,

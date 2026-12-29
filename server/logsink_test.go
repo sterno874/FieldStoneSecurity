@@ -44,7 +44,7 @@ func TestStreamLogsCatchesUpAfterBurst(t *testing.T) {
 				}
 				add(tc.history)
 				s := &Server{ctx: t.Context(), jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: newMemSessions()}
-				tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), artexUser(t, s), 0)
+				tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), fieldstoneUser(t, s), 0)
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -14,26 +14,26 @@ import (
 	"time"
 )
 
-// TestKubeSandboxE2E drives a real artex-runner deployed by the Helm chart with
+// TestKubeSandboxE2E drives a real fieldstone-runner deployed by the Helm chart with
 // backend=kubernetes, through its HTTP API, and inspects the cluster with kubectl.
 // KEEP=1 deploy/helm/test/e2e-k3d.sh leaves a cluster it can run on (namespace
-// artex-e2e). Enable with:
+// fieldstone-e2e). Enable with:
 //
-//	ARTEX_SANDBOX_KUBE_E2E=1
-//	ARTEX_RUNNER_TOKEN=...                   (the release's ARTEX_RUNNER_TOKEN)
-//	ARTEX_E2E_NAMESPACE=artex
-//	ARTEX_E2E_KUBECONTEXT=k3d-artex          (optional)
-//	ARTEX_E2E_INTERNET=1                     (optional: test allowed egress to example.com)
-//	ARTEX_E2E_HELM_RELEASE=artex             (optional: test sandbox.selinuxLevel changes; runs
+//	FIELDSTONE_SANDBOX_KUBE_E2E=1
+//	FIELDSTONE_RUNNER_TOKEN=...                   (the release's FIELDSTONE_RUNNER_TOKEN)
+//	FIELDSTONE_E2E_NAMESPACE=fieldstone
+//	FIELDSTONE_E2E_KUBECONTEXT=k3d-fieldstone          (optional)
+//	FIELDSTONE_E2E_INTERNET=1                     (optional: test allowed egress to example.com)
+//	FIELDSTONE_E2E_HELM_RELEASE=fieldstone             (optional: test sandbox.selinuxLevel changes; runs
 //	                                         helm upgrade on this release with this checkout's
 //	                                         chart, then restores its level; needs go test
 //	                                         -timeout 60m)
 func TestKubeSandboxE2E(t *testing.T) {
-	if os.Getenv("ARTEX_SANDBOX_KUBE_E2E") != "1" {
-		t.Skip("set ARTEX_SANDBOX_KUBE_E2E=1 (see deploy/helm/test/e2e-k3d.sh)")
+	if os.Getenv("FIELDSTONE_SANDBOX_KUBE_E2E") != "1" {
+		t.Skip("set FIELDSTONE_SANDBOX_KUBE_E2E=1 (see deploy/helm/test/e2e-k3d.sh)")
 	}
-	ns := envDefault("ARTEX_E2E_NAMESPACE", "artex")
-	kctx := os.Getenv("ARTEX_E2E_KUBECONTEXT")
+	ns := envDefault("FIELDSTONE_E2E_NAMESPACE", "fieldstone")
+	kctx := os.Getenv("FIELDSTONE_E2E_KUBECONTEXT")
 	kubectl := func(args ...string) (string, error) {
 		full := []string{"-n", ns}
 		if kctx != "" {
@@ -47,7 +47,7 @@ func TestKubeSandboxE2E(t *testing.T) {
 	const pfPort = "18799"
 	var pf *exec.Cmd
 	startPF := func() {
-		args := []string{"-n", ns, "port-forward", "svc/" + envDefault("ARTEX_E2E_RUNNER_SVC", "artex-runner"), pfPort + ":8789"}
+		args := []string{"-n", ns, "port-forward", "svc/" + envDefault("FIELDSTONE_E2E_RUNNER_SVC", "fieldstone-runner"), pfPort + ":8789"}
 		if kctx != "" {
 			args = append([]string{"--context", kctx}, args...)
 		}
@@ -71,7 +71,7 @@ func TestKubeSandboxE2E(t *testing.T) {
 		}
 		_ = pf.Process.Kill()
 		_ = pf.Wait()
-		t.Fatalf("port-forward did not come up (kubectl %s; check ARTEX_E2E_NAMESPACE, ARTEX_E2E_KUBECONTEXT and ARTEX_E2E_RUNNER_SVC): %s",
+		t.Fatalf("port-forward did not come up (kubectl %s; check FIELDSTONE_E2E_NAMESPACE, FIELDSTONE_E2E_KUBECONTEXT and FIELDSTONE_E2E_RUNNER_SVC): %s",
 			strings.Join(args, " "), strings.TrimSpace(stderr.String()))
 	}
 	stopPF := func() {
@@ -152,7 +152,7 @@ func TestKubeSandboxE2E(t *testing.T) {
 		if r := sh(t, `ls /var/run/secrets/kubernetes.io/serviceaccount 2>&1; echo rc=$?`); strings.Contains(r.Stdout, "token") {
 			t.Errorf("service account token mounted: %q", r.Stdout)
 		}
-		if r := sh(t, `env`); strings.Contains(r.Stdout, "KUBERNETES_") || strings.Contains(r.Stdout, "ARTEX_") || strings.Contains(r.Stdout, "ANTHROPIC") {
+		if r := sh(t, `env`); strings.Contains(r.Stdout, "KUBERNETES_") || strings.Contains(r.Stdout, "FIELDSTONE_") || strings.Contains(r.Stdout, "ANTHROPIC") {
 			t.Errorf("worker env leaks cluster or server values: %q", r.Stdout)
 		}
 	})
@@ -187,13 +187,13 @@ func TestKubeSandboxE2E(t *testing.T) {
 		if err != nil {
 			t.Fatal(out)
 		}
-		for _, want := range []string{"pod/artex-w-" + h, "pod/artex-p-" + h, "service/artex-p-" + h,
-			"networkpolicy.networking.k8s.io/artex-w-" + h, "networkpolicy.networking.k8s.io/artex-p-" + h} {
+		for _, want := range []string{"pod/fieldstone-w-" + h, "pod/fieldstone-p-" + h, "service/fieldstone-p-" + h,
+			"networkpolicy.networking.k8s.io/fieldstone-w-" + h, "networkpolicy.networking.k8s.io/fieldstone-p-" + h} {
 			if !strings.Contains(out, want) {
 				t.Errorf("missing %s in:\n%s", want, out)
 			}
 		}
-		out, _ = kubectl("get", "pod", podOf(ComponentWorker), "-o", "jsonpath={.metadata.annotations.artex\\.task}")
+		out, _ = kubectl("get", "pod", podOf(ComponentWorker), "-o", "jsonpath={.metadata.annotations.fieldstone\\.task}")
 		if out != taskID {
 			t.Errorf("task annotation = %q", out)
 		}
@@ -255,8 +255,8 @@ func TestKubeSandboxE2E(t *testing.T) {
 	})
 
 	t.Run("in-scope egress through proxy", func(t *testing.T) {
-		if os.Getenv("ARTEX_E2E_INTERNET") != "1" {
-			t.Skip("set ARTEX_E2E_INTERNET=1 to test egress to example.com")
+		if os.Getenv("FIELDSTONE_E2E_INTERNET") != "1" {
+			t.Skip("set FIELDSTONE_E2E_INTERNET=1 to test egress to example.com")
 		}
 		r := run(t, ExecRequest{Argv: []string{"bash", "-c", `curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://example.com`},
 			ScopeDomains: []string{"example.com"}})
@@ -334,9 +334,9 @@ func TestKubeSandboxE2E(t *testing.T) {
 	// On an SELinux node the process label and /workspace are checked too, but
 	// the level is never removed: pods without a shared level may not start there.
 	t.Run("SELinux level change replaces adopted pods", func(t *testing.T) {
-		release := os.Getenv("ARTEX_E2E_HELM_RELEASE")
+		release := os.Getenv("FIELDSTONE_E2E_HELM_RELEASE")
 		if release == "" {
-			t.Skip("set ARTEX_E2E_HELM_RELEASE to test sandbox.selinuxLevel changes with helm upgrade")
+			t.Skip("set FIELDSTONE_E2E_HELM_RELEASE to test sandbox.selinuxLevel changes with helm upgrade")
 		}
 		helm := func(args ...string) ([]byte, error) {
 			args = append(args, "-n", ns)
@@ -353,7 +353,7 @@ func TestKubeSandboxE2E(t *testing.T) {
 			return out, err
 		}
 		setLevel := func(level string) error {
-			_, err := helm("upgrade", release, "../deploy/helm/artex", "--reuse-values", "--wait", "--timeout", "5m",
+			_, err := helm("upgrade", release, "../deploy/helm/fieldstone", "--reuse-values", "--wait", "--timeout", "5m",
 				"--set-string", "sandbox.selinuxLevel="+strings.ReplaceAll(level, ",", `\,`))
 			return err
 		}

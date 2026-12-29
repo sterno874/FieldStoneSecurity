@@ -46,17 +46,17 @@ func newIsolationRootFixture(t *testing.T) *isolationRootFixture {
 }
 
 func (f *isolationRootFixture) targets() IsolationTargets {
-	return IsolationTargets{DataDir: f.data, KeyDir: f.keyDir, ConfigPath: f.config, DSN: os.Getenv("ARTEX_PG_DSN")}
+	return IsolationTargets{DataDir: f.data, KeyDir: f.keyDir, ConfigPath: f.config, DSN: os.Getenv("FIELDSTONE_PG_DSN")}
 }
 
 // The deployment the self-test is for: root server, executor drop, shim, root-only
-// keys and config. It passes, through the real Bash shim, and with ARTEX_PG_DSN set
+// keys and config. It passes, through the real Bash shim, and with FIELDSTONE_PG_DSN set
 // it also finds that the executor cannot open a session on that database without
 // the password (PostgreSQL asks for one on TCP).
 func TestIsolationSelfTestPassesAsRoot(t *testing.T) {
 	f := newIsolationRootFixture(t)
-	if os.Getenv("ARTEX_PG_DSN") == "" {
-		t.Log("ARTEX_PG_DSN unset: the database check is not exercised")
+	if os.Getenv("FIELDSTONE_PG_DSN") == "" {
+		t.Log("FIELDSTONE_PG_DSN unset: the database check is not exercised")
 	}
 	if err := IsolationSelfTest(f.priv, f.targets()); err != nil {
 		t.Fatalf("self-test on an isolated setup: %v", err)
@@ -158,7 +158,7 @@ func TestPrepareExecPrivilegeOwnsKeysAndConfigAsRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(filepath.SplitList(os.Getenv("PATH"))[0]) })
-	// As at startup (cmd/artex): the 0755 key dir is locked down before the self-test.
+	// As at startup (cmd/fieldstone): the 0755 key dir is locked down before the self-test.
 	if err := LockDownKeyDir(keyDir); err != nil {
 		t.Fatal(err)
 	}

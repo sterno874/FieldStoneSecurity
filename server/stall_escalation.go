@@ -13,9 +13,9 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -26,8 +26,8 @@ import (
 // move, and nothing is stored, so the first intent that brings a result also brings the
 // normal profile back.
 const (
-	EscalationLLMProfileEnv  = "ARTEX_ESCALATION_LLM_PROFILE"  // profile id, else exact name; empty or 0 = off
-	EscalationAfterStallsEnv = "ARTEX_ESCALATION_AFTER_STALLS" // 1 to 20
+	EscalationLLMProfileEnv  = "FIELDSTONE_ESCALATION_LLM_PROFILE"  // profile id, else exact name; empty or 0 = off
+	EscalationAfterStallsEnv = "FIELDSTONE_ESCALATION_AFTER_STALLS" // 1 to 20
 
 	defaultEscalationAfterStalls = 2
 	maxEscalationAfterStalls     = 20

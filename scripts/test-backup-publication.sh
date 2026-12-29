@@ -81,10 +81,10 @@ fi
 exec "$REAL_MV" "$@"
 STUB
 chmod +x bin/*
-db="$OUT/artex-db-20260102T030405Z.sql.gz"
-data="$OUT/artex-data-20260102T030405Z.tar.gz"
-old="$OUT/artex-db-20250101T000000Z.sql.gz"
-old_data="$OUT/artex-data-20250101T000000Z.tar.gz"
+db="$OUT/fieldstone-db-20260102T030405Z.sql.gz"
+data="$OUT/fieldstone-data-20260102T030405Z.tar.gz"
+old="$OUT/fieldstone-db-20250101T000000Z.sql.gz"
+old_data="$OUT/fieldstone-data-20250101T000000Z.tar.gz"
 echo previous | gzip > "$old"
 "$REAL_TAR" -czf "$old_data" data
 touch -t 202501010000 "$old" "$old_data"
@@ -126,7 +126,7 @@ expect_failure
 rm "$data"
 
 # An orphan left by an interrupted run must not displace a complete pair.
-orphan="$OUT/artex-data-20260102T030407Z.tar.gz"
+orphan="$OUT/fieldstone-data-20260102T030407Z.tar.gz"
 echo orphan > "$orphan"
 touch -t 209901010000 "$orphan"
 SCENARIO=overlap backup --with-data
@@ -150,7 +150,7 @@ echo orphan > "$orphan"
 touch -t 202501010000 "$orphan"
 STAMP=20260102T030409Z backup --with-data --keep 2
 [ -f "$data" ] && [ ! -e "$orphan" ] || fail "incorrect unpaired archive retention"
-[ -f "$OUT/artex-data-20260102T030409Z.tar.gz" ] || fail "missing paired archive"
+[ -f "$OUT/fieldstone-data-20260102T030409Z.tar.gz" ] || fail "missing paired archive"
 
 file_mode() {
   if stat -c '%a' "$1" >/dev/null 2>&1; then
@@ -168,8 +168,8 @@ perm_out="$PWD/private backups"
   STAMP=20260102T040506Z bash scripts/backup.sh --with-data --output-dir "$perm_out"
 )
 [ "$(file_mode "$perm_out")" = "700" ] || fail "expected 700 on backup dir, got $(file_mode "$perm_out")"
-perm_db="$perm_out/artex-db-20260102T040506Z.sql.gz"
-perm_data="$perm_out/artex-data-20260102T040506Z.tar.gz"
+perm_db="$perm_out/fieldstone-db-20260102T040506Z.sql.gz"
+perm_data="$perm_out/fieldstone-data-20260102T040506Z.tar.gz"
 [ "$(file_mode "$perm_db")" = "600" ] || fail "expected 600 on db dump, got $(file_mode "$perm_db")"
 [ "$(file_mode "$perm_data")" = "600" ] || fail "expected 600 on data archive, got $(file_mode "$perm_data")"
 
@@ -190,12 +190,12 @@ for sym_arg in "$sym_out" "$sym_out/" "$sym_out///"; do
   if STAMP=20260102T040508Z bash scripts/backup.sh --with-data --output-dir "$sym_arg" >log 2>&1; then
     fail "backup accepted symlink output directory: $sym_arg"
   fi
-  [ ! -e "$perm_out/artex-db-20260102T040508Z.sql.gz" ] || fail "backup wrote db dump through symlink output directory: $sym_arg"
-  [ ! -e "$perm_out/artex-data-20260102T040508Z.tar.gz" ] || fail "backup wrote data archive through symlink output directory: $sym_arg"
+  [ ! -e "$perm_out/fieldstone-db-20260102T040508Z.sql.gz" ] || fail "backup wrote db dump through symlink output directory: $sym_arg"
+  [ ! -e "$perm_out/fieldstone-data-20260102T040508Z.tar.gz" ] || fail "backup wrote data archive through symlink output directory: $sym_arg"
 done
 
 # A regular private directory with a trailing slash remains accepted.
 STAMP=20260102T040509Z bash scripts/backup.sh --output-dir "$perm_out/"
-[ -f "$perm_out/artex-db-20260102T040509Z.sql.gz" ] || fail "backup did not publish to real output dir with trailing slash"
+[ -f "$perm_out/fieldstone-db-20260102T040509Z.sql.gz" ] || fail "backup did not publish to real output dir with trailing slash"
 
 echo "ok: backup publication and rotation"

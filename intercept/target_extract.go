@@ -550,7 +550,7 @@ func (l *targetList) scanWithDepth(s string, depth int, fromCommand bool) {
 					}
 				case prev == '-':
 					// A name-version token (app-1.2.3.4) or hyphenated path
-					// segment (/tmp/artex-test-tmp-144289742/) is not an
+					// segment (/tmp/fieldstone-test-tmp-144289742/) is not an
 					// address; a shell expansion (${x-127.1:8080}) is.
 					if hasVersionPrefix(b, start) {
 						return false

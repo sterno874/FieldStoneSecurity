@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 var (
@@ -130,7 +130,7 @@ func (s *Server) canReapPausedTaskSandbox(taskID string) bool {
 // The panel accepts a positive Go duration. A malformed value must never
 // shorten the default grace period.
 func pausedSandboxIdleWait() time.Duration {
-	raw := strings.TrimSpace(os.Getenv("ARTEX_PAUSED_SANDBOX_IDLE_WAIT"))
+	raw := strings.TrimSpace(os.Getenv("FIELDSTONE_PAUSED_SANDBOX_IDLE_WAIT"))
 	if d, err := time.ParseDuration(raw); err == nil && d > 0 {
 		return d
 	}

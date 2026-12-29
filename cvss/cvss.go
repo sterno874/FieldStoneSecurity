@@ -123,7 +123,7 @@ func (v Vector) Score() float64 {
 }
 
 // Rating returns the qualitative severity rating for the base score, in the
-// lowercase form ARTEX uses for finding severity: none, low, medium, high
+// lowercase form FIELDSTONE uses for finding severity: none, low, medium, high
 // or critical (FIRST specification, Table 14).
 func (v Vector) Rating() string {
 	return RatingForScore(v.Score())

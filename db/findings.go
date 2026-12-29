@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/cvss"
+	"github.com/Autumn-27/fieldstone/cvss"
 )
 
 // MaxDerivedFindingNameRunes bounds a finding name auto-derived from summary or
@@ -172,7 +172,7 @@ func ValidSeverity(s string) bool {
 	return false
 }
 
-// NormalizeSeverity canonicalizes ARTEX's four public severities and common
+// NormalizeSeverity canonicalizes FIELDSTONE's four public severities and common
 // aliases. Unknown values are preserved so legacy findings remain visible and
 // exports can keep their existing "Other" handling without overstating them.
 func NormalizeSeverity(s string) string {

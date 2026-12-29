@@ -16,10 +16,10 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/evidence"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func TestBranchAngle(t *testing.T) {
@@ -226,8 +226,8 @@ func TestCheckTournamentObjective(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			ts := guardTaskStore(t)
 			ctx := t.Context()
-			t.Setenv("ARTEX_CTF_STRICT", "")
-			t.Setenv("ARTEX_GATE_CONSTANT_STRICT", tc.env)
+			t.Setenv("FIELDSTONE_CTF_STRICT", "")
+			t.Setenv("FIELDSTONE_GATE_CONSTANT_STRICT", tc.env)
 			if tc.setup != nil {
 				tc.setup(t, ts)
 			}
@@ -724,7 +724,7 @@ var (
 func openCommittedProofStore(t *testing.T, branchResult bool) (*db.ExplorationStore, *committedProofSQLState) {
 	t.Helper()
 	committedProofSQLOnce.Do(func() {
-		sql.Register("artex_test_committed_proof_sql", committedProofSQLReg)
+		sql.Register("fieldstone_test_committed_proof_sql", committedProofSQLReg)
 	})
 	dsn := fmt.Sprintf("%s-%d", t.Name(), time.Now().UnixNano())
 	st := &committedProofSQLState{branchResult: branchResult}
@@ -736,7 +736,7 @@ func openCommittedProofStore(t *testing.T, branchResult bool) (*db.ExplorationSt
 		delete(committedProofSQLReg.states, dsn)
 		committedProofSQLReg.mu.Unlock()
 	})
-	raw, err := sql.Open("artex_test_committed_proof_sql", dsn)
+	raw, err := sql.Open("fieldstone_test_committed_proof_sql", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -420,7 +420,7 @@ func androidAttrName(resID uint32) string {
 	case 0x010104eb:
 		return "fullBackupContent"
 	case 0x010104ec:
-		return "usesCleartextTraffic"
+		return "usesClefieldstonetTraffic"
 	case 0x010104ee:
 		return "autoVerify"
 	case 0x01010527:

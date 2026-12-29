@@ -9,7 +9,7 @@ import (
 	"golang.org/x/net/idna"
 )
 
-// ParseFrameAncestors parses ARTEX_FRAME_ANCESTORS: a comma-separated list of
+// ParseFrameAncestors parses FIELDSTONE_FRAME_ANCESTORS: a comma-separated list of
 // exact parent origins allowed to embed the console in an iframe. An empty
 // value returns "" and keeps the default (frame-ancestors 'self' and
 // X-Frame-Options: SAMEORIGIN).

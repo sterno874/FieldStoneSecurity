@@ -19,27 +19,27 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/server/perm"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/server/perm"
 )
 
-// principalFixture is a server with two users, ARTEX and alice, on the
+// principalFixture is a server with two users, FIELDSTONE and alice, on the
 // in-memory store or on PostgreSQL, and the store changes the table tests
 // need.
 type principalFixture struct {
-	s            *Server
-	artex, alice *db.User
-	expireRow    func(t *testing.T, jti string)
-	disable      func(t *testing.T, u *db.User)
-	breakStore   func(t *testing.T) (restore func())
+	s                 *Server
+	fieldstone, alice *db.User
+	expireRow         func(t *testing.T, jti string)
+	disable           func(t *testing.T, u *db.User)
+	breakStore        func(t *testing.T) (restore func())
 }
 
 func memPrincipalFixture(t *testing.T) *principalFixture {
 	store := newMemSessions()
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: store}
 	s.applyPasswordVersion(3)
-	f := &principalFixture{s: s, artex: artexUser(t, s), alice: store.addUser(t, "alice", "")}
-	s.sessCache.setLegacyUser(f.artex, false)
+	f := &principalFixture{s: s, fieldstone: fieldstoneUser(t, s), alice: store.addUser(t, "alice", "")}
+	s.sessCache.setLegacyUser(f.fieldstone, false)
 	f.expireRow = func(t *testing.T, jti string) {
 		store.mu.Lock()
 		defer store.mu.Unlock()
@@ -67,10 +67,10 @@ func pgPrincipalFixture(t *testing.T) *principalFixture {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = pg.Exec(`DELETE FROM users WHERE id=$1`, alice.ID) })
-	// The startup read of the password state, which also records the ARTEX
+	// The startup read of the password state, which also records the FIELDSTONE
 	// user that tokens from before session rows act for.
 	s.loadPasswordVersion()
-	f := &principalFixture{s: s, artex: artexUser(t, s), alice: alice}
+	f := &principalFixture{s: s, fieldstone: fieldstoneUser(t, s), alice: alice}
 	f.expireRow = func(t *testing.T, jti string) {
 		if _, err := pg.Exec(`UPDATE user_sessions SET expires_at=now()-interval '1 second' WHERE id=$1`, jti); err != nil {
 			t.Fatal(err)
@@ -83,7 +83,7 @@ func pgPrincipalFixture(t *testing.T) *principalFixture {
 	}
 	// A closed pool: every session read fails with a real driver error.
 	f.breakStore = func(t *testing.T) func() {
-		closed, err := db.Open(strings.TrimSpace(os.Getenv("ARTEX_PG_DSN")))
+		closed, err := db.Open(strings.TrimSpace(os.Getenv("FIELDSTONE_PG_DSN")))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -177,21 +177,21 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 	valid := func(u *db.User) string {
 		return signed(t, key, claimsFor(u.Username, f.session(t, u, later), v, now, later))
 	}
-	artexTok, aliceTok := valid(f.artex), valid(f.alice)
+	fieldstoneTok, aliceTok := valid(f.fieldstone), valid(f.alice)
 	legacyIat := legacyIssuedBefore.Add(-time.Minute)
-	legacy := signed(t, key, claimsFor(artexUsername, "", v, legacyIat, legacyIat.Add(jwtTTL)))
+	legacy := signed(t, key, claimsFor(fieldstoneUsername, "", v, legacyIat, legacyIat.Add(jwtTTL)))
 
-	revoked := valid(f.artex)
+	revoked := valid(f.fieldstone)
 	parsed, _ := parseSessionJWT(revoked, key)
 	if _, err := s.sessionStore().RevokeSession(parsed.ID); err != nil {
 		t.Fatal(err)
 	}
-	expiredRow := f.session(t, f.artex, later)
+	expiredRow := f.session(t, f.fieldstone, later)
 	f.expireRow(t, expiredRow)
-	artexRow, aliceRow := f.session(t, f.artex, later), f.session(t, f.alice, later)
-	noIat := claimsFor(artexUsername, f.session(t, f.artex, later), v, now, later)
+	fieldstoneRow, aliceRow := f.session(t, f.fieldstone, later), f.session(t, f.alice, later)
+	noIat := claimsFor(fieldstoneUsername, f.session(t, f.fieldstone, later), v, now, later)
 	noIat.IssuedAt = nil
-	none, err := jwt.NewWithClaims(jwt.SigningMethodNone, claimsFor(artexUsername, artexRow, v, now, later)).SignedString(jwt.UnsafeAllowNoneSignatureType)
+	none, err := jwt.NewWithClaims(jwt.SigningMethodNone, claimsFor(fieldstoneUsername, fieldstoneRow, v, now, later)).SignedString(jwt.UnsafeAllowNoneSignatureType)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,21 +199,21 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 	unauthorized := []struct{ name, header string }{
 		{"no header", ""},
 		{"empty bearer", "Bearer "},
-		{"basic scheme", "Basic " + artexTok},
-		{"bearer without space", "Bearer" + artexTok},
+		{"basic scheme", "Basic " + fieldstoneTok},
+		{"bearer without space", "Bearer" + fieldstoneTok},
 		{"not a JWT", "Bearer not-a-token"},
 		{"three garbage parts", "Bearer a.b.c"},
-		{"cut signature", "Bearer " + artexTok[:len(artexTok)-4]},
-		{"other key", "Bearer " + signed(t, []byte("another-key-another-key-another-k"), claimsFor(artexUsername, artexRow, v, now, later))},
+		{"cut signature", "Bearer " + fieldstoneTok[:len(fieldstoneTok)-4]},
+		{"other key", "Bearer " + signed(t, []byte("another-key-another-key-another-k"), claimsFor(fieldstoneUsername, fieldstoneRow, v, now, later))},
 		{"alg none", "Bearer " + none},
-		{"token expired, row active", "Bearer " + signed(t, key, claimsFor(artexUsername, artexRow, v, now.Add(-2*time.Hour), now.Add(-time.Hour)))},
-		{"row expired, token not", "Bearer " + signed(t, key, claimsFor(artexUsername, expiredRow, v, now, later))},
+		{"token expired, row active", "Bearer " + signed(t, key, claimsFor(fieldstoneUsername, fieldstoneRow, v, now.Add(-2*time.Hour), now.Add(-time.Hour)))},
+		{"row expired, token not", "Bearer " + signed(t, key, claimsFor(fieldstoneUsername, expiredRow, v, now, later))},
 		{"revoked", "Bearer " + revoked},
-		{"no row", "Bearer " + signed(t, key, claimsFor(artexUsername, "no-such-session", v, now, later))},
-		{"ARTEX name on alice's row", "Bearer " + signed(t, key, claimsFor(artexUsername, aliceRow, v, now, later))},
-		{"alice's name on ARTEX's row", "Bearer " + signed(t, key, claimsFor(f.alice.Username, artexRow, v, now, later))},
-		{"name in other letter case", "Bearer " + signed(t, key, claimsFor(strings.ToLower(artexUsername), artexRow, v, now, later))},
-		{"old password version", "Bearer " + signed(t, key, claimsFor(artexUsername, artexRow, v+1, now, later))},
+		{"no row", "Bearer " + signed(t, key, claimsFor(fieldstoneUsername, "no-such-session", v, now, later))},
+		{"FIELDSTONE name on alice's row", "Bearer " + signed(t, key, claimsFor(fieldstoneUsername, aliceRow, v, now, later))},
+		{"alice's name on FIELDSTONE's row", "Bearer " + signed(t, key, claimsFor(f.alice.Username, fieldstoneRow, v, now, later))},
+		{"name in other letter case", "Bearer " + signed(t, key, claimsFor(strings.ToLower(fieldstoneUsername), fieldstoneRow, v, now, later))},
+		{"old password version", "Bearer " + signed(t, key, claimsFor(fieldstoneUsername, fieldstoneRow, v+1, now, later))},
 		{"no iat", "Bearer " + signed(t, key, noIat)},
 		{"legacy shape for alice", "Bearer " + signed(t, key, claimsFor(f.alice.Username, "", v, legacyIat, legacyIat.Add(jwtTTL)))},
 	}
@@ -230,7 +230,7 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 		if w := getMe(s, "Bearer "+legacy); w.Code != 401 {
 			t.Errorf("fresh install legacy token: status %d body=%s, want 401", w.Code, w.Body.String())
 		}
-		s.sessCache.setLegacyUser(f.artex, false)
+		s.sessCache.setLegacyUser(f.fieldstone, false)
 	}
 
 	for _, c := range []struct {
@@ -238,9 +238,9 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 		user      *db.User
 		method    AuthMethod
 	}{
-		{"ARTEX", artexTok, f.artex, AuthPassword},
+		{"FIELDSTONE", fieldstoneTok, f.fieldstone, AuthPassword},
 		{"alice", aliceTok, f.alice, AuthPassword},
-		{"legacy token", legacy, f.artex, AuthLegacyToken},
+		{"legacy token", legacy, f.fieldstone, AuthLegacyToken},
 	} {
 		w := getMe(s, "Bearer "+c.tok)
 		if w.Code != 200 {
@@ -262,15 +262,15 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 	}
 
 	// auth.legacy_tokens_refused read with the password state refuses the
-	// legacy token while ARTEX is enabled; a token with a row still works.
-	s.sessCache.setLegacyUser(f.artex, true)
+	// legacy token while FIELDSTONE is enabled; a token with a row still works.
+	s.sessCache.setLegacyUser(f.fieldstone, true)
 	if w := getMe(s, "Bearer "+legacy); w.Code != 401 {
 		t.Errorf("legacy token after refusal: status %d, want 401", w.Code)
 	}
-	if w := getMe(s, "Bearer "+artexTok); w.Code != 200 {
+	if w := getMe(s, "Bearer "+fieldstoneTok); w.Code != 200 {
 		t.Errorf("session token after legacy refusal: status %d, want 200", w.Code)
 	}
-	s.sessCache.setLegacyUser(f.artex, false)
+	s.sessCache.setLegacyUser(f.fieldstone, false)
 
 	// A disabled user's session is refused once the cache is dropped, as
 	// code that disables users must do (sessionRecheck).
@@ -283,11 +283,11 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 	// The store fails: 503, never 401, so the console stays signed in.
 	s.sessCache.revokedAll()
 	restore := f.breakStore(t)
-	if w := getMe(s, "Bearer "+artexTok); w.Code != 503 {
+	if w := getMe(s, "Bearer "+fieldstoneTok); w.Code != 503 {
 		t.Errorf("store error: status %d body=%s, want 503", w.Code, w.Body.String())
 	}
 	restore()
-	if w := getMe(s, "Bearer "+artexTok); w.Code != 200 {
+	if w := getMe(s, "Bearer "+fieldstoneTok); w.Code != 200 {
 		t.Errorf("store back: status %d, want 200", w.Code)
 	}
 }
@@ -302,7 +302,7 @@ func TestPrincipalNotSetByRequest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	artexTok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), f.artex, 3)
+	fieldstoneTok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), f.fieldstone, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,13 +319,13 @@ func TestPrincipalNotSetByRequest(t *testing.T) {
 	spoof := func(r *http.Request) {
 		for _, name := range []string{"X-User", "X-Username", "X-User-Id", "X-Forwarded-User", "X-Remote-User",
 			"Remote-User", "X-Auth-Request-User", "X-Auth-Request-Email", "X-Principal", "X-Webauth-User", "X-Forwarded-Email"} {
-			r.Header.Set(name, artexUsername)
+			r.Header.Set(name, fieldstoneUsername)
 		}
-		r.AddCookie(&http.Cookie{Name: "artex_token", Value: artexTok})
+		r.AddCookie(&http.Cookie{Name: "artex_token", Value: fieldstoneTok})
 		r.Header.Set("Content-Type", "application/json")
 	}
-	body := `{"id":1,"user_id":1,"username":"ARTEX","approver":"ARTEX","principal":{"UserID":1,"Username":"ARTEX"}}`
-	query := "?token=" + artexTok + "&access_token=" + artexTok + "&username=ARTEX&user_id=1"
+	body := `{"id":1,"user_id":1,"username":"FIELDSTONE","approver":"FIELDSTONE","principal":{"UserID":1,"Username":"FIELDSTONE"}}`
+	query := "?token=" + fieldstoneTok + "&access_token=" + fieldstoneTok + "&username=FIELDSTONE&user_id=1"
 
 	for _, bearer := range []string{"", aliceTok} {
 		r := httptest.NewRequest("GET", "/api/me"+query, strings.NewReader(body))
@@ -383,7 +383,7 @@ func TestPrincipalPerRequestConcurrent(t *testing.T) {
 	s := f.s
 	h := s.Handler()
 	toks := map[int64]string{}
-	for _, u := range []*db.User{f.artex, f.alice} {
+	for _, u := range []*db.User{f.fieldstone, f.alice} {
 		tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), u, 3)
 		if err != nil {
 			t.Fatal(err)
@@ -392,7 +392,7 @@ func TestPrincipalPerRequestConcurrent(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	for i := range 200 {
-		id := []int64{f.artex.ID, f.alice.ID}[i%2]
+		id := []int64{f.fieldstone.ID, f.alice.ID}[i%2]
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -419,7 +419,7 @@ func TestRequirePermDoesNotCheckAgain(t *testing.T) {
 	t.Parallel()
 	store := newMemSessions()
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: store}
-	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), artexUser(t, s), 0)
+	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), fieldstoneUser(t, s), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -446,8 +446,8 @@ func TestRequirePermDoesNotCheckAgain(t *testing.T) {
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, requestWithToken("GET", "/api/tasks", tok))
 	after, _ := store.counts()
-	if w.Code != 204 || who != artexUsername || after-gets != 1 {
-		t.Errorf("status %d approver %q session reads %d, want 204, %q and 1", w.Code, who, after-gets, artexUsername)
+	if w.Code != 204 || who != fieldstoneUsername || after-gets != 1 {
+		t.Errorf("status %d approver %q session reads %d, want 204, %q and 1", w.Code, who, after-gets, fieldstoneUsername)
 	}
 	// The next request reads the row again and gets 503, not 401.
 	store.onGet = nil
@@ -465,7 +465,7 @@ func TestRequirePermResolvesExemptPath(t *testing.T) {
 	t.Parallel()
 	store := newMemSessions()
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: store}
-	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), artexUser(t, s), 0)
+	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), fieldstoneUser(t, s), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -491,8 +491,8 @@ func TestRequirePermResolvesExemptPath(t *testing.T) {
 	if got := status("not-a-token"); got != 401 {
 		t.Errorf("bad token: status %d, want 401", got)
 	}
-	if got := status(tok); got != 204 || p.UserID != 1 || p.Username != artexUsername {
-		t.Errorf("good token: status %d principal %+v, want 204 and ARTEX", got, p)
+	if got := status(tok); got != 204 || p.UserID != 1 || p.Username != fieldstoneUsername {
+		t.Errorf("good token: status %d principal %+v, want 204 and FIELDSTONE", got, p)
 	}
 	s.sessCache.revokedAll()
 	store.err = errors.New("db down")
@@ -564,7 +564,7 @@ func TestStreamsNeedPrincipal(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = m.Close() })
 	s := &Server{m: m, ctx: t.Context(), jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: newMemSessions()}
-	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), artexUser(t, s), 0)
+	tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), fieldstoneUser(t, s), 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -602,8 +602,8 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		v := s.pwdVersion.Load()
 		now := time.Now().Truncate(time.Second)
 
-		// Forged no-jti token signed with jwtKey for ARTEX at the current pwd version.
-		forgedNoJTI := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, now.Add(-time.Minute), now.Add(jwtTTL-time.Minute)))
+		// Forged no-jti token signed with jwtKey for FIELDSTONE at the current pwd version.
+		forgedNoJTI := signed(t, s.jwtKey, claimsFor(fieldstoneUsername, "", v, now.Add(-time.Minute), now.Add(jwtTTL-time.Minute)))
 
 		// Once refused (fresh install or password rotation), no-jti tokens fail
 		// with errInvalidSession / HTTP 401 while jti-backed sessions work and
@@ -620,15 +620,15 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		// cutoff are refused, and once jwtTTL passes after the cutoff all
 		// no-jti tokens are refused without reopening on restart.
 		cutoff := now.Add(-2 * time.Hour)
-		s.sessCache.setLegacyPolicy(f.artex, false, cutoff)
-		postCutoff := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, cutoff.Add(time.Minute), cutoff.Add(jwtTTL)))
+		s.sessCache.setLegacyPolicy(f.fieldstone, false, cutoff)
+		postCutoff := signed(t, s.jwtKey, claimsFor(fieldstoneUsername, "", v, cutoff.Add(time.Minute), cutoff.Add(jwtTTL)))
 		if _, err := s.principalForToken(t.Context(), postCutoff); !errors.Is(err, errInvalidSession) {
 			t.Fatalf("post-cutoff no-jti token accepted: %v", err)
 		}
 		expiredCutoff := now.Add(-jwtTTL - time.Minute)
-		s.sessCache.setLegacyPolicy(f.artex, false, expiredCutoff)
+		s.sessCache.setLegacyPolicy(f.fieldstone, false, expiredCutoff)
 		oldIat := expiredCutoff.Add(-time.Minute)
-		expiredWindowTok := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, oldIat, now.Add(time.Hour)))
+		expiredWindowTok := signed(t, s.jwtKey, claimsFor(fieldstoneUsername, "", v, oldIat, now.Add(time.Hour)))
 		if _, err := s.principalForToken(t.Context(), expiredWindowTok); !errors.Is(err, errInvalidSession) {
 			t.Fatalf("no-jti token past cutoff+jwtTTL accepted: %v", err)
 		}
@@ -637,22 +637,22 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		// MovePasswordSetting persisted the cutoff in the migration transaction,
 		// so a later loadPasswordVersion with moved=false still recovers the
 		// active migration window instead of persisting refusal.
-		artexWithHash := *f.artex
-		artexWithHash.PasswordHash = "migrated-hash"
+		fieldstoneWithHash := *f.fieldstone
+		fieldstoneWithHash.PasswordHash = "migrated-hash"
 		recoveryCutoff := now.Add(-time.Hour)
-		refused, gotCutoff, err := s.resolveLegacyPolicy(&artexWithHash, false, false, strconv.FormatInt(recoveryCutoff.Unix(), 10), true)
+		refused, gotCutoff, err := s.resolveLegacyPolicy(&fieldstoneWithHash, false, false, strconv.FormatInt(recoveryCutoff.Unix(), 10), true)
 		if err != nil || refused || !gotCutoff.Equal(recoveryCutoff.UTC()) {
 			t.Fatalf("resolveLegacyPolicy(recovery with persisted cutoff) = (%v, %v, %v), want (false, %v, nil)", refused, gotCutoff, err, recoveryCutoff.UTC())
 		}
-		s.sessCache.setLegacyPolicy(&artexWithHash, refused, gotCutoff)
-		preCutoffTok := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, recoveryCutoff.Add(-time.Minute), recoveryCutoff.Add(jwtTTL-time.Minute)))
+		s.sessCache.setLegacyPolicy(&fieldstoneWithHash, refused, gotCutoff)
+		preCutoffTok := signed(t, s.jwtKey, claimsFor(fieldstoneUsername, "", v, recoveryCutoff.Add(-time.Minute), recoveryCutoff.Add(jwtTTL-time.Minute)))
 		if w := getMe(s, "Bearer "+preCutoffTok); w.Code != 200 {
 			t.Fatalf("GET /api/me(pre-cutoff legacy token after recovery) = %d, want 200", w.Code)
 		}
 
 		// Valid jti-backed session succeeds and returns 401 after logout.
 		s.sessCache.refuseLegacy()
-		validTok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), f.artex, v)
+		validTok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), f.fieldstone, v)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -671,7 +671,7 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		s, login := sessionTestServer(t)
 		v := s.pwdVersion.Load()
 		now := time.Now().Truncate(time.Second)
-		forged := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, now.Add(-time.Minute), now.Add(jwtTTL-time.Minute)))
+		forged := signed(t, s.jwtKey, claimsFor(fieldstoneUsername, "", v, now.Add(-time.Minute), now.Add(jwtTTL-time.Minute)))
 
 		// Fresh install rejects no-jti token immediately.
 		if w := getMe(s, "Bearer "+forged); w.Code != 401 {
@@ -691,7 +691,7 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 			authVersionKey: s.authVersionKey,
 		}
 		restarted.loadPasswordVersion()
-		forgedAfterRestart := signed(t, restarted.jwtKey, claimsFor(artexUsername, "", v, legacyIssuedBefore.Add(-time.Minute), legacyIssuedBefore.Add(jwtTTL-time.Minute)))
+		forgedAfterRestart := signed(t, restarted.jwtKey, claimsFor(fieldstoneUsername, "", v, legacyIssuedBefore.Add(-time.Minute), legacyIssuedBefore.Add(jwtTTL-time.Minute)))
 		if _, err := restarted.principalForToken(t.Context(), forgedAfterRestart); !errors.Is(err, errInvalidSession) {
 			t.Fatalf("after restart principalForToken(no-jti) = %v, want errInvalidSession", err)
 		}
@@ -738,7 +738,7 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 			db.SkipPGUnavailable(t, err)
 		}
 		t.Cleanup(func() { _ = m.Close() })
-		t.Cleanup(clearArtexPassword(t, m))
+		t.Cleanup(clearFieldstonePassword(t, m))
 
 		stamp := time.Now().UnixNano()
 		s := &Server{
@@ -765,7 +765,7 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 
 		// Simulate MovePasswordSetting committing while subsequent reads in the
 		// initial loadPasswordVersion fail: the next load runs with moved=false.
-		moved, err := m.pg.MovePasswordSetting(s.passwordHashKey(), s.passwordVersionKey(), s.legacyRefusedKey(), s.legacyCutoffKey(), artexUsername)
+		moved, err := m.pg.MovePasswordSetting(s.passwordHashKey(), s.passwordVersionKey(), s.legacyRefusedKey(), s.legacyCutoffKey(), fieldstoneUsername)
 		if err != nil || !moved {
 			t.Fatalf("MovePasswordSetting = (%v, %v), want (true, nil)", moved, err)
 		}
@@ -790,11 +790,11 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 			t.Fatal(err)
 		}
 		cutoff := time.Unix(cutoffSec, 0).UTC()
-		preCutoff := signed(t, recovered.jwtKey, claimsFor(artexUsername, "", 4, cutoff.Add(-time.Minute), cutoff.Add(jwtTTL-time.Minute)))
+		preCutoff := signed(t, recovered.jwtKey, claimsFor(fieldstoneUsername, "", 4, cutoff.Add(-time.Minute), cutoff.Add(jwtTTL-time.Minute)))
 		if w := getMe(recovered, "Bearer "+preCutoff); w.Code != 200 {
 			t.Fatalf("pre-upgrade legacy token after migration recovery: status %d body=%s, want 200", w.Code, w.Body.String())
 		}
-		postCutoff := signed(t, recovered.jwtKey, claimsFor(artexUsername, "", 4, cutoff.Add(time.Minute), cutoff.Add(jwtTTL)))
+		postCutoff := signed(t, recovered.jwtKey, claimsFor(fieldstoneUsername, "", 4, cutoff.Add(time.Minute), cutoff.Add(jwtTTL)))
 		if w := getMe(recovered, "Bearer "+postCutoff); w.Code != 401 {
 			t.Fatalf("post-cutoff legacy token after migration recovery: status %d body=%s, want 401", w.Code, w.Body.String())
 		}

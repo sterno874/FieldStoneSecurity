@@ -18,10 +18,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/android"
-	"github.com/Autumn-27/artex/binaryintel"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/fieldstone/android"
+	"github.com/Autumn-27/fieldstone/binaryintel"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -184,7 +184,7 @@ type binaryFixture struct {
 
 func newBinaryFixture(t *testing.T) *binaryFixture {
 	t.Helper()
-	t.Setenv("ARTEX_GHIDRA_URL", "")
+	t.Setenv("FIELDSTONE_GHIDRA_URL", "")
 	f := &binaryFixture{base: t.TempDir(), ts: NewToolSet(nil, "worker-1")}
 	f.dir = ensureRunDir(f.base, 7, 1)
 	ensureSharedDir(f.base, 7)
@@ -814,7 +814,7 @@ func TestBinarySummary(t *testing.T) {
 func TestBinaryResultNamesNextStep(t *testing.T) {
 	ts := NewToolSet(nil, "worker-1")
 	for _, url := range []string{"", "http://127.0.0.1:9"} {
-		t.Setenv("ARTEX_GHIDRA_URL", url)
+		t.Setenv("FIELDSTONE_GHIDRA_URL", url)
 		res, err := ts.binaryResult(map[string]any{}, &binaryintel.Surface{Images: make([]binaryintel.Image, 1)})
 		if err != nil {
 			t.Fatal(err)

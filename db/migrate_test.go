@@ -1191,8 +1191,8 @@ func TestLoadEmbeddedMigrationsCache(t *testing.T) {
 
 func TestScratchTemplateSQLAndNaming(t *testing.T) {
 	t.Parallel()
-	if got := scratchTemplateName("artex_db", 4242); got != "artex_db_mig_tmpl_4242" {
-		t.Fatalf("scratchTemplateName = %q, want artex_db_mig_tmpl_4242", got)
+	if got := scratchTemplateName("fieldstone_db", 4242); got != "fieldstone_db_mig_tmpl_4242" {
+		t.Fatalf("scratchTemplateName = %q, want fieldstone_db_mig_tmpl_4242", got)
 	}
 	longBase := strings.Repeat("a", 80)
 	gotLong := scratchTemplateName(longBase, 1234567)
@@ -1477,12 +1477,12 @@ func TestUniqueScratchDBName(t *testing.T) {
 	longBase := strings.Repeat("a", 80)
 	longSuffix := strings.Repeat("s", 70)
 	for _, tc := range []struct{ base, suffix string }{
-		{"artex_db", "named"},
-		{"artex_db", "named"},
+		{"fieldstone_db", "named"},
+		{"fieldstone_db", "named"},
 		{longBase, "operator_company_lock_order"},
 		{longBase, "operator_company_lock_order"},
-		{"artex_db", longSuffix},
-		{"artex_db", longSuffix},
+		{"fieldstone_db", longSuffix},
+		{"fieldstone_db", longSuffix},
 	} {
 		name := uniqueScratchDBName(tc.base, tc.suffix)
 		if len(name) == 0 || len(name) > 63 {

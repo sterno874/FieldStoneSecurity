@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/chatbridge"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/chatbridge"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 func TestChatBridgeApprovals(t *testing.T) {
@@ -42,7 +42,7 @@ func TestChatBridgeApprovals(t *testing.T) {
 	}
 
 	// Excerpts are off by default: a non-target command approval keeps the
-	// request in ARTEX and offers only a Block button (no Allow).
+	// request in FIELDSTONE and offers only a Block button (no Allow).
 	hidden := newPendingWith(`{"command":"cat /etc/shadow","password":"Demo-Secret-4242"}`, "rule says ask")
 	s.chatBridgeApprovalTick(ctx, fakeBridgeKind)
 	if len(fake.buttons) != 1 || fake.buttons[0].chatID != "100" {
@@ -147,7 +147,7 @@ func TestChatBridgeApprovals(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.chatBridgeApprovalTick(ctx, fakeBridgeKind)
-	if edit := fake.edits[msg2.messageID]; !strings.Contains(edit, "Decided in ARTEX: blocked") {
+	if edit := fake.edits[msg2.messageID]; !strings.Contains(edit, "Decided in FIELDSTONE: blocked") {
 		t.Fatalf("edit after a web decision = %q", edit)
 	}
 	press(msg2.rows[0][0].Data, "100", msg2.messageID)
@@ -413,7 +413,7 @@ func TestApprovalMessageConcealedExcerptOmitsAllow(t *testing.T) {
 			if allowOK {
 				t.Fatalf("vector %s offered Allow:\n%s", tc.name, msg)
 			}
-			if !strings.Contains(msg, "Review and decide in ARTEX") {
+			if !strings.Contains(msg, "Review and decide in FIELDSTONE") {
 				t.Fatalf("vector %s missing review notice:\n%s", tc.name, msg)
 			}
 		})
@@ -482,8 +482,8 @@ func TestApprovalMessageShareTextOffSafety(t *testing.T) {
 	if mergedAllow {
 		t.Fatalf("MergedAsk with share_text=false offered Allow:\n%s", mergedMsg)
 	}
-	if !strings.Contains(mergedMsg, "169.254.169.254") || !strings.Contains(mergedMsg, "Review and decide in ARTEX") {
-		t.Fatalf("MergedAsk message missing pin details or ARTEX notice:\n%s", mergedMsg)
+	if !strings.Contains(mergedMsg, "169.254.169.254") || !strings.Contains(mergedMsg, "Review and decide in FIELDSTONE") {
+		t.Fatalf("MergedAsk message missing pin details or FIELDSTONE notice:\n%s", mergedMsg)
 	}
 
 	// (c) Non-target Bash approval with share_text=false must withhold Allow.
@@ -551,7 +551,7 @@ func TestChatBridgeApprovalConcealedExcerptOmitsAllow(t *testing.T) {
 			if len(msg.rows) != 1 || len(msg.rows[0]) != 1 || msg.rows[0][0].Text != "Block" {
 				t.Fatalf("buttons = %+v, want Block only", msg.rows)
 			}
-			if !strings.Contains(msg.text, "Review and decide in ARTEX") {
+			if !strings.Contains(msg.text, "Review and decide in FIELDSTONE") {
 				t.Fatalf("push text missing review notice: %q", msg.text)
 			}
 			blockData := msg.rows[0][0].Data
@@ -702,7 +702,7 @@ func TestApprovalMessageOversizedWithholdsAllow(t *testing.T) {
 				}},
 			},
 		}
-		msg, allowOK := formatApprovalMessage(push, false, nil, "https://artex.example/system/intercept/approvals", chatbridge.DefaultTextLimit)
+		msg, allowOK := formatApprovalMessage(push, false, nil, "https://fieldstone.example/system/intercept/approvals", chatbridge.DefaultTextLimit)
 		if allowOK {
 			t.Fatalf("oversized approval message must withhold Allow (len=%d UTF-16)", chatbridge.UTF16Len(msg))
 		}
@@ -712,8 +712,8 @@ func TestApprovalMessageOversizedWithholdsAllow(t *testing.T) {
 		for _, want := range []string{
 			"Warning: stored exemption ignored because host resolved to a non-public address.",
 			"Warning: pinned host now resolves to different address(es).",
-			"Message exceeded the chat length limit and was truncated. Review and decide in ARTEX.",
-			"Details: https://artex.example/system/intercept/approvals",
+			"Message exceeded the chat length limit and was truncated. Review and decide in FIELDSTONE.",
+			"Details: https://fieldstone.example/system/intercept/approvals",
 			"Only Block is available here;",
 		} {
 			if !strings.Contains(msg, want) {
@@ -747,7 +747,7 @@ func TestApprovalMessageOversizedWithholdsAllow(t *testing.T) {
 		if n := chatbridge.UTF16Len(msg); n > 350 {
 			t.Fatalf("message exceeded custom UTF-16 limit: %d > 350", n)
 		}
-		if !strings.Contains(msg, "Review and decide in ARTEX.") || !strings.Contains(msg, "Only Block is available here;") {
+		if !strings.Contains(msg, "Review and decide in FIELDSTONE.") || !strings.Contains(msg, "Only Block is available here;") {
 			t.Fatalf("truncated message lost review notice or block-only footer:\n%s", msg)
 		}
 	})
@@ -791,7 +791,7 @@ func TestApprovalMessageBoundaryWhitespaceWithholdsAllow(t *testing.T) {
 			if allowOK {
 				t.Fatalf("case %s offered Allow despite modified/trimmed value:\n%s", tc.name, msg)
 			}
-			if !strings.Contains(msg, "Review and decide in ARTEX") {
+			if !strings.Contains(msg, "Review and decide in FIELDSTONE") {
 				t.Fatalf("case %s missing review notice:\n%s", tc.name, msg)
 			}
 		})

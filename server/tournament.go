@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -23,8 +23,8 @@ import (
 // intents like any other (db/tournament.go), so worker slots, budget, scope, approvals
 // and leases apply to them unchanged. Off by default.
 const (
-	HypothesisTournamentEnv  = "ARTEX_HYPOTHESIS_TOURNAMENT"   // off, on (3 branches), 2 or 3
-	HypothesisLLMProfilesEnv = "ARTEX_HYPOTHESIS_LLM_PROFILES" // profile id or exact name per branch, comma separated
+	HypothesisTournamentEnv  = "FIELDSTONE_HYPOTHESIS_TOURNAMENT"   // off, on (3 branches), 2 or 3
+	HypothesisLLMProfilesEnv = "FIELDSTONE_HYPOTHESIS_LLM_PROFILES" // profile id or exact name per branch, comma separated
 
 	tournamentTimeout = 10 * time.Second
 )

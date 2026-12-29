@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 	"github.com/Autumn-27/norma/harness"
 )
 
@@ -259,8 +259,8 @@ func TestInsertAssetsSeedsCoverageFrontier(t *testing.T) {
 }
 
 func TestDeviceRequiredCellDoesNotBlockStaticStop(t *testing.T) {
-	t.Setenv("ARTEX_ADB_ENDPOINTS", "")
-	t.Setenv("ARTEX_ADB_SERIAL", "")
+	t.Setenv("FIELDSTONE_ADB_ENDPOINTS", "")
+	t.Setenv("FIELDSTONE_ADB_SERIAL", "")
 	ts := guardTaskStore(t)
 	addGuardNode(t, ts, db.KindGoal, map[string]any{"text": "Static audit"}, "met")
 	before, err := ts.PlanningSnapshot(t.Context())
@@ -309,8 +309,8 @@ func TestDeviceRequiredCellDoesNotBlockStaticStop(t *testing.T) {
 }
 
 func TestCoverageFrontierBlockerNamesRunningStaticAheadOfDeviceCells(t *testing.T) {
-	t.Setenv("ARTEX_ADB_ENDPOINTS", "")
-	t.Setenv("ARTEX_ADB_SERIAL", "")
+	t.Setenv("FIELDSTONE_ADB_ENDPOINTS", "")
+	t.Setenv("FIELDSTONE_ADB_SERIAL", "")
 	tools := NewToolSet(nil, "planner")
 	cells := []db.FrontierCell{
 		{Surface: "com.example/.Act1", RiskArea: "authn_bypass", Vector: "dev_v1", State: db.FrontierStateUntested, RequiresDevice: true},
@@ -382,14 +382,14 @@ func TestDeviceRequiredCellBlocksWhenADBDeviceConfigured(t *testing.T) {
 	}
 
 	// Only endpoints without serial still treats the run as static-only.
-	t.Setenv("ARTEX_ADB_ENDPOINTS", "172.22.0.3:5037")
-	t.Setenv("ARTEX_ADB_SERIAL", "")
+	t.Setenv("FIELDSTONE_ADB_ENDPOINTS", "172.22.0.3:5037")
+	t.Setenv("FIELDSTONE_ADB_SERIAL", "")
 	if open, err := tools.coverageFrontierOpen(); err != nil || open != 0 {
 		t.Fatalf("missing serial should not block on device cell: open=%d err=%v", open, err)
 	}
 
 	// Both valid endpoint and valid serial activate device-aware gating.
-	t.Setenv("ARTEX_ADB_SERIAL", "emulator-5554")
+	t.Setenv("FIELDSTONE_ADB_SERIAL", "emulator-5554")
 	if open, err := tools.coverageFrontierOpen(); err != nil || open != 1 {
 		t.Fatalf("attached device open=%d err=%v, want 1 blocking", open, err)
 	}

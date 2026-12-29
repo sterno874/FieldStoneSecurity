@@ -20,20 +20,20 @@ jobs:
         shell: bash
         run: |
           want="${GITHUB_REF_NAME#v}"
-          tags="$(grep -oE 'ARTEX_IMAGE_TAG:-[^}]+' docker-compose.ghcr.yml || true)"
+          tags="$(grep -oE 'FIELDSTONE_IMAGE_TAG:-[^}]+' docker-compose.ghcr.yml | sed -E 's/^FIELDSTONE_IMAGE_TAG:-\$\{ARTEX_IMAGE_TAG:-/FIELDSTONE_IMAGE_TAG:-/' || true)"
           if [ -z "$tags" ]; then
-            echo "::error::docker-compose.ghcr.yml has no ARTEX_IMAGE_TAG:-<version> defaults"
+            echo "::error::docker-compose.ghcr.yml has no FIELDSTONE_IMAGE_TAG:-<version> defaults"
             exit 1
           fi
-          bad="$(printf '%s\n' "$tags" | grep -vxF "ARTEX_IMAGE_TAG:-${want}" || true)"
+          bad="$(printf '%s\n' "$tags" | grep -vxF "FIELDSTONE_IMAGE_TAG:-${want}" || true)"
           if [ -n "$bad" ]; then
-            echo "::error::docker-compose.ghcr.yml default tag mismatch for ${GITHUB_REF_NAME} (want ARTEX_IMAGE_TAG:-${want}):"
+            echo "::error::docker-compose.ghcr.yml default tag mismatch for ${GITHUB_REF_NAME} (want FIELDSTONE_IMAGE_TAG:-${want}):"
             printf '%s\n' "$bad"
             exit 1
           fi
           while IFS= read -r line; do
             case "$line" in
-              *"ARTEX_IMAGE_TAG:-${want}"*|*":${want}"|*":${want}"[[:space:]\}\'\"]*) ;;
+              *"FIELDSTONE_IMAGE_TAG:-${want}"*|*"ARTEX_IMAGE_TAG:-${want}"*|*":${want}"|*":${want}"[[:space:]\}\'\"]*) ;;
               *)
                 echo "::error::docker-compose.ghcr.yml image reference does not match ${want}: ${line}"
                 exit 1
@@ -86,22 +86,22 @@ jobs:
           path: server/webui/dist
       - name: Build and package with build.sh
         env:
-          ARTEX_TARGET_OS: ${{ matrix.goos }}
-          ARTEX_TARGET_ARCH: ${{ matrix.goarch }}
-          ARTEX_BUILD_VERSION: ${{ github.ref_name }}
-          ARTEX_SKIP_FRONTEND: "1"
-          ARTEX_SKIP_NPM_CI: "1"
+          FIELDSTONE_TARGET_OS: ${{ matrix.goos }}
+          FIELDSTONE_TARGET_ARCH: ${{ matrix.goarch }}
+          FIELDSTONE_BUILD_VERSION: ${{ github.ref_name }}
+          FIELDSTONE_SKIP_FRONTEND: "1"
+          FIELDSTONE_SKIP_NPM_CI: "1"
           # UPX self-extracting ELF binaries crash on some Linux kernels, virtualization
           # setups, and security policies. Releases use Go linker trimming and zip
           # compression, prioritizing portability.
-          ARTEX_COMPRESS: "0"
-          ARTEX_PACKAGE: "1"
-          ARTEX_PACKAGE_DIR: dist
+          FIELDSTONE_COMPRESS: "0"
+          FIELDSTONE_PACKAGE: "1"
+          FIELDSTONE_PACKAGE_DIR: dist
         run: |
-          ./build.sh --target "${ARTEX_TARGET_OS}/${ARTEX_TARGET_ARCH}"
+          ./build.sh --target "${FIELDSTONE_TARGET_OS}/${FIELDSTONE_TARGET_ARCH}"
       - name: Smoke test Linux amd64 binary
         if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
-        run: dist/artex-linux-amd64/artex -h
+        run: dist/fieldstone-linux-amd64/fieldstone -h
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pkg-${{ matrix.goos }}-${{ matrix.goarch }}
@@ -111,7 +111,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bin-linux-amd64
-          path: dist/artex-linux-amd64/artex
+          path: dist/fieldstone-linux-amd64/fieldstone
 
   # ③ Collect all zips → create the GitHub Release
   release:
@@ -150,8 +150,8 @@ jobs:
           mkdir -p "$SRC/web"
           cp go.mod go.sum "$SRC/"
           cp web/package-lock.json "$SRC/web/"
-          sbom="dist/artex-${TAG}.cdx.json"
-          "$SYFT" scan "dir:$SRC" --source-name artex --source-version "$TAG" -o "cyclonedx-json=$sbom"
+          sbom="dist/fieldstone-${TAG}.cdx.json"
+          "$SYFT" scan "dir:$SRC" --source-name fieldstone --source-version "$TAG" -o "cyclonedx-json=$sbom"
           grep -q '"pkg:golang/' "$sbom" || { echo "::error::SBOM has no pkg:golang entries"; exit 1; }
           grep -q '"pkg:npm/' "$sbom" || { echo "::error::SBOM has no pkg:npm entries"; exit 1; }
           echo "SBOM_PATH=$sbom" >> "$GITHUB_ENV"
@@ -187,8 +187,8 @@ jobs:
 
   # ④ Sandbox images: the runner, the per-task worker and the egress proxy.
   # The panel image above is useless for agent execution without them when
-  # ARTEX_SANDBOX=required, so they are published from the same tag. The
-  # optional world model sidecar (artex-jepa, docs/jepa.md) is published with
+  # FIELDSTONE_SANDBOX=required, so they are published from the same tag. The
+  # optional world model sidecar (fieldstone-jepa, docs/jepa.md) is published with
   # them: the Helm chart pulls it by the release tag.
   sandbox-images:
     needs: verify-release-pins
@@ -199,9 +199,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { name: runner, dockerfile: Dockerfile.runner, verify_bin: /usr/local/bin/artex-runner }
-          - { name: worker, dockerfile: Dockerfile.worker, verify_bin: /usr/local/bin/artex-exec-wrap }
-          - { name: egress-proxy, dockerfile: Dockerfile.egress-proxy, verify_bin: /usr/local/bin/artex-egress-proxy }
+          - { name: runner, dockerfile: Dockerfile.runner, verify_bin: /usr/local/bin/fieldstone-runner }
+          - { name: worker, dockerfile: Dockerfile.worker, verify_bin: /usr/local/bin/fieldstone-exec-wrap }
+          - { name: egress-proxy, dockerfile: Dockerfile.egress-proxy, verify_bin: /usr/local/bin/fieldstone-egress-proxy }
           - { name: jepa, dockerfile: Dockerfile.jepa, verify_bin: "" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -231,8 +231,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            ARTEX_VERSION=${{ github.ref_name }}
-            ARTEX_REVISION=${{ github.sha }}
+            FIELDSTONE_VERSION=${{ github.ref_name }}
+            FIELDSTONE_REVISION=${{ github.sha }}
           provenance: true
           sbom: true
       - name: Verify the image pulls anonymously
@@ -317,8 +317,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            ARTEX_VERSION=${{ github.ref_name }}
-            ARTEX_REVISION=${{ github.sha }}
+            FIELDSTONE_VERSION=${{ github.ref_name }}
+            FIELDSTONE_REVISION=${{ github.sha }}
           provenance: true
           sbom: true
           cache-from: type=gha

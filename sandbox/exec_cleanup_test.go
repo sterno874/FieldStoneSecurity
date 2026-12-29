@@ -30,7 +30,7 @@ func TestExecFailsClosedAndRemovesWorker(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			t.Parallel()
 			b := newFakeDockerBackend(t, test.fake)
-			tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			tc.scopeHash = scopeFingerprint(nil, nil, nil)
 			timeoutMS := 1000
 			if test.fake.execDelay > 0 {
@@ -59,7 +59,7 @@ func TestExecCancellationCleansUpWithFreshContext(t *testing.T) {
 	t.Parallel()
 	f := &fakeDocker{streamReady: make(chan struct{})}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -88,7 +88,7 @@ func TestExecTimeoutRemovalFailureKeepsWorker(t *testing.T) {
 	t.Parallel()
 	f := &fakeDocker{execExitCode: 124, execDelay: 20 * time.Millisecond, deleteCode: map[string]int{"worker-1": 500}}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	if _, err := b.Exec(context.Background(), "t1", ExecRequest{Argv: []string{"true"}, TimeoutMS: 10}); err == nil {
 		t.Fatal("cleanup failure hidden")
@@ -102,7 +102,7 @@ func TestSuccessfulExecPreservesWorker(t *testing.T) {
 	t.Parallel()
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	if _, err := b.Exec(context.Background(), "t1", ExecRequest{Argv: []string{"true"}, TimeoutMS: 1000}); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestDelayedExecCleanupPreservesReplacementWorker(t *testing.T) {
 	t.Parallel()
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "replacement-worker", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "replacement-worker", "proxy-1", "fieldstone-task-t1")
 	if _, err := b.removeExecWorker(context.Background(), tc, "old-worker"); err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestExecCommandExit124BeforeTimeoutKeepsWorker(t *testing.T) {
 	t.Parallel()
 	f := &fakeDocker{execExitCode: 124}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	res, err := b.Exec(context.Background(), "t1", ExecRequest{Argv: []string{"timeout", "1", "sleep", "5"}, TimeoutMS: 30000})
 	if err != nil {

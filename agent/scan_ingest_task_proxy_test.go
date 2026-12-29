@@ -26,7 +26,7 @@ func checkOneOpenHTTPHost(t *testing.T, s *scanIngest, ip, wantSummary string) {
 }
 
 // A stock nmap -sT XML with an open port ingests as before, and so does the
-// XML of the worker's task-proxy scan (cmd/artex-nmap writes the testdata
+// XML of the worker's task-proxy scan (cmd/fieldstone-nmap writes the testdata
 // file): its open port is recorded, and a host with no port reached records
 // nothing, no "0 open ports" fact.
 func TestScanIngestTaskProxyNmapXML(t *testing.T) {
@@ -54,7 +54,7 @@ func TestScanIngestTaskProxyNmapXML(t *testing.T) {
 	// as unknown (#1918).
 	t.Run("task proxy scan closed only", func(t *testing.T) {
 		s := parseScan(t, "nmap-xml", `<?xml version="1.0" encoding="UTF-8"?>
-<nmaprun scanner="artex-nmap" args="nmap -Pn -sT -n -p 80,81 203.0.113.10 -oX scan.xml" version="task-proxy-connect">
+<nmaprun scanner="fieldstone-nmap" args="nmap -Pn -sT -n -p 80,81 203.0.113.10 -oX scan.xml" version="task-proxy-connect">
 <scaninfo type="connect" protocol="tcp"></scaninfo>
 <host><status state="up" reason="conn-refused"></status>
 <address addr="203.0.113.10" addrtype="ipv4"></address>
@@ -97,7 +97,7 @@ func TestScanIngestTaskProxyNmapXML(t *testing.T) {
 func TestScanIngestTaskProxyHostName(t *testing.T) {
 	t.Parallel()
 	s := parseScan(t, "nmap-xml", `<?xml version="1.0" encoding="UTF-8"?>
-<nmaprun scanner="artex-nmap" args="nmap -Pn -sT -p 22,443 app.example.com -oX scan.xml" version="task-proxy-connect">
+<nmaprun scanner="fieldstone-nmap" args="nmap -Pn -sT -p 22,443 app.example.com -oX scan.xml" version="task-proxy-connect">
 <host><status state="up" reason="syn-ack"></status>
 <hostnames><hostname name="ptr.example.net" type="PTR"></hostname><hostname name="App.example.com" type="user"></hostname></hostnames>
 <ports>

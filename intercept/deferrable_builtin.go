@@ -3,7 +3,7 @@ package intercept
 import "strings"
 
 // deferrableBuiltins are, with the ghidra_* tools, the specialised built-in tools of
-// the worker whose schemas ARTEX_DEFERRED_BUILTIN_TOOLS withholds
+// the worker whose schemas FIELDSTONE_DEFERRED_BUILTIN_TOOLS withholds
 // (agent/deferred_builtin.go). A tool that is not listed stays in sight.
 var deferrableBuiltins = strSet(
 	"ingest_bbot", "ingest_scan_output", "ingest_android_surface", "ingest_source_surface",
@@ -20,7 +20,7 @@ var deferrableBuiltins = strSet(
 //
 // The guard skips its fallback judge for these calls, so the prefix is not enough: an
 // operator can have a custom command tool called ghidra_something. noTargetTools has
-// the exact names of those that ARTEX has.
+// the exact names of those that FIELDSTONE has.
 func DeferrableBuiltin(name string) bool {
 	return noTargetTools[name] && (deferrableBuiltins[name] || strings.HasPrefix(name, "ghidra_"))
 }

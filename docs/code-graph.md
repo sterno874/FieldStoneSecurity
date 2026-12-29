@@ -88,7 +88,7 @@ explains. Asking again for the same source writes nothing new.
   `under`, and they are kept in memory only: at most 60, `leads_left_out` counts the
   other ones.
 - The other ones, and all of them without `target_host`, become one fact. Its detail
-  is a document with the schema `artex.code_invariant.v1`: `dir`, `under`,
+  is a document with the schema `fieldstone.code_invariant.v1`: `dir`, `under`,
   `invariants_total`, and up to ten `invariants` with `id`, `group`, `guard`, `kind`,
   `holds` of `of` routes, and `outliers` with `id`, `method`, `path`, `at` (file and
   line), `confidence` and `reason`. The answer of the tool has the same schema with

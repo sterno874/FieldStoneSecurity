@@ -25,12 +25,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/evidence"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func TestBrowserMCPRowWithProxyScopedCopy(t *testing.T) {
@@ -40,7 +40,7 @@ func TestBrowserMCPRowWithProxyScopedCopy(t *testing.T) {
 		Args: encodeJSON([]string{"--headless", "--browser", "chromium", "--proxy-server", "http://127.0.0.1:8788"}),
 		Env:  encodeJSON(map[string]string{"NODE_EXTRA_CA_CERTS": "/ca.pem"}),
 	}
-	authURL := "http://artex-task:101.token@127.0.0.1:43210"
+	authURL := "http://fieldstone-task:101.token@127.0.0.1:43210"
 	scoped := browserMCPRowWithProxy(row, authURL)
 	if scoped == row {
 		t.Fatal("browserMCPRowWithProxy must copy the row")
@@ -70,7 +70,7 @@ func TestBrowserMCPRowWithCaptureCAPin(t *testing.T) {
 		t.Fatal(err)
 	}
 	tmpl := &x509.Certificate{
-		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "ARTEX Test Capture CA"},
+		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "FIELDSTONE Test Capture CA"},
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
 		IsCA: true, BasicConstraintsValid: true,
 	}
@@ -190,7 +190,7 @@ type stubNetConn struct{ net.Conn }
 func TestBrowserTaskPinDialResolvesPinnedAddress(t *testing.T) {
 	orig := browserLookupNetIP
 	t.Cleanup(func() { browserLookupNetIP = orig })
-	t.Setenv("ARTEX_LLM_BASE_URL", "")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "")
 	t.Setenv("LLM_BASE_URL", "")
 	m := &Manager{tasks: map[string]*Task{"42": {ID: "42"}}}
 	dial := m.browserTaskPinDial("42")
@@ -226,7 +226,7 @@ func TestBrowserTaskPinDialResolvesPinnedAddress(t *testing.T) {
 func TestBrowserTaskPinDialHardDeniesGatewayAliases(t *testing.T) {
 	orig := browserLookupNetIP
 	t.Cleanup(func() { browserLookupNetIP = orig })
-	t.Setenv("ARTEX_LLM_BASE_URL", "https://gateway.example.test/v1")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "https://gateway.example.test/v1")
 	m := &Manager{tasks: map[string]*Task{"42": {ID: "42"}}}
 	dial := m.browserTaskPinDial("42")
 	browserLookupNetIP = func(_ context.Context, host string) ([]netip.Addr, error) {
@@ -255,7 +255,7 @@ func TestBrowserTaskPinDialHardDeniesGatewayAliases(t *testing.T) {
 func TestBrowserTaskPinDialFailsClosedOnGatewayResolveFailure(t *testing.T) {
 	orig := browserLookupNetIP
 	t.Cleanup(func() { browserLookupNetIP = orig })
-	t.Setenv("ARTEX_LLM_BASE_URL", "https://gateway.example.test/v1")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "https://gateway.example.test/v1")
 	m := &Manager{tasks: map[string]*Task{"42": {ID: "42"}}}
 	dial := m.browserTaskPinDial("42")
 	browserLookupNetIP = func(_ context.Context, host string) ([]netip.Addr, error) {
@@ -385,7 +385,7 @@ func TestBrowserHardDeniedHost(t *testing.T) {
 			t.Errorf("host %q should not be hard denied by the local/platform rule", host)
 		}
 	}
-	t.Setenv("ARTEX_LLM_BASE_URL", "https://llm.internal.example/v1/chat")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "https://llm.internal.example/v1/chat")
 	m := &Manager{}
 	if !m.browserHardDeniedHost("llm.internal.example") {
 		t.Fatal("configured LLM host was not hard denied")
@@ -396,7 +396,7 @@ func TestBrowserHardDeniedHost(t *testing.T) {
 	if got := browserHostFromEndpoint("http://user:pass@api.example.test:8080/v1"); got != "api.example.test" {
 		t.Fatalf("browserHostFromEndpoint = %q", got)
 	}
-	t.Setenv("ARTEX_LLM_BASE_URL", "https://10.0.0.5/v1")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "https://10.0.0.5/v1")
 	if !m.browserHardDeniedHost("::ffff:10.0.0.5") {
 		t.Fatal("IPv4-mapped configured gateway address was not hard denied")
 	}
@@ -566,7 +566,7 @@ func TestBrowserProxyForTaskRequiredSandboxWithCaptureOff(t *testing.T) {
 		browserLookupNetIP = origLookup
 		browserTaskSandboxInfo = origInfo
 	})
-	t.Setenv("ARTEX_LLM_BASE_URL", "")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "")
 	t.Setenv("LLM_BASE_URL", "")
 
 	m := &Manager{tasks: map[string]*Task{"42": {ID: "42"}}}
@@ -584,7 +584,7 @@ func TestBrowserProxyForTaskRequiredSandboxWithCaptureOff(t *testing.T) {
 		t.Fatalf("capture-off non-sandbox browserProxyForTask = (%v, %v), want (nil, nil)", bp, err)
 	}
 
-	// Under ARTEX_SANDBOX=required, browserProxyForTask must fail closed when
+	// Under FIELDSTONE_SANDBOX=required, browserProxyForTask must fail closed when
 	// manager or task ID is missing, and return a policy-only BrowserProxy when
 	// traffic capture is off.
 	agent.SetSandboxExecutor(&agent.SandboxExecutor{Mode: sandbox.ModeRequired})
@@ -687,7 +687,7 @@ func TestBrowserProxyForTaskRequiredSandboxWithCaptureOff(t *testing.T) {
 		}
 	}
 
-	// EnsureTask must also fail closed in ARTEX_SANDBOX=required when taskID,
+	// EnsureTask must also fail closed in FIELDSTONE_SANDBOX=required when taskID,
 	// TaskProxy factory, or returned proxy is missing.
 	bNoFactory := newSharedBrowser(context.Background(), sharedBrowserConfig{ProfileDir: t.TempDir()})
 	if err := bNoFactory.EnsureTask(context.Background(), "task-42", "", "", "t42/worker", "42"); err == nil {
@@ -705,7 +705,7 @@ func TestBrowserProxyForTaskRequiredSandboxWithCaptureOff(t *testing.T) {
 	}
 
 	// Verify an in-scope target passes browserTaskPinDial with its pinned IP
-	// under ARTEX_SANDBOX=required, while a rebound or denied target never
+	// under FIELDSTONE_SANDBOX=required, while a rebound or denied target never
 	// reaches open.
 	browserLookupNetIP = func(_ context.Context, host string) ([]netip.Addr, error) {
 		switch host {
@@ -811,7 +811,7 @@ func TestBrowserProxyForTaskPolicyOnlyFollowsGlobalProxyChanges(t *testing.T) {
 		browserLookupNetIP = origLookup
 		browserTaskSandboxInfo = origInfo
 	})
-	t.Setenv("ARTEX_LLM_BASE_URL", "")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "")
 	t.Setenv("LLM_BASE_URL", "")
 	agent.SetSandboxExecutor(&agent.SandboxExecutor{Mode: sandbox.ModeRequired})
 
@@ -1074,7 +1074,7 @@ func TestBrowserPolicyDBReadsHonorCancellationAndUnblockProxyClose(t *testing.T)
 		browserLookupNetIP = origLookup
 		browserTaskSandboxInfo = origInfo
 	})
-	t.Setenv("ARTEX_LLM_BASE_URL", "")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "")
 	t.Setenv("LLM_BASE_URL", "")
 	agent.SetSandboxExecutor(&agent.SandboxExecutor{Mode: sandbox.ModeRequired})
 	browserTaskSandboxInfo = taskSandboxRunInfoCheckedContext
@@ -1279,7 +1279,7 @@ func TestBrowserProxyTargetGateDBOpsHonorCancellationAndUnblockClose(t *testing.
 		browserLookupNetIP = origLookup
 		browserTaskSandboxInfo = origInfo
 	})
-	t.Setenv("ARTEX_LLM_BASE_URL", "")
+	t.Setenv("FIELDSTONE_LLM_BASE_URL", "")
 	t.Setenv("LLM_BASE_URL", "")
 	agent.SetSandboxExecutor(&agent.SandboxExecutor{Mode: sandbox.ModeRequired})
 	browserTaskSandboxInfo = func(_ context.Context, _ *db.DB, _, taskID string) (agent.SandboxRunInfo, error) {

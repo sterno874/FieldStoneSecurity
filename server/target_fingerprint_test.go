@@ -17,10 +17,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 type fingerprintRoundTripFunc func(*http.Request) (*http.Response, error)
@@ -812,7 +812,7 @@ func TestFingerprintExtraProbesPropagatePolicyBlockedRedirects(t *testing.T) {
 }
 
 func TestFingerprintExtraProbesRespectURLBlockRules(t *testing.T) {
-	t.Setenv("ARTEX_FINGERPRINT_PROBES", "1")
+	t.Setenv("FIELDSTONE_FINGERPRINT_PROBES", "1")
 	g := newGateServer(t)
 	on := true
 	task := g.newTask(t, db.TaskCreateOptions{TargetGate: &on})

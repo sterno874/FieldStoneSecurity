@@ -12,16 +12,16 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/jepa"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/jepa"
 )
 
 const (
 	// NotFoundStormEnv sets how many "not found" answers in a row, on varied
 	// paths of one host and without a new route, an intent gets before its Bash
 	// result says so. "0" or "off" turns the detection off.
-	NotFoundStormEnv     = "ARTEX_NOT_FOUND_STORM"
+	NotFoundStormEnv     = "FIELDSTONE_NOT_FOUND_STORM"
 	defaultNotFoundStorm = 400
 	// notFoundStopFactor times the threshold stops the commands that go on. It
 	// leaves room for a common wordlist (a few thousand words) whose hits are
@@ -43,7 +43,7 @@ const (
 	blockedRunPages = 3  // distinct pages among them
 )
 
-// NotFoundStorm returns ARTEX_NOT_FOUND_STORM, 0 when turned off and 400 when
+// NotFoundStorm returns FIELDSTONE_NOT_FOUND_STORM, 0 when turned off and 400 when
 // unset or invalid.
 func NotFoundStorm() int {
 	raw := strings.TrimSpace(os.Getenv(NotFoundStormEnv))
@@ -436,10 +436,10 @@ func (t *Traffic) observeLimits(taskID, callToken string, rq requestView, rs res
 	}
 	t.backoff.Limited(host, rs.header)
 	t.bashLoopGuardIfSet().addNote(taskID, callToken, "limit "+host,
-		fmt.Sprintf("[ARTEX target backoff] %s answered with a rate limit or a bot check (HTTP %d).", boundedOneLine(host, 120), rs.status)+backoffAdvice)
+		fmt.Sprintf("[FIELDSTONE target backoff] %s answered with a rate limit or a bot check (HTTP %d).", boundedOneLine(host, 120), rs.status)+backoffAdvice)
 }
 
-const backoffAdvice = " ARTEX now holds the requests to this host for a while and lets them through one by one, then returns to normal speed as the host answers again. Until then, a request can wait up to 30 seconds here: give your tools a longer timeout, do not read response times as a signal, use fewer threads and a lower rate, and send only the requests you need."
+const backoffAdvice = " FIELDSTONE now holds the requests to this host for a while and lets them through one by one, then returns to normal speed as the host answers again. Until then, a request can wait up to 30 seconds here: give your tools a longer timeout, do not read response times as a signal, use fewer threads and a lower rate, and send only the requests you need."
 
 // observeRecon feeds one recorded answer of an unchanged request to the recon
 // tracker and applies its verdict to the Bash calls of the intent that got it.
@@ -461,7 +461,7 @@ func (t *Traffic) observeRecon(taskID, callToken string, rq requestView, rs resp
 	if v.blocked && t.backoff != nil {
 		t.backoff.Limited(host, nil)
 		g.addNote(taskID, callToken, "limit "+host,
-			fmt.Sprintf("[ARTEX target backoff] %s now refuses pages that worked before (HTTP %d, %d times in a row): a WAF or a ban, or a lost session. Check one of them with your session before anything else.", shown, rs.status, blockedRunMin)+backoffAdvice)
+			fmt.Sprintf("[FIELDSTONE target backoff] %s now refuses pages that worked before (HTTP %d, %d times in a row): a WAF or a ban, or a lost session. Check one of them with your session before anything else.", shown, rs.status, blockedRunMin)+backoffAdvice)
 	}
 	if intentID == 0 || t.relaxedTask(taskID) {
 		return // no single intent to tell, and none to stop, or a task without this rule
@@ -469,12 +469,12 @@ func (t *Traffic) observeRecon(taskID, callToken string, rq requestView, rs resp
 	const advice = " Read the HTML, the scripts, the manifests and the API description of the application for its routes, and check recon_covered in task_brief. Do not start another wordlist on a prefix it lists; a new prefix or a new identity is a fresh start."
 	switch {
 	case v.stop > 0:
-		text := fmt.Sprintf("[ARTEX not-found storm] The last %d answers of %s were \"not found\" on varied paths, without one new route, so ARTEX stopped this command.", v.stop, shown)
+		text := fmt.Sprintf("[FIELDSTONE not-found storm] The last %d answers of %s were \"not found\" on varied paths, without one new route, so FIELDSTONE stopped this command.", v.stop, shown)
 		for _, token := range v.calls {
 			g.stopCall(taskID, token, host, text+advice)
 		}
 	case v.notice > 0:
 		g.addNote(taskID, callToken, "storm "+host,
-			fmt.Sprintf("[ARTEX not-found storm] %d answers in a row of %s were \"not found\" on varied paths, without one new route.", v.notice, shown)+advice)
+			fmt.Sprintf("[FIELDSTONE not-found storm] %d answers in a row of %s were \"not found\" on varied paths, without one new route.", v.notice, shown)+advice)
 	}
 }

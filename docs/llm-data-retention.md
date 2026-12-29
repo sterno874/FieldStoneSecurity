@@ -1,16 +1,16 @@
 # LLM data retention
 
-ARTEX writes model-call records to its own PostgreSQL database. A hosted model
-provider's retention policy applies to the data it handles. ARTEX's recording
+FIELDSTONE writes model-call records to its own PostgreSQL database. A hosted model
+provider's retention policy applies to the data it handles. FIELDSTONE's recording
 settings apply to this deployment's copy.
 
 ## Model-call records
 
-| PostgreSQL table | Default | What ARTEX stores |
+| PostgreSQL table | Default | What FIELDSTONE stores |
 | --- | --- | --- |
 | `llm_records` | Off. The **Recording** toggle on the **LLM recording** page controls `llm_record`. | System prompts, message history (which can include tool results), tool names and request options, reply text, model reasoning when returned, and error details. The row also includes the model and profile, task and session IDs, worker, timestamp, latency, status, and token counts. When the provider transport captures raw HTTP bodies, the row can also include the outgoing request body, streamed response, and retry error bodies. |
 | `llm_usage` | The recorder meters usage regardless of the recording toggle. | Timestamp, task and exploration IDs, worker, model and profile, call status and latency, and input, output, and cache token counts. This ledger contains no prompt or reply text. |
-| `llm_context` | On. Set `ARTEX_CONTEXT_TELEMETRY=0` and restart ARTEX to stop these writes. | Timestamp, task ID, worker, model and profile, status, token usage, message and tool counts, and byte sizes for prompts, messages, and tool results. This telemetry contains no message or tool content. |
+| `llm_context` | On. Set `FIELDSTONE_CONTEXT_TELEMETRY=0` and restart FIELDSTONE to stop these writes. | Timestamp, task ID, worker, model and profile, status, token usage, message and tool counts, and byte sizes for prompts, messages, and tool results. This telemetry contains no message or tool content. |
 
 The recording toggle applies when each call starts. Turning it off leaves
 existing rows in place, and calls already in flight can still finish recording.
@@ -26,7 +26,7 @@ For context telemetry details, see [LLM context size telemetry](context-telemetr
 - The `/btw` side-question feature stores the latest parent context snapshot
   and any replay summaries in `side_question_sessions`. It stores question and
   answer text in `side_question_requests`.
-- With experimental noa compression enabled, ARTEX keeps originals under
+- With experimental noa compression enabled, FIELDSTONE keeps originals under
   `<data-dir>/noa/<session>`. For a standalone chat, the directory is
   `<data-dir>/noa/chat-conv-<id>`.
 - Backend diagnostics in PostgreSQL (`server_logs`) can include LLM retry or
@@ -37,7 +37,7 @@ These stores are independent of the **Recording** toggle.
 OpenTelemetry export is disabled by default. When enabled, LLM call spans include
 metadata such as model, conversation and task IDs, and token usage. Reply text
 requires opting in to content capture. Exporting model reasoning also requires
-`ARTEX_OTEL_CAPTURE_REASONING=true`. The LLM call spans omit prompt text. See the
+`FIELDSTONE_OTEL_CAPTURE_REASONING=true`. The LLM call spans omit prompt text. See the
 [OpenTelemetry settings](OPS.md#2-configuration-precedence).
 
 ## Deleting and retaining records
@@ -87,7 +87,7 @@ records or files.
 - **Usage, context telemetry, and diagnostics.** Task deletion retains the
   usage ledger for historical accounting. A database operator can prune
   context telemetry and diagnostics separately. The logs page's **Clear**
-  button clears the current view. ARTEX has no built-in expiry or removal
+  button clears the current view. FIELDSTONE has no built-in expiry or removal
   action for `server_logs` and reloads up to 100 of the most recent persisted
   log rows at startup.
 

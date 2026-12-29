@@ -82,7 +82,7 @@ func TestOwnBinary(t *testing.T) {
 	if h, _ := hintOf(im, "Go"); !strings.HasPrefix(h.Version, version) || !strings.Contains(h.Evidence, "GOARCH="+runtime.GOARCH) {
 		t.Errorf("hint %+v, want %s", h, version)
 	}
-	if !strings.HasPrefix(im.Build.GoModule, "github.com/Autumn-27/artex") {
+	if !strings.HasPrefix(im.Build.GoModule, "github.com/Autumn-27/fieldstone") {
 		t.Errorf("module %q", im.Build.GoModule)
 	}
 	h := sha256.New()

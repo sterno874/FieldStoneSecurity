@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // Ingest caps: a browser tab can produce a burst of entries, but the ingest
@@ -69,7 +69,7 @@ func (s *Server) ingestTraffic(w http.ResponseWriter, r *http.Request) {
 }
 
 // rejectIngestedExchange drops exchanges that target non-http(s) URLs, target
-// the ARTEX panel's own origin (preventing self-capture of /api/*), or carry
+// the FIELDSTONE panel's own origin (preventing self-capture of /api/*), or carry
 // the caller's own session credential so admin JWTs are never stored in
 // exchange_bodies or full-text search.
 func rejectIngestedExchange(e traffic.ExternalExchange, panelHost, panelPort string, panelExplicitPort bool, callerTokens []string) bool {

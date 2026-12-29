@@ -25,7 +25,7 @@ func BenchmarkRedactTokenQuery(b *testing.B) {
 }
 
 func BenchmarkRedactLibpq(b *testing.B) {
-	dsn := "host=127.0.0.1 port=5432 user=artex password=secretpass dbname=artex sslmode=disable"
+	dsn := "host=127.0.0.1 port=5432 user=fieldstone password=secretpass dbname=fieldstone sslmode=disable"
 	b.ReportAllocs()
 	b.ResetTimer()
 	for b.Loop() {

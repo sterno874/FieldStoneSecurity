@@ -311,7 +311,7 @@ func TestHostBudgetConcurrentUse(t *testing.T) {
 }
 
 func TestSpendMeterCountsCalls(t *testing.T) {
-	t.Setenv("ARTEX_BUDGET_CACHE_FACTOR", "0.1")
+	t.Setenv("FIELDSTONE_BUDGET_CACHE_FACTOR", "0.1")
 	m := NewSpendMeter()
 	u := llm.Usage{InputTokens: 100, OutputTokens: 20, CacheReadTokens: 1000}
 	m.Record(u)

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/traffic"
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
@@ -25,7 +25,7 @@ var (
 func openTestTraffic(t *testing.T, dir, addr string) (*traffic.Traffic, error) {
 	t.Helper()
 	agentTestCAOnce.Do(func() {
-		seedDir, err := os.MkdirTemp("", "artex-agent-ca-seed-*")
+		seedDir, err := os.MkdirTemp("", "fieldstone-agent-ca-seed-*")
 		if err != nil {
 			agentTestCAErr = err
 			return
@@ -64,7 +64,7 @@ func TestMain(m *testing.M) {
 	// directory of their own, so a session they start never writes the host's
 	// <temp>/norma. It is world-writable and sticky like /tmp: MkdirTemp makes it
 	// 0700, which an executor process could not traverse.
-	tmp, err := os.MkdirTemp("", "artex-test-tmp-")
+	tmp, err := os.MkdirTemp("", "fieldstone-test-tmp-")
 	if err != nil {
 		log.Fatalf("test temp directory: %v", err)
 	}

@@ -64,10 +64,10 @@ func (f *captureDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.connects = append(f.connects, strings.TrimSuffix(strings.TrimPrefix(p, "/networks/"), "/connect"))
 		f.mu.Unlock()
 		w.WriteHeader(http.StatusOK)
-	case r.Method == http.MethodGet && strings.HasPrefix(p, "/networks/artex-task-"):
+	case r.Method == http.MethodGet && strings.HasPrefix(p, "/networks/fieldstone-task-"):
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"Internal": true,
-			"Driver":   "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: strings.TrimPrefix(p, "/networks/artex-task-")},
+			"Driver":   "bridge", "Options": fakeIsolatedBridgeOptions(), "Labels": map[string]string{LabelManagedBy: ManagedByRunner, LabelTask: strings.TrimPrefix(p, "/networks/fieldstone-task-")},
 		})
 	case r.Method == http.MethodGet && strings.HasPrefix(p, "/networks/"):
 		_ = json.NewEncoder(w).Encode(map[string]any{"Internal": false, "Labels": map[string]string{}})
@@ -83,7 +83,7 @@ func (f *captureDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewDecoder(r.Body).Decode(&spec)
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		if strings.HasPrefix(r.URL.Query().Get("name"), "artex-worker-") {
+		if strings.HasPrefix(r.URL.Query().Get("name"), "fieldstone-worker-") {
 			f.workers = append(f.workers, captureWorker{Binds: spec.HostConfig.Binds, Labels: spec.Labels, ExtraHosts: spec.HostConfig.ExtraHosts})
 			f.workerID++
 			_ = json.NewEncoder(w).Encode(map[string]string{"Id": "worker-" + string(rune('0'+f.workerID))})
@@ -169,7 +169,7 @@ func hasEnv(env []string, prefix string) bool {
 // set the state (MCP) keeps it.
 func TestDockerCaptureChainsProxyAndMountsCA(t *testing.T) {
 	f := &captureDocker{}
-	b, au := newCaptureBackend(t, f, "artex:8788")
+	b, au := newCaptureBackend(t, f, "fieldstone:8788")
 	on, off := &captureRequest{on: true, token: "token-1"}, &captureRequest{}
 	ctx := context.Background()
 
@@ -177,7 +177,7 @@ func TestDockerCaptureChainsProxyAndMountsCA(t *testing.T) {
 		t.Fatal(err)
 	}
 	proxies, workers, _ := f.snapshot()
-	if len(proxies) != 1 || !slices.Contains(proxies[0], EnvCaptureUpstream+"=artex:8788") || !slices.Contains(proxies[0], "ARTEX_CAPTURE_DIRECT_PORT=3129") ||
+	if len(proxies) != 1 || !slices.Contains(proxies[0], EnvCaptureUpstream+"=fieldstone:8788") || !slices.Contains(proxies[0], "FIELDSTONE_CAPTURE_DIRECT_PORT=3129") ||
 		!slices.Contains(proxies[0], EnvCaptureToken+"=token-1") {
 		t.Fatalf("proxy env = %v, want the capture upstream, token and direct port", proxies)
 	}
@@ -186,7 +186,7 @@ func TestDockerCaptureChainsProxyAndMountsCA(t *testing.T) {
 	if got := f.networkConnects(); !slices.Equal(got, []string{DefaultEgressNet, DefaultCaptureNet}) {
 		t.Fatalf("proxy network connects = %v, want the egress then the capture network", got)
 	}
-	if never := envValue(proxies[0], "ARTEX_NEVER_CIDRS"); !strings.Contains(never, "172.31.7.0/24") || !strings.Contains(never, "172.30.0.0/24") {
+	if never := envValue(proxies[0], "FIELDSTONE_NEVER_CIDRS"); !strings.Contains(never, "172.31.7.0/24") || !strings.Contains(never, "172.30.0.0/24") {
 		t.Fatalf("never-list %q, want the capture and egress subnets", never)
 	}
 	wantBind := filepath.Join(au, "_capture-ca", "t1") + ":" + WorkerCaptureDir + ":ro"
@@ -214,7 +214,7 @@ func TestDockerCaptureChainsProxyAndMountsCA(t *testing.T) {
 		t.Fatal(err)
 	}
 	proxies, workers, _ = f.snapshot()
-	if len(proxies) != 2 || hasEnv(proxies[1], EnvCaptureUpstream) || hasEnv(proxies[1], "ARTEX_CAPTURE_DIRECT_PORT") || hasEnv(proxies[1], EnvCaptureToken) {
+	if len(proxies) != 2 || hasEnv(proxies[1], EnvCaptureUpstream) || hasEnv(proxies[1], "FIELDSTONE_CAPTURE_DIRECT_PORT") || hasEnv(proxies[1], EnvCaptureToken) {
 		t.Fatalf("capture off: proxy env = %v, want an unchained proxy", proxies)
 	}
 	// The unchained proxy is not on the capture network, whose subnet stays
@@ -222,7 +222,7 @@ func TestDockerCaptureChainsProxyAndMountsCA(t *testing.T) {
 	if got := f.networkConnects(); !slices.Equal(got, []string{DefaultEgressNet, DefaultCaptureNet, DefaultEgressNet}) {
 		t.Fatalf("network connects = %v, want the unchained proxy on the egress network only", got)
 	}
-	if never := envValue(proxies[1], "ARTEX_NEVER_CIDRS"); !strings.Contains(never, "172.31.7.0/24") {
+	if never := envValue(proxies[1], "FIELDSTONE_NEVER_CIDRS"); !strings.Contains(never, "172.31.7.0/24") {
 		t.Fatalf("unchained never-list %q, want the capture subnet", never)
 	}
 	if len(workers) != 1 {
@@ -259,8 +259,8 @@ func TestDockerCaptureWithoutUpstreamUnchanged(t *testing.T) {
 // A worker created without the capture mount is replaced when capture turns on.
 func TestDockerCaptureReplacesWorkerWithoutMount(t *testing.T) {
 	f := &captureDocker{}
-	b, _ := newCaptureBackend(t, f, "artex:8788")
-	tc := seedTask(b, "t3", "old-worker", "proxy-1", "artex-task-t3")
+	b, _ := newCaptureBackend(t, f, "fieldstone:8788")
+	tc := seedTask(b, "t3", "old-worker", "proxy-1", "fieldstone-task-t3")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	if _, err := b.ensureTaskCapture(context.Background(), "t3", nil, nil, nil, &captureRequest{on: true, token: "token-1"}); err != nil {
 		t.Fatal(err)
@@ -273,22 +273,22 @@ func TestDockerCaptureReplacesWorkerWithoutMount(t *testing.T) {
 
 func TestCaptureExecEnv(t *testing.T) {
 	in := map[string]string{"SSL_CERT_FILE": "/app/data/traffic/_ca/mitmproxy-ca-cert.pem", "NODE_EXTRA_CA_CERTS": "/app/x.pem", "FOO": "bar"}
-	if got := captureExecEnv(in, false, false, false, "artex-egress-t1", ""); !mapsEqual(got, in) {
+	if got := captureExecEnv(in, false, false, false, "fieldstone-egress-t1", ""); !mapsEqual(got, in) {
 		t.Fatalf("capture off changed the env: %v", got)
 	}
 	// Capture OFF after ON: a fresh panel env carries no WGETRC (it is reserved),
 	// so the worker gets no capture-specific wget configuration.
-	if off := captureExecEnv(in, false, true, true, "artex-egress-t1", ""); !mapsEqual(off, in) {
+	if off := captureExecEnv(in, false, true, true, "fieldstone-egress-t1", ""); !mapsEqual(off, in) {
 		t.Fatalf("capture off changed the env: %v", off)
 	}
-	got := captureExecEnv(in, true, true, true, "artex-egress-t1", "")
+	got := captureExecEnv(in, true, true, true, "fieldstone-egress-t1", "")
 	for _, k := range captureEnvNames {
 		if got[k] != WorkerCaptureDir+"/ca.pem" {
 			t.Fatalf("%s = %q, want the worker capture CA", k, got[k])
 		}
 	}
-	if got["WGETRC"] != "/etc/artex-capture/wgetrc" {
-		t.Fatalf("WGETRC = %q, want /etc/artex-capture/wgetrc", got["WGETRC"])
+	if got["WGETRC"] != "/etc/fieldstone-capture/wgetrc" {
+		t.Fatalf("WGETRC = %q, want /etc/fieldstone-capture/wgetrc", got["WGETRC"])
 	}
 	if got["FOO"] != "bar" || in["SSL_CERT_FILE"] != "/app/data/traffic/_ca/mitmproxy-ca-cert.pem" {
 		t.Fatalf("env = %v, input = %v", got, in)
@@ -297,8 +297,8 @@ func TestCaptureExecEnv(t *testing.T) {
 		t.Fatalf("empty call token unexpectedly injected HTTP_PROXY: %v", got)
 	}
 	const callTok = "0123456789abcdef0123456789abcdef"
-	gotTok := captureExecEnv(in, true, true, true, "artex-egress-t1", callTok)
-	wantProxy := "http://artex-call:" + callTok + "@artex-egress-t1:3128"
+	gotTok := captureExecEnv(in, true, true, true, "fieldstone-egress-t1", callTok)
+	wantProxy := "http://fieldstone-call:" + callTok + "@fieldstone-egress-t1:3128"
 	for _, k := range []string{"HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy"} {
 		if gotTok[k] != wantProxy {
 			t.Fatalf("%s = %q, want %q", k, gotTok[k], wantProxy)
@@ -308,7 +308,7 @@ func TestCaptureExecEnv(t *testing.T) {
 	// drops WGETRC like the CA variables, even when a caller passed one.
 	withStale := map[string]string{"SSL_CERT_FILE": "/panel/ca.pem", "WGETRC": "/home/exec/.wgetrc", "FOO": "bar"}
 	for _, tc := range []struct{ chained, mounted bool }{{true, false}, {false, true}, {false, false}} {
-		got = captureExecEnv(withStale, true, tc.chained, tc.mounted, "artex-egress-t1", "")
+		got = captureExecEnv(withStale, true, tc.chained, tc.mounted, "fieldstone-egress-t1", "")
 		for _, k := range captureEnvNames {
 			if _, ok := got[k]; ok {
 				t.Fatalf("chained=%t mounted=%t kept %s=%q", tc.chained, tc.mounted, k, got[k])
@@ -325,7 +325,7 @@ func TestCaptureExecEnv(t *testing.T) {
 		}
 	}
 	// Chained and mounted replaces a passed WGETRC with the capture config.
-	got = captureExecEnv(withStale, true, true, true, "artex-egress-t1", callTok)
+	got = captureExecEnv(withStale, true, true, true, "fieldstone-egress-t1", callTok)
 	if got["WGETRC"] != captureWgetRCPath {
 		t.Fatalf("WGETRC = %q, want %q", got["WGETRC"], captureWgetRCPath)
 	}
@@ -389,7 +389,7 @@ func TestValidateCaptureAcceptsOnlyCACertificates(t *testing.T) {
 
 func TestWriteCaptureCA(t *testing.T) {
 	f := &captureDocker{}
-	b, au := newCaptureBackend(t, f, "artex:8788")
+	b, au := newCaptureBackend(t, f, "fieldstone:8788")
 	ca, _ := testCert(t, true)
 	if err := b.writeCaptureCA("t4", ca); err != nil {
 		t.Fatal(err)
@@ -404,7 +404,7 @@ func TestWriteCaptureCA(t *testing.T) {
 		t.Fatalf("ca.pem mode %v, want 0644", fi.Mode().Perm())
 	}
 	wgetPath := filepath.Join(dir, "wgetrc")
-	wantWgetRC := "ca_certificate = /etc/artex-capture/ca.pem\ncheck_certificate = on\n"
+	wantWgetRC := "ca_certificate = /etc/fieldstone-capture/ca.pem\ncheck_certificate = on\n"
 	wraw, err := os.ReadFile(wgetPath)
 	if err != nil || string(wraw) != wantWgetRC {
 		t.Fatalf("wgetrc = %q, %v; want %q", wraw, err, wantWgetRC)
@@ -446,7 +446,7 @@ func TestWriteCaptureCA(t *testing.T) {
 // A failed atomic write must return the error and leave no temp file behind.
 func TestWriteCaptureFileReportsErrorAndCleansUp(t *testing.T) {
 	f := &captureDocker{}
-	b, au := newCaptureBackend(t, f, "artex:8788")
+	b, au := newCaptureBackend(t, f, "fieldstone:8788")
 	dir := filepath.Join(au, "_capture-ca", "t9")
 	// A directory at the destination name makes the final rename fail, after
 	// the temp file was written.
@@ -466,7 +466,7 @@ func TestWriteCaptureFileReportsErrorAndCleansUp(t *testing.T) {
 // read is rewritten (and so repaired to 0644) instead of left broken.
 func TestWriteCaptureFileRepairsMode(t *testing.T) {
 	f := &captureDocker{}
-	b, au := newCaptureBackend(t, f, "artex:8788")
+	b, au := newCaptureBackend(t, f, "fieldstone:8788")
 	ca, _ := testCert(t, true)
 	if err := b.writeCaptureCA("t8", ca); err != nil {
 		t.Fatal(err)
@@ -517,7 +517,7 @@ func entryNames(entries []os.DirEntry) []string {
 // holds the old one; the same token keeps it.
 func TestDockerCaptureTokenChangeRecreatesProxy(t *testing.T) {
 	f := &captureDocker{}
-	b, _ := newCaptureBackend(t, f, "artex:8788")
+	b, _ := newCaptureBackend(t, f, "fieldstone:8788")
 	ctx := context.Background()
 	for i, token := range []string{"token-1", "token-1", "token-2"} {
 		if _, err := b.ensureTaskCapture(ctx, "t5", nil, nil, nil, &captureRequest{on: true, token: token}); err != nil {
@@ -542,7 +542,7 @@ func TestDockerCaptureRefusesOpenOrUnlistedCaptureNet(t *testing.T) {
 		"no subnet":    {noCaptureSubnet: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			b, _ := newCaptureBackend(t, f, "artex:8788")
+			b, _ := newCaptureBackend(t, f, "fieldstone:8788")
 			_, err := b.ensureTaskCapture(context.Background(), "t6", nil, nil, nil, &captureRequest{on: true, token: "token-1"})
 			if err == nil || !strings.Contains(err.Error(), DefaultCaptureNet) {
 				t.Fatalf("err = %v, want a refusal naming %s", err, DefaultCaptureNet)
@@ -565,7 +565,7 @@ func TestValidateCaptureToken(t *testing.T) {
 		"empty":     "",
 		"oversized": strings.Repeat("k", MaxCaptureTokenBytes+1),
 		"colon":     "3129:token",
-		"newline":   "token\nARTEX_SCOPE_CIDRS=0.0.0.0/0",
+		"newline":   "token\nFIELDSTONE_SCOPE_CIDRS=0.0.0.0/0",
 		"space":     "to ken",
 		"equals":    "a=b",
 		"non-ascii": "t\xc3\xb6ken",

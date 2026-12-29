@@ -16,7 +16,7 @@ EOF
 cat >journalctl <<'EOF'
 #!/bin/sh
 for i in 1 2 3; do
-  echo "ARTEX-EGRESS-log IN=br0 DST=192.0.2.$i PROTO=TCP SPT=1234 DPT=443"
+  echo "FIELDSTONE-EGRESS-log IN=br0 DST=192.0.2.$i PROTO=TCP SPT=1234 DPT=443"
 done
 EOF
 chmod +x journalctl

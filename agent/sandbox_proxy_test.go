@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 type proxyHostsRunner struct{ hosts []string }
@@ -24,7 +24,7 @@ func (r proxyHostsRunner) Exec(context.Context, string, sandbox.ExecRequest) (sa
 func (r proxyHostsRunner) CancelExec(context.Context, string, string) error { return nil }
 
 // execReportingProxy runs one sandboxed command for taskID through a runner
-// that reports the task's egress proxy address, as artex-runner does.
+// that reports the task's egress proxy address, as fieldstone-runner does.
 func execReportingProxy(t *testing.T, taskID string, hosts ...string) {
 	t.Helper()
 	SetSandboxExecutor(&SandboxExecutor{Mode: sandbox.ModeRequired, Runner: proxyHostsRunner{hosts}})
@@ -41,12 +41,12 @@ func TestSandboxRunRecordsProxy(t *testing.T) {
 	SetSandboxExecutor(&SandboxExecutor{Mode: sandbox.ModeRequired})
 	WithSandboxRunInfo(context.Background(), SandboxRunInfo{TaskID: "9000"})
 	SetSandboxExecutor(nil)
-	if !isSandboxProxy(9000, "artex-egress-9000:3128") {
+	if !isSandboxProxy(9000, "fieldstone-egress-9000:3128") {
 		t.Fatal("the proxy name was not recorded when the run started")
 	}
 
 	execReportingProxy(t, "9001", "172.29.0.2")
-	for _, h := range []string{"artex-egress-9001:3128", "172.29.0.2/32"} {
+	for _, h := range []string{"fieldstone-egress-9001:3128", "172.29.0.2/32"} {
 		if !isSandboxProxy(9001, h) {
 			t.Errorf("%s is not recorded as task 9001's proxy", h)
 		}
@@ -72,7 +72,7 @@ func TestSandboxProxyRotationReplacesOldAddress(t *testing.T) {
 	if !isSandboxProxy(9004, "192.0.2.22") {
 		t.Fatal("new proxy address was not recorded after rotation")
 	}
-	if !isSandboxProxy(9004, "artex-egress-9004:3128") {
+	if !isSandboxProxy(9004, "fieldstone-egress-9004:3128") {
 		t.Fatal("stable proxy name was lost after rotation")
 	}
 	if hosts := sandboxProxyHosts(9004); !slices.Equal(hosts, []string{"192.0.2.22"}) {
@@ -177,7 +177,7 @@ func TestSandboxProxyUnnumberedReports(t *testing.T) {
 			{0, "192.0.2.61", "192.0.2.61"},
 			{5, "192.0.2.62", "192.0.2.62"},
 			{0, "192.0.2.63", "192.0.2.62"},
-			{0, "artex-egress-9009", "192.0.2.62"},
+			{0, "fieldstone-egress-9009", "192.0.2.62"},
 			{6, "192.0.2.64", "192.0.2.64"},
 		}},
 	} {
@@ -213,14 +213,14 @@ func TestSandboxProxyReplacementDropsLateOldAddress(t *testing.T) {
 		host     string
 	}{
 		{100, "192.0.2.41"},
-		{101, "artex-egress-9007"},
+		{101, "fieldstone-egress-9007"},
 		{100, "192.0.2.41"},
 	} {
 		if err := reportProxy(ctx, r.revision, r.host); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if hosts := sandboxProxyHosts(9007); isSandboxProxy(9007, "192.0.2.41") || !slices.Equal(hosts, []string{"artex-egress-9007"}) {
+	if hosts := sandboxProxyHosts(9007); isSandboxProxy(9007, "192.0.2.41") || !slices.Equal(hosts, []string{"fieldstone-egress-9007"}) {
 		t.Fatalf("sandboxProxyHosts = %q, want only the name, the retired address gone", hosts)
 	}
 }
@@ -339,7 +339,7 @@ func TestSandboxProxyNeverTaskScopePG(t *testing.T) {
 	in, _ := json.Marshal(map[string]any{"reason": "probe", "entries": []any{
 		map[string]any{"kind": "ip", "value": "172.29.0.2"},
 		map[string]any{"kind": "cidr", "value": "172.29.0.2/32"},
-		map[string]any{"kind": "subdomain", "value": "artex-egress-" + id},
+		map[string]any{"kind": "subdomain", "value": "fieldstone-egress-" + id},
 		map[string]any{"kind": "ip", "value": "203.0.113.7"},
 	}})
 	res := callGuardTool(t, tsx.addTaskScope(), string(in))
@@ -356,12 +356,12 @@ func TestSandboxProxyNeverTaskScopePG(t *testing.T) {
 
 	callInsertAssets(t, tsx, map[string]any{"assets": []any{
 		map[string]any{"type": "ip", "ip": "172.29.0.2"},
-		map[string]any{"type": "service", "url": "http://artex-egress-" + id + ":3128/"},
+		map[string]any{"type": "service", "url": "http://fieldstone-egress-" + id + ":3128/"},
 		map[string]any{"type": "service", "url": "https://" + app + "/", "service_ip": "172.29.0.2"},
 	}})
 	writeIntentAutoScope(d.Assets(), task.ID, 0, []*db.Asset{
 		{Type: "ip", IP: "172.29.0.2"},
-		{Type: "service", URL: "http://artex-egress-" + id + ":3128/", IP: "172.29.0.2"},
+		{Type: "service", URL: "http://fieldstone-egress-" + id + ":3128/", IP: "172.29.0.2"},
 		{Type: "service", URL: "https://" + intent + "/", IP: "172.29.0.2"},
 	}, true)
 

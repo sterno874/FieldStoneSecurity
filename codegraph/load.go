@@ -14,7 +14,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // File is one file of a tree. Path has forward slashes and starts at the root.

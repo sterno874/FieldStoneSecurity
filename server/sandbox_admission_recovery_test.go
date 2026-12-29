@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 type unconfirmedDeleteClient struct{ memoryMissingWorker }
@@ -92,7 +92,7 @@ func TestWorkerMemoryProfileParkingMirrorsPause(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileLateFollowupPreservesPause(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy")
 	task := tasks[0]
 	s.ctx = t.Context()
@@ -158,7 +158,7 @@ func TestWorkerMemoryProfilePendingParkSurvivesDeleteRollback(t *testing.T) {
 }
 
 func TestWorkerMemoryProfileLateChatPreservesPause(t *testing.T) {
-	t.Setenv("ARTEX_HEAVY_TASK_CONCURRENCY", "1")
+	t.Setenv("FIELDSTONE_HEAVY_TASK_CONCURRENCY", "1")
 	s, c, tasks := memoryAdmissionFixture(t, "heavy")
 	task := tasks[0]
 	s.ctx = t.Context()

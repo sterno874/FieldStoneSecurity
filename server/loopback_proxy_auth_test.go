@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/enrich"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/enrich"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func TestLoopbackRecordingProxyAuthInternalCallers(t *testing.T) {
-	t.Setenv("ARTEX_RECORDING_PROXY_REQUIRE_AUTH", "")
+	t.Setenv("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH", "")
 	prevProfile := egress.CurrentProfile()
 	t.Cleanup(func() { egress.SetProfile(prevProfile) })
 	egress.SetProfile(egress.Profile{Name: "off"})

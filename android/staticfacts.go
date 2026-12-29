@@ -477,7 +477,7 @@ var metaDataNameHints = []string{
 	"key", "token", "secret", "passw", "client_id", "clientid", "app_id", "appid",
 	"application_id", "applicationid", "url", "uri", "endpoint", "host", "domain",
 	"server", "provider_paths", "safebrowsing", "safe_browsing", "debug",
-	"environment", "cleartext", "backup",
+	"environment", "clefieldstonet", "backup",
 }
 
 var metaDataSecretHints = []string{"key", "token", "secret", "passw"}

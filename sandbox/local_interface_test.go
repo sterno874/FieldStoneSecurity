@@ -49,7 +49,7 @@ func TestNameThatResolvesToThisHost(t *testing.T) {
 		if (err == nil) != (c.want != "") || (err == nil && got.String() != c.want) {
 			t.Errorf("%s: ResolveAndCheck = %s, %v, want %q", c.name, got, err, c.want)
 		}
-		if c.want == "" && (err == nil || !strings.Contains(err.Error(), "address of the host ARTEX runs on")) {
+		if c.want == "" && (err == nil || !strings.Contains(err.Error(), "address of the host FIELDSTONE runs on")) {
 			t.Errorf("%s: the refusal does not say why: %v", c.name, err)
 		}
 		if c.name == "the other answer is used" {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // The two tools that write, with the real stores: the fact of the matrix, the leads that
@@ -58,7 +58,7 @@ func TestCodeToolsPG(t *testing.T) {
 			t.Fatalf("call %d: %+v", i, out.Recorded)
 		}
 	}
-	if got := facts(); len(got) != 1 || !strings.Contains(got[0], "code invariant: 1 routes in") || !strings.Contains(got[0], "artex.code_invariant.v1") {
+	if got := facts(); len(got) != 1 || !strings.Contains(got[0], "code invariant: 1 routes in") || !strings.Contains(got[0], "fieldstone.code_invariant.v1") {
 		t.Fatalf("facts: %q", got)
 	}
 	var out matrixOut

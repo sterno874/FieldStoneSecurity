@@ -16,8 +16,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/sourceintel"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/sourceintel"
+	"github.com/Autumn-27/fieldstone/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

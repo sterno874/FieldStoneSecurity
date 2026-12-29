@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/evidence"
-	"github.com/Autumn-27/artex/oob"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/evidence"
+	"github.com/Autumn-27/fieldstone/oob"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 var _ agent.FindingCallbackReader = scopedFindingRecorder{}

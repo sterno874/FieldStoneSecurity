@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/openapi"
-	"github.com/Autumn-27/artex/sourceintel"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/openapi"
+	"github.com/Autumn-27/fieldstone/sourceintel"
+	"github.com/Autumn-27/fieldstone/traffic"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

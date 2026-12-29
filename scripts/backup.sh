@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Backup the ARTEX database (and optionally the data directory) with rotation.
+# Backup the FIELDSTONE database (and optionally the data directory) with rotation.
 #
 # Usage:
 #   scripts/backup.sh [--with-data] [--keep N] [--output-dir DIR]
@@ -12,7 +12,7 @@
 #
 # The database dump runs inside the postgres compose service, so no psql client
 # is needed on the host. Restore into an empty database:
-#   gunzip -c backups/artex-db-<ts>.sql.gz | docker compose exec -T postgres \
+#   gunzip -c backups/fieldstone-db-<ts>.sql.gz | docker compose exec -T postgres \
 #     sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 set -euo pipefail
 umask 077
@@ -42,7 +42,7 @@ case "$KEEP" in (*[!0-9]*|''|0*) echo "--keep must be a positive integer" >&2; e
 # in double quotes), and $VAR / ${VAR} / ${VAR:-default} / ${VAR-default} /
 # ${VAR:?err} / ${VAR?err} / ${VAR:+alt} / ${VAR+alt} against the inherited
 # environment and earlier .env entries. Fails closed on unsupported or malformed
-# variable syntax instead of silently falling back to artex. Existing
+# variable syntax instead of silently falling back to fieldstone. Existing
 # environment variables always win, matching Docker Compose interpolation.
 dotenv_keys=()
 dotenv_vals=()
@@ -428,7 +428,7 @@ if [ -z "${POSTGRES_USER+x}" ]; then
     PGUSER_NAME=""
   fi
 fi
-PGUSER_NAME="${PGUSER_NAME:-artex}"
+PGUSER_NAME="${PGUSER_NAME:-fieldstone}"
 
 PGDATABASE_NAME="${POSTGRES_DB:-}"
 if [ -z "${POSTGRES_DB+x}" ]; then
@@ -443,7 +443,7 @@ if [ -z "${POSTGRES_DB+x}" ]; then
     PGDATABASE_NAME=""
   fi
 fi
-PGDATABASE_NAME="${PGDATABASE_NAME:-artex}"
+PGDATABASE_NAME="${PGDATABASE_NAME:-fieldstone}"
 
 file_mode_octal() {
   local path="$1"
@@ -494,12 +494,12 @@ while [[ "$OUTPUT_DIR" != "/" && "$OUTPUT_DIR" == */ ]]; do
 done
 ensure_private_output_dir "$OUTPUT_DIR"
 TS=$(date -u +%Y%m%dT%H%M%SZ)
-DB_OUT="$OUTPUT_DIR/artex-db-$TS.sql.gz"
-DATA_OUT="$OUTPUT_DIR/artex-data-$TS.tar.gz"
+DB_OUT="$OUTPUT_DIR/fieldstone-db-$TS.sql.gz"
+DATA_OUT="$OUTPUT_DIR/fieldstone-data-$TS.tar.gz"
 
 # One staging directory per destination doubles as a lock through rotation.
 # Otherwise another run can prune an archive before its dump is published.
-stage="$OUTPUT_DIR/.artex-backup.lock"
+stage="$OUTPUT_DIR/.fieldstone-backup.lock"
 if ! mkdir -m 700 "$stage"; then
   echo "cannot acquire $stage (check for a running or interrupted backup)" >&2
   exit 1
@@ -571,10 +571,10 @@ if [ "$WITH_DATA" -eq 1 ]; then
   # tar exit 2. Fail loudly rather than ship a partial archive.
   # Note: with docker-compose.desktop.yml, data lives in a named Docker volume
   # rather than host ./data; back it up via:
-  #   docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp artex:/app/data ./data
+  #   docker compose -f docker-compose.yml -f docker-compose.desktop.yml cp fieldstone:/app/data ./data
   # or archive the Compose project's data volume (check names with
   # `docker compose -f docker-compose.yml -f docker-compose.desktop.yml config --volumes`):
-  #   docker run --rm -v <project>_data:/from:ro -v "$PWD/backups":/to alpine tar -czf /to/artex-data.tar.gz -C /from .
+  #   docker run --rm -v <project>_data:/from:ro -v "$PWD/backups":/to alpine tar -czf /to/fieldstone-data.tar.gz -C /from .
   if ! tar -czf "$stage/data.tar.gz" data 2>"$stage/tar.err"; then
     echo "data archive failed (run as root so container-written files are readable):" >&2
     head -5 "$stage/tar.err" >&2
@@ -605,8 +605,8 @@ paired_first() {
   local archive stamp
   local -a unpaired=()
   while IFS= read -r archive; do
-    stamp=${archive##*/artex-data-}
-    if [ -f "$OUTPUT_DIR/artex-db-${stamp%.tar.gz}.sql.gz" ]; then
+    stamp=${archive##*/fieldstone-data-}
+    if [ -f "$OUTPUT_DIR/fieldstone-db-${stamp%.tar.gz}.sql.gz" ]; then
       printf '%s\n' "$archive"
     else
       unpaired+=("$archive")
@@ -623,8 +623,8 @@ prune() {
     rm -f "$old"
   done
 }
-ls -1t "$OUTPUT_DIR"/artex-db-*.sql.gz | prune
+ls -1t "$OUTPUT_DIR"/fieldstone-db-*.sql.gz | prune
 if [ "$WITH_DATA" -eq 1 ]; then
-  ls -1t "$OUTPUT_DIR"/artex-data-*.tar.gz | paired_first | prune
+  ls -1t "$OUTPUT_DIR"/fieldstone-data-*.tar.gz | paired_first | prune
 fi
 echo "backup complete ($KEEP newest kept)"

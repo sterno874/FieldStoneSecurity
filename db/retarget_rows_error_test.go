@@ -95,12 +95,12 @@ var registerRetargetRowsErrDriversOnce sync.Once
 
 func TestRetargetTaskReturnsRowsErr(t *testing.T) {
 	registerRetargetRowsErrDriversOnce.Do(func() {
-		sql.Register("artex_test_retarget_goal_rows_err", retargetRowsErrDriver{failOn: "goal"})
-		sql.Register("artex_test_retarget_constraint_rows_err", retargetRowsErrDriver{failOn: "constraint"})
+		sql.Register("fieldstone_test_retarget_goal_rows_err", retargetRowsErrDriver{failOn: "goal"})
+		sql.Register("fieldstone_test_retarget_constraint_rows_err", retargetRowsErrDriver{failOn: "constraint"})
 	})
 	for _, tc := range []struct{ name, driver string }{
-		{"open goal nodes", "artex_test_retarget_goal_rows_err"},
-		{"task constraints", "artex_test_retarget_constraint_rows_err"},
+		{"open goal nodes", "fieldstone_test_retarget_goal_rows_err"},
+		{"task constraints", "fieldstone_test_retarget_constraint_rows_err"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			raw, err := sql.Open(tc.driver, "")

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // Limits of a slice.

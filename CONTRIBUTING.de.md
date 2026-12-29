@@ -1,4 +1,4 @@
-# Zu ARTEX beitragen
+# Zu FIELDSTONE beitragen
 
 [English](CONTRIBUTING.md)
 
@@ -78,4 +78,4 @@ Digest an, damit sich die Änderung nachvollziehen lässt.
 
 ## Sicherheit
 
-- Eröffne für eine Sicherheitslücke in ARTEX selbst kein öffentliches Issue. Folge der [Anleitung zur vertraulichen Meldung](SECURITY.de.md#meldung-einer-sicherheitslücke).
+- Eröffne für eine Sicherheitslücke in FIELDSTONE selbst kein öffentliches Issue. Folge der [Anleitung zur vertraulichen Meldung](SECURITY.de.md#meldung-einer-sicherheitslücke).

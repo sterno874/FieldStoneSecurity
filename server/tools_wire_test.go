@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -128,7 +128,7 @@ func TestWireToolsKeepsUnconfiguredGhidraToolsOut(t *testing.T) {
 		url  string
 		want int
 	}{{"", 0}, {"http://127.0.0.1:9090", 12}} {
-		t.Setenv("ARTEX_GHIDRA_URL", tc.url)
+		t.Setenv("FIELDSTONE_GHIDRA_URL", tc.url)
 		ts := agent.NewToolSet(nil, "")
 		wireTools(pg, domainRegistryFromTools(ts.AllDomainTools()))
 		n := 0

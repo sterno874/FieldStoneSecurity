@@ -21,9 +21,9 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Autumn-27/artex/codegraph"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph"
+	"github.com/Autumn-27/fieldstone/intercept"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -719,7 +719,7 @@ func TestCodeMatrixRecords(t *testing.T) {
 	if err != nil || json.Unmarshal([]byte(detail), &doc) != nil {
 		t.Fatalf("detail: %v %s", err, fact.Detail)
 	}
-	if !strings.HasPrefix(fact.Summary, `code invariant: 1 routes in "app"`) || fact.Source != factSourceToolOutput || doc.Schema != "artex.code_invariant.v1" || doc.Dir != "app" ||
+	if !strings.HasPrefix(fact.Summary, `code invariant: 1 routes in "app"`) || fact.Source != factSourceToolOutput || doc.Schema != "fieldstone.code_invariant.v1" || doc.Dir != "app" ||
 		doc.Invariants[0].Kind != "authentication" || doc.Invariants[0].Outliers[0].Path != "/orders/:id/export" || doc.Invariants[0].Outliers[0].At != "web/app.js:9" {
 		t.Errorf("fact %s %s", fact.Summary, detail)
 	}

@@ -27,8 +27,8 @@ import (
 // TestKubeChartPolicy renders the Helm chart and compares the admission
 // policy data with what the backend sends to the API server: the worker's
 // volumes, mounts and environment, the egress proxy's environment and
-// ARTEX_NEVER_CIDRS, and the commands it runs in a proxy pod. A change to
-// those in kube.go fails here until deploy/helm/artex/templates/admission.yaml
+// FIELDSTONE_NEVER_CIDRS, and the commands it runs in a proxy pod. A change to
+// those in kube.go fails here until deploy/helm/fieldstone/templates/admission.yaml
 // follows. It needs helm: the ubuntu runners of CI have it, so CI never skips.
 func TestKubeChartPolicy(t *testing.T) {
 	helm := chartHelm(t)
@@ -89,7 +89,7 @@ func helmTemplate(helm string, values []string) ([]byte, error) {
 func helmTemplateArgs(helm string, flags, values []string) ([]byte, error) {
 	// helm reads the chart in another process, which the go test cache does
 	// not see: read every chart file here, so a change to one reruns the test.
-	err := filepath.WalkDir("../deploy/helm/artex", func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir("../deploy/helm/fieldstone", func(p string, d fs.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			_, err = os.ReadFile(p)
 		}
@@ -98,8 +98,8 @@ func helmTemplateArgs(helm string, flags, values []string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	args := []string{"template", "rel", "../deploy/helm/artex", "-n", "artex", "--kube-version", "1.31.0",
-		"--set", "images.tag=test", "--set", "existingSecret=artex-secrets"}
+	args := []string{"template", "rel", "../deploy/helm/fieldstone", "-n", "fieldstone", "--kube-version", "1.31.0",
+		"--set", "images.tag=test", "--set", "existingSecret=fieldstone-secrets"}
 	args = append(args, flags...)
 	for _, v := range values {
 		args = append(args, "--set-json", v)
@@ -147,7 +147,7 @@ func renderChartPolicy(t *testing.T, helm string, values []string) chartPolicy {
 			for _, v := range doc.Spec.Variables {
 				exprs[v.Name] = v.Expression
 			}
-		case doc.Kind == "Deployment" && doc.Metadata.Name == "rel-artex-runner":
+		case doc.Kind == "Deployment" && doc.Metadata.Name == "rel-fieldstone-runner":
 			for _, e := range doc.Spec.Template.Spec.Containers[0].Env {
 				p.runnerEnv[e.Name] = e.Value
 			}
@@ -175,12 +175,12 @@ func checkChartPolicy(t *testing.T, helm, serviceHost string, values []string) {
 	pol := renderChartPolicy(t, helm, values)
 	// The backend as the runner builds it from the environment the chart sets.
 	for _, kv := range os.Environ() {
-		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "ARTEX_") {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "FIELDSTONE_") {
 			t.Setenv(k, "")
 		}
 	}
 	for k, v := range pol.runnerEnv {
-		if strings.HasPrefix(k, "ARTEX_KUBE_") || k == EnvLandlockMode || k == EnvCaptureUpstream {
+		if strings.HasPrefix(k, "FIELDSTONE_KUBE_") || k == EnvLandlockMode || k == EnvCaptureUpstream {
 			t.Setenv(k, v)
 		}
 	}
@@ -192,8 +192,8 @@ func checkChartPolicy(t *testing.T, helm, serviceHost string, values []string) {
 	}
 	captureEnabled := slices.Contains(values, `panel.recordingProxy.enabled=true`)
 	if captureEnabled {
-		if cfg.CaptureUpstream != "rel-artex-panel:8788" {
-			t.Fatalf("chart runner env -> CaptureUpstream = %q, want rel-artex-panel:8788", cfg.CaptureUpstream)
+		if cfg.CaptureUpstream != "rel-fieldstone-panel:8788" {
+			t.Fatalf("chart runner env -> CaptureUpstream = %q, want rel-fieldstone-panel:8788", cfg.CaptureUpstream)
 		}
 		if len(cfg.CapturePodLabels) == 0 {
 			t.Fatal("chart runner env -> CapturePodLabels empty with recordingProxy.enabled=true")
@@ -223,11 +223,11 @@ func checkChartPolicy(t *testing.T, helm, serviceHost string, values []string) {
 	pods := map[string]map[string]any{}
 	f.mu.Lock()
 	for name, o := range f.objs["pods"] {
-		pods[name[:len("artex-w")]] = o
+		pods[name[:len("fieldstone-w")]] = o
 	}
 	execs, containers := f.execs, f.execContainers
 	f.mu.Unlock()
-	worker, proxy := pods["artex-w"], pods["artex-p"]
+	worker, proxy := pods["fieldstone-w"], pods["fieldstone-p"]
 	if worker == nil || proxy == nil {
 		t.Fatalf("pods created: %v", f.opsSnapshot())
 	}
@@ -346,7 +346,7 @@ func checkChartPolicy(t *testing.T, helm, serviceHost string, values []string) {
 		t.Errorf("proxy env %v, the policy admits %v", names, wantProxyEnv)
 	}
 
-	// ARTEX_NEVER_CIDRS: the policy's list, masked as its CEL does.
+	// FIELDSTONE_NEVER_CIDRS: the policy's list, masked as its CEL does.
 	var never []string
 	for _, c := range pol.NeverCIDRs {
 		if !strings.HasPrefix(c, "::ffff:") {
@@ -355,11 +355,11 @@ func checkChartPolicy(t *testing.T, helm, serviceHost string, values []string) {
 		never = append(never, c)
 	}
 	got := ""
-	if i := slices.Index(names, "ARTEX_NEVER_CIDRS"); i >= 0 {
+	if i := slices.Index(names, "FIELDSTONE_NEVER_CIDRS"); i >= 0 {
 		got = vals[i]
 	}
 	if want := strings.Join(never, ","); got != want {
-		t.Errorf("ARTEX_NEVER_CIDRS from the backend:\n%s\nfrom the chart:\n%s", got, want)
+		t.Errorf("FIELDSTONE_NEVER_CIDRS from the backend:\n%s\nfrom the chart:\n%s", got, want)
 	}
 
 	// Exec into a proxy pod: exactly the policy's probes, each run.
@@ -388,7 +388,7 @@ func TestKubeChartRefuses(t *testing.T) {
 			}
 		}
 	}
-	raw, err := json.Marshal((&KubernetesBackend{}).workerPodObj("artex-w-x", &kubeTask{taskID: "t"}))
+	raw, err := json.Marshal((&KubernetesBackend{}).workerPodObj("fieldstone-w-x", &kubeTask{taskID: "t"}))
 	if err == nil {
 		err = json.Unmarshal(raw, &pod)
 	}
@@ -423,7 +423,7 @@ func TestKubeChartRefuses(t *testing.T) {
 		{`sandbox.worker.heavyMemoryMiB=4096`, ""},
 		{`sandbox.worker.heavyMemoryRequestMiB=768`, "cannot exceed"},
 		{`sandbox.worker.heavyMemoryRequestMiB=127`, "heavyMemoryRequestMiB"},
-		{`panel.env.ARTEX_HEAVY_TASK_CONCURRENCY="101"`, "ARTEX_HEAVY_TASK_CONCURRENCY"},
+		{`panel.env.FIELDSTONE_HEAVY_TASK_CONCURRENCY="101"`, "FIELDSTONE_HEAVY_TASK_CONCURRENCY"},
 		{`sandbox.selinuxLevel="s0,c1023"`, "specifications of the schema"},
 		{`sandbox.selinuxLevel="s0,c1023,c1025"`, "specifications of the schema"},
 	} {
@@ -565,12 +565,12 @@ type chartRequest struct {
 // TestKubeChartRequests records every pod, service, network policy and exec
 // request the backend makes for a set of tasks, with the runner environment
 // the Helm chart renders. deploy/helm/test/check.sh writes <set>-env.json
-// files to ARTEX_CHART_CHECK_DIR, runs this test, and replays the
+// files to FIELDSTONE_CHART_CHECK_DIR, runs this test, and replays the
 // <set>-requests.json it writes against the chart's admission policies, so a
 // change to the objects or commands of kube.go fails that check until the
 // policies follow.
 func TestKubeChartRequests(t *testing.T) {
-	dir := os.Getenv("ARTEX_CHART_CHECK_DIR")
+	dir := os.Getenv("FIELDSTONE_CHART_CHECK_DIR")
 	if dir == "" {
 		t.Skip("run by deploy/helm/test/check.sh")
 	}
@@ -605,9 +605,9 @@ func recordChartRequests(t *testing.T, envFile string) []chartRequest {
 	if err != nil || len(in.Env) == 0 || in.ServiceHost == "" {
 		t.Fatalf("%s: %v", envFile, err)
 	}
-	// Only what the chart sets: clear ARTEX_* settings of the calling shell.
+	// Only what the chart sets: clear FIELDSTONE_* settings of the calling shell.
 	for _, kv := range os.Environ() {
-		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "ARTEX_") {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "FIELDSTONE_") {
 			t.Setenv(k, "")
 		}
 	}
@@ -616,7 +616,7 @@ func recordChartRequests(t *testing.T, envFile string) []chartRequest {
 	}
 	t.Setenv("KUBERNETES_SERVICE_HOST", in.ServiceHost)
 	t.Setenv("KUBERNETES_SERVICE_PORT", "443")
-	// As cmd/artex-runner's buildBackend does.
+	// As cmd/fieldstone-runner's buildBackend does.
 	cfg, err := KubeConfigFromEnv()
 	if err != nil {
 		t.Fatal(err)
@@ -780,7 +780,7 @@ func jsonCopy(t *testing.T, v map[string]any) map[string]any {
 }
 
 // TestKubeChartLandlockMode pins the operator-facing value: every mode renders
-// into ARTEX_LANDLOCK on the runner, and the runner's own env parser accepts
+// into FIELDSTONE_LANDLOCK on the runner, and the runner's own env parser accepts
 // exactly the values the schema allows.
 func TestKubeChartLandlockMode(t *testing.T) {
 	helm := chartHelm(t)
@@ -842,7 +842,7 @@ func TestKubeChartSELinuxLevel(t *testing.T) {
 				}
 			case doc.Kind == "Deployment":
 				r.pods[doc.Metadata.Name] = doc.Spec.Template.Spec.SecurityContext
-				if doc.Metadata.Name == "rel-artex-runner" {
+				if doc.Metadata.Name == "rel-fieldstone-runner" {
 					for _, e := range doc.Spec.Template.Spec.Containers[0].Env {
 						r.runnerEnv[e.Name] = e.Value
 					}
@@ -870,8 +870,8 @@ func TestKubeChartSELinuxLevel(t *testing.T) {
 			t.Errorf("default render: %s pod has seLinuxOptions %v", name, sc["seLinuxOptions"])
 		}
 	}
-	if _, ok := def.runnerEnv["ARTEX_KUBE_SELINUX_LEVEL"]; ok {
-		t.Error("default render sets ARTEX_KUBE_SELINUX_LEVEL")
+	if _, ok := def.runnerEnv["FIELDSTONE_KUBE_SELINUX_LEVEL"]; ok {
+		t.Error("default render sets FIELDSTONE_KUBE_SELINUX_LEVEL")
 	}
 
 	set, err := helmTemplate(helm, append(slices.Clone(chartK3s), `sandbox.selinuxLevel="`+level+`"`))
@@ -888,22 +888,22 @@ func TestKubeChartSELinuxLevel(t *testing.T) {
 	if found != 2 { // pod-level and container-level securityContext
 		t.Errorf("task-pods policy has %d validations with %s, want 2", found, want)
 	}
-	for _, name := range []string{"rel-artex-runner", "rel-artex-panel"} {
+	for _, name := range []string{"rel-fieldstone-runner", "rel-fieldstone-panel"} {
 		se, ok := got.pods[name]["seLinuxOptions"].(map[string]any)
 		if !ok || se["level"] != level {
 			t.Errorf("%s pod securityContext %v, want seLinuxOptions.level %q", name, got.pods[name], level)
 		}
 	}
-	if got.runnerEnv["ARTEX_KUBE_SELINUX_LEVEL"] != level {
-		t.Errorf("runner env ARTEX_KUBE_SELINUX_LEVEL = %q, want %q", got.runnerEnv["ARTEX_KUBE_SELINUX_LEVEL"], level)
+	if got.runnerEnv["FIELDSTONE_KUBE_SELINUX_LEVEL"] != level {
+		t.Errorf("runner env FIELDSTONE_KUBE_SELINUX_LEVEL = %q, want %q", got.runnerEnv["FIELDSTONE_KUBE_SELINUX_LEVEL"], level)
 	}
 
 	for _, kv := range os.Environ() {
-		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "ARTEX_") {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "FIELDSTONE_") {
 			t.Setenv(k, "")
 		}
 	}
-	t.Setenv("ARTEX_KUBE_SELINUX_LEVEL", level)
+	t.Setenv("FIELDSTONE_KUBE_SELINUX_LEVEL", level)
 	cfg, err := KubeConfigFromEnv()
 	if err != nil {
 		t.Fatal(err)
@@ -920,7 +920,7 @@ func TestKubeChartSELinuxLevel(t *testing.T) {
 	}
 }
 
-// chartBadSELinuxLevels are sandbox.selinuxLevel (ARTEX_KUBE_SELINUX_LEVEL)
+// chartBadSELinuxLevels are sandbox.selinuxLevel (FIELDSTONE_KUBE_SELINUX_LEVEL)
 // values the chart and the runner must refuse.
 var chartBadSELinuxLevels = []string{
 	"s0:c900,c900", "s0:c0,c0", "s0:c1023,c1023", // the same category twice
@@ -983,31 +983,31 @@ func TestKubeChartSELinuxLevelRefuses(t *testing.T) {
 }
 
 // TestKubeConfigSELinuxLevel checks that the runner refuses the levels the
-// chart refuses. It trims the environment like every ARTEX_KUBE_ variable, so
+// chart refuses. It trims the environment like every FIELDSTONE_KUBE_ variable, so
 // surrounding whitespace alone is not an error there.
 func TestKubeConfigSELinuxLevel(t *testing.T) {
 	for _, kv := range os.Environ() {
-		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "ARTEX_") {
+		if k, _, _ := strings.Cut(kv, "="); strings.HasPrefix(k, "FIELDSTONE_") {
 			t.Setenv(k, "")
 		}
 	}
 	for _, level := range chartBadSELinuxLevels {
-		t.Setenv("ARTEX_KUBE_SELINUX_LEVEL", level)
+		t.Setenv("FIELDSTONE_KUBE_SELINUX_LEVEL", level)
 		cfg, err := KubeConfigFromEnv()
 		if trimmed := strings.TrimSpace(level); trimmed != level {
-			t.Setenv("ARTEX_KUBE_SELINUX_LEVEL", trimmed)
+			t.Setenv("FIELDSTONE_KUBE_SELINUX_LEVEL", trimmed)
 			want, wantErr := KubeConfigFromEnv()
 			if (err == nil) != (wantErr == nil) || cfg.SELinuxLevel != want.SELinuxLevel {
 				t.Errorf("%q: level %q, error %v; trimmed: level %q, error %v", level, cfg.SELinuxLevel, err, want.SELinuxLevel, wantErr)
 			}
 			continue
 		}
-		if err == nil || !strings.Contains(err.Error(), "ARTEX_KUBE_SELINUX_LEVEL") {
-			t.Errorf("%q: error %v, want one about ARTEX_KUBE_SELINUX_LEVEL", level, err)
+		if err == nil || !strings.Contains(err.Error(), "FIELDSTONE_KUBE_SELINUX_LEVEL") {
+			t.Errorf("%q: error %v, want one about FIELDSTONE_KUBE_SELINUX_LEVEL", level, err)
 		}
 	}
 	for _, level := range append([]string{""}, chartGoodSELinuxLevels...) {
-		t.Setenv("ARTEX_KUBE_SELINUX_LEVEL", level)
+		t.Setenv("FIELDSTONE_KUBE_SELINUX_LEVEL", level)
 		if cfg, err := KubeConfigFromEnv(); err != nil || cfg.SELinuxLevel != level {
 			t.Errorf("%q: level %q, error %v", level, cfg.SELinuxLevel, err)
 		}

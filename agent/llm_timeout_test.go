@@ -35,9 +35,9 @@ func waitForGoroutinesToSettle(t *testing.T, maxAllowed int) {
 }
 
 func TestLLMTimeoutEnvParsing(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "")
-	t.Setenv("ARTEX_LLM_REQUEST_TIMEOUT", "")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "")
+	t.Setenv("FIELDSTONE_LLM_REQUEST_TIMEOUT", "")
 	if got := LLMResponseHeaderTimeout(); got != DefaultLLMResponseHeaderTimeout {
 		t.Fatalf("default header timeout = %v, want %v", got, DefaultLLMResponseHeaderTimeout)
 	}
@@ -48,22 +48,22 @@ func TestLLMTimeoutEnvParsing(t *testing.T) {
 		t.Fatalf("default request timeout = %v, want 0 (unset)", got)
 	}
 
-	t.Setenv("ARTEX_LLM_REQUEST_TIMEOUT", "2m")
+	t.Setenv("FIELDSTONE_LLM_REQUEST_TIMEOUT", "2m")
 	if got := LLMRequestTimeout(); got != 2*time.Minute {
 		t.Fatalf("request timeout = %v, want 2m", got)
 	}
 	// One bound for both timers, ahead of the separate settings.
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "90s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "90s")
 	if h, i := (Config{}).ResponseTimeouts(); h != 2*time.Minute || i != 2*time.Minute {
-		t.Fatalf("response timeouts = %v/%v, want 2m/2m from ARTEX_LLM_REQUEST_TIMEOUT", h, i)
+		t.Fatalf("response timeouts = %v/%v, want 2m/2m from FIELDSTONE_LLM_REQUEST_TIMEOUT", h, i)
 	}
 	// A profile's own timeout still wins.
 	if h, i := (Config{RequestTimeout: 10 * time.Second}).ResponseTimeouts(); h != 10*time.Second || i != 10*time.Second {
 		t.Fatalf("profile timeouts = %v/%v, want 10s/10s", h, i)
 	}
 	// An invalid single bound falls back to the separate settings.
-	t.Setenv("ARTEX_LLM_REQUEST_TIMEOUT", "not-a-duration")
+	t.Setenv("FIELDSTONE_LLM_REQUEST_TIMEOUT", "not-a-duration")
 	if got := LLMRequestTimeout(); got != 0 {
 		t.Fatalf("invalid request timeout = %v, want 0", got)
 	}
@@ -71,8 +71,8 @@ func TestLLMTimeoutEnvParsing(t *testing.T) {
 		t.Fatalf("fallback timeouts = %v/%v, want 45s/90s", h, i)
 	}
 
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "90s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "90s")
 	if got := LLMResponseHeaderTimeout(); got != 45*time.Second {
 		t.Fatalf("override header timeout = %v, want 45s", got)
 	}
@@ -81,8 +81,8 @@ func TestLLMTimeoutEnvParsing(t *testing.T) {
 	}
 
 	for _, bad := range []string{"0", "-5s", "not-a-duration"} {
-		t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", bad)
-		t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", bad)
+		t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", bad)
+		t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", bad)
 		if got := LLMResponseHeaderTimeout(); got != DefaultLLMResponseHeaderTimeout {
 			t.Fatalf("invalid header timeout %q = %v, want default %v", bad, got, DefaultLLMResponseHeaderTimeout)
 		}
@@ -91,8 +91,8 @@ func TestLLMTimeoutEnvParsing(t *testing.T) {
 		}
 	}
 
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "72h")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "72h")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "72h")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "72h")
 	if got := LLMResponseHeaderTimeout(); got != maxLLMTimeout {
 		t.Fatalf("clamped header timeout = %v, want %v", got, maxLLMTimeout)
 	}
@@ -102,8 +102,8 @@ func TestLLMTimeoutEnvParsing(t *testing.T) {
 }
 
 func TestLLMTransportResponseHeaderTimeout(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "150ms")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "150ms")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "5s")
 
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -160,7 +160,7 @@ func TestLLMTransportResponseHeaderTimeout(t *testing.T) {
 // A provider endpoint that accepts the connection and never answers must fail
 // within the configured bound, not hang the caller (#1565).
 func TestLLMRequestTimeoutBoundsASilentEndpoint(t *testing.T) {
-	t.Setenv("ARTEX_LLM_REQUEST_TIMEOUT", "100ms")
+	t.Setenv("FIELDSTONE_LLM_REQUEST_TIMEOUT", "100ms")
 
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -204,13 +204,13 @@ func TestLLMRequestTimeoutBoundsASilentEndpoint(t *testing.T) {
 		t.Fatalf("err = %v, want a net.Error reporting Timeout()", gotErr)
 	}
 	if elapsed < 80*time.Millisecond || elapsed > 2*time.Second {
-		t.Fatalf("elapsed = %v, want ~100ms from ARTEX_LLM_REQUEST_TIMEOUT", elapsed)
+		t.Fatalf("elapsed = %v, want ~100ms from FIELDSTONE_LLM_REQUEST_TIMEOUT", elapsed)
 	}
 }
 
 func TestLLMTransportStreamIdleTimeout(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "150ms")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "150ms")
 
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -281,8 +281,8 @@ func TestLLMTransportStreamIdleTimeout(t *testing.T) {
 }
 
 func TestLLMTransportActiveStreamSurvivesPastTimeout(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "150ms")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "150ms")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "150ms")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "150ms")
 
 	const totalChunks = 10
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -342,8 +342,8 @@ func TestLLMTransportActiveStreamSurvivesPastTimeout(t *testing.T) {
 }
 
 func TestLLMTransportPreservesProxyAndExtraBody(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "5s")
 
 	t.Run("proxy and extra_body", func(t *testing.T) {
 		var proxyHits atomic.Int32
@@ -432,8 +432,8 @@ func TestLLMTransportPreservesProxyAndExtraBody(t *testing.T) {
 }
 
 func TestLLMTransportCallerCancelNotMisclassifiedAsTimeout(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "5s")
 
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -574,8 +574,8 @@ func TestLLMIdleTimeoutReadCloserEOFHandling(t *testing.T) {
 		}
 
 		t.Run("custom RoundTripper end-to-end", func(t *testing.T) {
-			t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-			t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "80ms")
+			t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+			t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "80ms")
 
 			cfg := ConfigFrom("openai", "gpt-4o", "http://llm.example.invalid/v1", "synthetic-key", "")
 			cfg.Retry.ConnectAttempts = -1
@@ -657,8 +657,8 @@ func TestLLMIdleTimeoutReadCloserEOFHandling(t *testing.T) {
 		}
 
 		t.Run("custom RoundTripper end-to-end", func(t *testing.T) {
-			t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-			t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "5s")
+			t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+			t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "5s")
 
 			blocking := make(chan struct{})
 			cfg := ConfigFrom("openai", "gpt-4o", "http://llm.example.invalid/v1", "synthetic-key", "")
@@ -770,8 +770,8 @@ func TestLLMIdleTimeoutReadCloserEOFHandling(t *testing.T) {
 			},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
-				t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "5s")
+				t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "5s")
+				t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "5s")
 
 				cfg := ConfigFrom("openai", "gpt-4o", "http://llm.example.invalid/v1", "synthetic-key", "")
 				cfg.Retry.ConnectAttempts = -1

@@ -4,13 +4,13 @@
 # the runner API, and checks the admission policies as the runner's service
 # account. CI does not run it.
 #
-#   ARTEX_E2E_K3D=1 deploy/helm/test/e2e-k3d.sh
+#   FIELDSTONE_E2E_K3D=1 deploy/helm/test/e2e-k3d.sh
 #
-# It creates the k3d cluster artex-e2e (CLUSTER) and deletes it at the end;
+# It creates the k3d cluster fieldstone-e2e (CLUSTER) and deletes it at the end;
 # KEEP=1 keeps it. An existing cluster of that name is used and never deleted:
 # the run keeps its Secret, deletes task objects left over and restarts the
 # panel and runner on the images just imported.
-# SKIP_BUILD=1 reuses the artex*:e2e images. PANEL_IMAGE=<image> uses a panel
+# SKIP_BUILD=1 reuses the fieldstone*:e2e images. PANEL_IMAGE=<image> uses a panel
 # image built before instead of building the Dockerfile; the runner, worker
 # and egress proxy images always come from this checkout. K3S_IMAGE picks the
 # k3s version (1.31 or later, for example rancher/k3s:v1.34.13-k3s1). It uses
@@ -18,14 +18,14 @@
 # Needs docker, k3d, kubectl, helm (3.10 or later), curl and jq.
 set -euo pipefail
 
-if [ "${ARTEX_E2E_K3D:-}" != 1 ]; then
-	echo "creates a k3d cluster and builds four images: set ARTEX_E2E_K3D=1 to run it" >&2
+if [ "${FIELDSTONE_E2E_K3D:-}" != 1 ]; then
+	echo "creates a k3d cluster and builds four images: set FIELDSTONE_E2E_K3D=1 to run it" >&2
 	exit 2
 fi
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-CLUSTER=${CLUSTER:-artex-e2e}
-NS=artex-e2e
-REL=artex # the chart's objects are named artex-*
+CLUSTER=${CLUSTER:-fieldstone-e2e}
+NS=fieldstone-e2e
+REL=fieldstone # the chart's objects are named fieldstone-*
 SA=system:serviceaccount:$NS:$REL-runner
 KUBECONFIG=$(mktemp)
 export KUBECONFIG
@@ -61,32 +61,32 @@ minor=$(kubectl version -o json | jq -r '.serverVersion.minor' | tr -dc 0-9)
 [ "$minor" -ge 31 ] || die "Kubernetes 1.$minor: the chart needs 1.31 or later (set K3S_IMAGE)"
 
 if [ -n "${PANEL_IMAGE:-}" ]; then
-	docker tag "$PANEL_IMAGE" artex:e2e
+	docker tag "$PANEL_IMAGE" fieldstone:e2e
 fi
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
 	log "building images"
-	[ -n "${PANEL_IMAGE:-}" ] || docker build -t artex:e2e -f "$ROOT/Dockerfile" "$ROOT"
+	[ -n "${PANEL_IMAGE:-}" ] || docker build -t fieldstone:e2e -f "$ROOT/Dockerfile" "$ROOT"
 	for i in runner worker egress-proxy; do
-		docker build -t "artex-$i:e2e" -f "$ROOT/Dockerfile.$i" "$ROOT"
+		docker build -t "fieldstone-$i:e2e" -f "$ROOT/Dockerfile.$i" "$ROOT"
 	done
 fi
-k3d image import -c "$CLUSTER" artex:e2e artex-runner:e2e artex-worker:e2e artex-egress-proxy:e2e
+k3d image import -c "$CLUSTER" fieldstone:e2e fieldstone-runner:e2e fieldstone-worker:e2e fieldstone-egress-proxy:e2e
 
 log "installing the chart"
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
 # The runner reads its token and PostgreSQL its password only at start: keep
 # them, and create them only when the Secret is absent.
-secret=$(kubectl -n "$NS" get secret artex-secrets --ignore-not-found -o json) || die "cannot read the Secret artex-secrets"
+secret=$(kubectl -n "$NS" get secret fieldstone-secrets --ignore-not-found -o json) || die "cannot read the Secret fieldstone-secrets"
 if [ -n "$secret" ]; then
-	TOKEN=$(jq -r '.data.ARTEX_RUNNER_TOKEN // empty | @base64d' <<<"$secret")
+	TOKEN=$(jq -r '.data.FIELDSTONE_RUNNER_TOKEN // empty | @base64d' <<<"$secret")
 	if [ -z "$TOKEN" ] || ! jq -e '.data.POSTGRES_PASSWORD // empty' <<<"$secret" >/dev/null; then
-		die "the Secret artex-secrets lacks ARTEX_RUNNER_TOKEN or POSTGRES_PASSWORD"
+		die "the Secret fieldstone-secrets lacks FIELDSTONE_RUNNER_TOKEN or POSTGRES_PASSWORD"
 	fi
 else
 	TOKEN=$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')
 	# From a file descriptor, so no secret appears in a process list.
-	kubectl -n "$NS" create secret generic artex-secrets --dry-run=client -o yaml \
-		--from-env-file=<(printf 'POSTGRES_PASSWORD=%s\nARTEX_RUNNER_TOKEN=%s\n' "$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$TOKEN") |
+	kubectl -n "$NS" create secret generic fieldstone-secrets --dry-run=client -o yaml \
+		--from-env-file=<(printf 'POSTGRES_PASSWORD=%s\nFIELDSTONE_RUNNER_TOKEN=%s\n' "$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')" "$TOKEN") |
 		kubectl apply -f -
 fi
 # k3s pods and services, and the docker network of the k3d node.
@@ -95,18 +95,18 @@ api=$(kubectl get endpointslices -n default -l kubernetes.io/service-name=kubern
 	-o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]}/32,{end}')
 api+=$(kubectl get svc -n default kubernetes -o jsonpath='{.spec.clusterIP}')/32
 echo "node CIDRs ${node%,}, API server $api"
-args=(--set existingSecret=artex-secrets --set images.pullPolicy=Never --set images.tag=e2e
-	--set images.artex.repository=artex --set images.runner.repository=artex-runner
-	--set images.worker.repository=artex-worker --set images.egressProxy.repository=artex-egress-proxy
+args=(--set existingSecret=fieldstone-secrets --set images.pullPolicy=Never --set images.tag=e2e
+	--set images.fieldstone.repository=fieldstone --set images.runner.repository=fieldstone-runner
+	--set images.worker.repository=fieldstone-worker --set images.egressProxy.repository=fieldstone-egress-proxy
 	--set "sandbox.clusterCIDRs={10.42.0.0/16,10.43.0.0/16,${node%,}}" --set "networkPolicy.apiServerCIDRs={$api}")
 # Helm creates the admission policies after the runner: roll back a failed install.
 case $(helm version --short) in
 v3.*) args+=(--atomic) ;;
 *) args+=(--rollback-on-failure) ;;
 esac
-helm upgrade --install "$REL" "$ROOT/deploy/helm/artex" -n "$NS" "${args[@]}" --wait --timeout 10m
+helm upgrade --install "$REL" "$ROOT/deploy/helm/fieldstone" -n "$NS" "${args[@]}" --wait --timeout 10m
 if [ "$created" = 0 ]; then # the images keep their tag: restart on the new ones
-	kubectl -n "$NS" delete pods,services,networkpolicies -l artex.managed_by=artex-runner
+	kubectl -n "$NS" delete pods,services,networkpolicies -l fieldstone.managed_by=fieldstone-runner
 	kubectl -n "$NS" rollout restart "deployment/$REL-panel" "deployment/$REL-runner"
 	kubectl -n "$NS" rollout status "deployment/$REL-panel" --timeout 5m
 	kubectl -n "$NS" rollout status "deployment/$REL-runner" --timeout 5m
@@ -156,7 +156,7 @@ echo "the worker has no direct egress ($(jq -r .stdout <<<"$out" | head -1))"
 
 log "admission policies, as $SA"
 hash=$(printf %s e2e-1 | sha256sum | cut -c1-32) # kubeTaskHash in sandbox/kube.go
-proxy=$(kubectl -n "$NS" get pods -l "artex.task_hash=$hash,artex.component=egress-proxy" -o jsonpath='{.items[0].metadata.name}')
+proxy=$(kubectl -n "$NS" get pods -l "fieldstone.task_hash=$hash,fieldstone.component=egress-proxy" -o jsonpath='{.items[0].metadata.name}')
 denied() { # denied <what> <message> <command...>: the command must be refused with that message
 	local what=$1 want=$2 err
 	shift 2
@@ -166,19 +166,19 @@ denied() { # denied <what> <message> <command...>: the command must be refused w
 }
 denied "a shell in the egress proxy" "exec runs in the worker container" \
 	kubectl -n "$NS" --as="$SA" exec "$proxy" -c egress-proxy -- sh -c id
-denied "a proxy policy opening 64:ff9b::/96" "never-reachable range" bash -c "kubectl -n '$NS' --as='$SA' get networkpolicy 'artex-p-$hash' -o json |
+denied "a proxy policy opening 64:ff9b::/96" "never-reachable range" bash -c "kubectl -n '$NS' --as='$SA' get networkpolicy 'fieldstone-p-$hash' -o json |
 	jq '.spec.egress += [{to: [{ipBlock: {cidr: \"64:ff9b::/96\"}}]}]' | kubectl -n '$NS' --as='$SA' replace --dry-run=server -f -"
 # The proxy pod as stored, under a new generation, with the host network.
 denied "a task pod on the host network" "no host namespaces" bash -c "kubectl -n '$NS' --as='$SA' get pod '$proxy' -o json |
-	jq '.metadata.name = \"artex-p-$hash-ffffff\" | del(.metadata.uid, .metadata.resourceVersion, .status, .spec.nodeName) | .spec.hostNetwork = true' |
+	jq '.metadata.name = \"fieldstone-p-$hash-ffffff\" | del(.metadata.uid, .metadata.resourceVersion, .status, .spec.nodeName) | .spec.hostNetwork = true' |
 	kubectl -n '$NS' --as='$SA' create --dry-run=server -f -"
 
 # The worker pod as stored, under a new generation: admitted as it is, refused
 # with a changed environment or pycache volume (dry run, nothing is created).
-worker=$(kubectl -n "$NS" get pods -l "artex.task_hash=$hash,artex.component=worker" -o jsonpath='{.items[0].metadata.name}')
+worker=$(kubectl -n "$NS" get pods -l "fieldstone.task_hash=$hash,fieldstone.component=worker" -o jsonpath='{.items[0].metadata.name}')
 asWorker() { # asWorker <jq filter>: create the stored worker pod, changed by the filter, as the runner
 	kubectl -n "$NS" get pod "$worker" -o json |
-		jq ".metadata.name = \"artex-w-$hash-ffffff\" | del(.metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .status, .spec.nodeName) | $1" |
+		jq ".metadata.name = \"fieldstone-w-$hash-ffffff\" | del(.metadata.uid, .metadata.resourceVersion, .metadata.creationTimestamp, .status, .spec.nodeName) | $1" |
 		kubectl -n "$NS" --as="$SA" create --dry-run=server -f -
 }
 asWorker . >/dev/null || die "the stored worker pod under a new name was refused"
@@ -194,7 +194,7 @@ denied "a worker pod with pycache-home on disk" "exactly the memory emptyDirs" \
 denied "a worker pod with pycache-workspace over /usr/local/bin" "each volume is mounted once" \
 	asWorker '(.spec.containers[0].volumeMounts[] | select(.name == "pycache-workspace") | .mountPath) = "/usr/local/bin"'
 denied "a worker pod with an extra emptyDir" "exactly the memory emptyDirs" \
-	asWorker '.spec.volumes += [{name: "extra", emptyDir: {medium: "Memory", sizeLimit: "64Mi"}}] | .spec.containers[0].volumeMounts += [{name: "extra", mountPath: "/usr/local/lib/artex-pycache/extra"}]'
+	asWorker '.spec.volumes += [{name: "extra", emptyDir: {medium: "Memory", sizeLimit: "64Mi"}}] | .spec.containers[0].volumeMounts += [{name: "extra", mountPath: "/usr/local/lib/fieldstone-pycache/extra"}]'
 denied "a worker pod with its termination message at /etc/ld.so.preload" "the termination message file is the default" \
 	asWorker '.spec.containers[0].terminationMessagePath = "/etc/ld.so.preload"'
 denied "a worker pod with a GPU limit" "no other resources (devices)" \
@@ -219,7 +219,7 @@ pfalive
 curl -fsS --noproxy '*' -X DELETE -H @- "http://127.0.0.1:$port/v1/tasks/e2e-1" <<<"Authorization: Bearer $TOKEN" >/dev/null ||
 	die "delete of the task failed"
 for _ in $(seq 60); do
-	left=$(kubectl -n "$NS" get pods,services,networkpolicies -l artex.managed_by=artex-runner -o name)
+	left=$(kubectl -n "$NS" get pods,services,networkpolicies -l fieldstone.managed_by=fieldstone-runner -o name)
 	[ -n "$left" ] || break
 	sleep 2
 done

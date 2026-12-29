@@ -22,9 +22,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/internal/proxyguard"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/internal/proxyguard"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 	"golang.org/x/net/http/httpguts"
 	xproxy "golang.org/x/net/proxy"
@@ -49,37 +49,37 @@ import (
 // token is refused, so a header a model controls cannot point the proxy at a
 // port of the panel; a request inside an intercepted tunnel is never read for
 // one, so the route of a connection cannot be changed once it is open.
-const CaptureMarkerUser = "artex-capture"
+const CaptureMarkerUser = "fieldstone-capture"
 
 // HostOverrideUser is the Proxy-Authorization user of a plain-HTTP request that
 // goes back to a direct leg with a Host that is not the host of its URL
 // (sandbox.HostOverrideUser). The password is that Host. net/http and go-mitmproxy
 // both send the host of the URL, so the Host cannot travel as a header.
-const HostOverrideUser = "artex-host"
+const HostOverrideUser = "fieldstone-host"
 
 // upstreamProxyLine is what the direct leg of a sandbox egress proxy answers,
 // instead of HTTP, when the operator's upstream proxy failed and not the target:
 // the name of that setting (sandbox.EnvEgressUpstreamProxy).
-const upstreamProxyLine = "ARTEX_EGRESS_UPSTREAM_PROXY"
+const upstreamProxyLine = "FIELDSTONE_EGRESS_UPSTREAM_PROXY"
 
 // pinLegUser is the Proxy-Authorization user the recording proxy sends to its
 // own pinned leg; the password is the ticket of one PinUpstream call.
-const pinLegUser = "artex-pin"
+const pinLegUser = "fieldstone-pin"
 
 // upstreamLegUser is the Proxy-Authorization user the recording proxy sends to
 // its own loopback upstream-proxy relay for HTTPS global egress proxies.
-const upstreamLegUser = "artex-upstream"
+const upstreamLegUser = "fieldstone-upstream"
 
 // PanelMarkerUser is the Proxy-Authorization user for internal loopback panel
 // clients (such as operator Replay) authenticating to the recording proxy
 // without a task id.
-const PanelMarkerUser = "artex-panel"
+const PanelMarkerUser = "fieldstone-panel"
 
 // TaskMarkerUser is the Proxy-Authorization user for unpaced panel HTTP
 // clients (WebFetch, custom HTTP tools) attributing traffic to a task in
 // non-sandbox mode. Local Bash uses egress.PaceUser so the recording proxy
 // both paces and attributes the connection.
-const TaskMarkerUser = "artex-task"
+const TaskMarkerUser = "fieldstone-task"
 
 // CustomToolRedactedValue replaces stored secret header values and bodies of
 // custom HTTP tools before they are persisted to SQLite, blobs, or full-text
@@ -398,10 +398,10 @@ func (t *Traffic) PanelProxyURL() string {
 
 // recordingProxyRequireAuthDefault reports whether loopback clients must
 // present authenticated recording proxy credentials by default. On by default;
-// only ARTEX_RECORDING_PROXY_REQUIRE_AUTH set to "0", "false", "off", or "no"
+// only FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH set to "0", "false", "off", or "no"
 // (case- and space-insensitive) opts out for local external tools.
 func recordingProxyRequireAuthDefault() bool {
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_RECORDING_PROXY_REQUIRE_AUTH"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH"))) {
 	case "0", "false", "off", "no":
 		return false
 	}
@@ -411,7 +411,7 @@ func recordingProxyRequireAuthDefault() bool {
 // SetRequireAuth controls whether loopback clients without Proxy-Authorization
 // (or with the legacy unsigned pace marker) are refused with HTTP 407.
 // Loopback authentication is enabled by default unless explicitly disabled via
-// ARTEX_RECORDING_PROXY_REQUIRE_AUTH=0 or SetRequireAuth(false). Non-loopback
+// FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH=0 or SetRequireAuth(false). Non-loopback
 // peers and invalid/unknown credentials are always refused regardless of this
 // setting.
 func (t *Traffic) SetRequireAuth(required bool) {
@@ -835,7 +835,7 @@ func (t *Traffic) upstreamClosed(c *mproxy.ConnContext) {
 
 // rememberFlowStart starts the clock of a flow. It is called once the request
 // is about to leave for the target, after the pacing wait: time the request
-// spent queued by ARTEX itself must not read as a slow target.
+// spent queued by FIELDSTONE itself must not read as a slow target.
 func (t *Traffic) rememberFlowStart(f *mproxy.Flow) {
 	if f != nil {
 		t.flowStarts.Store(keyOf(f), time.Now())
@@ -1364,7 +1364,7 @@ func dialHTTPUpstreamProxy(ctx context.Context, u *url.URL, addr string, connect
 // dialHTTPUpstreamProxyWithTLS is dialHTTPUpstreamProxy with an explicit TLS
 // configuration for an HTTPS proxy. A nil tlsConfig uses the production
 // default: verify with the system roots, or skip verification only when
-// ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS is explicitly "1".
+// FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS is explicitly "1".
 func dialHTTPUpstreamProxyWithTLS(ctx context.Context, u *url.URL, addr string, connect DialFunc, tlsConfig *tls.Config) (net.Conn, error) {
 	conn, err := connect(ctx, "tcp", u.Host)
 	if err != nil {
@@ -1378,7 +1378,7 @@ func dialHTTPUpstreamProxyWithTLS(ctx context.Context, u *url.URL, addr string, 
 			// Verify the proxy certificate by default (system trust pool + SNI).
 			// Opt out only for a private/self-signed proxy certificate via explicit env.
 			tcCfg = &tls.Config{ServerName: u.Hostname()}
-			if os.Getenv("ARTEX_GLOBAL_EGRESS_PROXY_INSECURE_TLS") == "1" {
+			if os.Getenv("FIELDSTONE_GLOBAL_EGRESS_PROXY_INSECURE_TLS") == "1" {
 				tcCfg.InsecureSkipVerify = true // explicit opt-in only
 			}
 		}

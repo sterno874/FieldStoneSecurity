@@ -277,9 +277,9 @@ func FormatCostMicros(micros int64) string {
 	return fmt.Sprintf("%s%d.%s", sign, whole, fracStr)
 }
 
-// BudgetsFromEnv reads ARTEX_TASK_BUDGET_{TOKENS,TURNS,COST} and
-// ARTEX_INTENT_BUDGET_{TOKENS,TURNS,COST} (with ARTEX_TASK_BUDGET_USD and
-// ARTEX_INTENT_BUDGET_USD as fallback aliases when *_COST is unset).
+// BudgetsFromEnv reads FIELDSTONE_TASK_BUDGET_{TOKENS,TURNS,COST} and
+// FIELDSTONE_INTENT_BUDGET_{TOKENS,TURNS,COST} (with FIELDSTONE_TASK_BUDGET_USD and
+// FIELDSTONE_INTENT_BUDGET_USD as fallback aliases when *_COST is unset).
 // Unset, 0, or invalid = Unlimited.
 func BudgetsFromEnv() (task, intent Budget) {
 	env := func(k string) int64 {
@@ -294,23 +294,23 @@ func BudgetsFromEnv() (task, intent Budget) {
 		return parseCostMicros(v)
 	}
 	return NewBudgetWithCost(
-			env("ARTEX_TASK_BUDGET_TOKENS"),
-			env("ARTEX_TASK_BUDGET_TURNS"),
-			envCost("ARTEX_TASK_BUDGET_COST", "ARTEX_TASK_BUDGET_USD"),
+			env("FIELDSTONE_TASK_BUDGET_TOKENS"),
+			env("FIELDSTONE_TASK_BUDGET_TURNS"),
+			envCost("FIELDSTONE_TASK_BUDGET_COST", "FIELDSTONE_TASK_BUDGET_USD"),
 		),
 		NewBudgetWithCost(
-			env("ARTEX_INTENT_BUDGET_TOKENS"),
-			env("ARTEX_INTENT_BUDGET_TURNS"),
-			envCost("ARTEX_INTENT_BUDGET_COST", "ARTEX_INTENT_BUDGET_USD"),
+			env("FIELDSTONE_INTENT_BUDGET_TOKENS"),
+			env("FIELDSTONE_INTENT_BUDGET_TURNS"),
+			envCost("FIELDSTONE_INTENT_BUDGET_COST", "FIELDSTONE_INTENT_BUDGET_USD"),
 		)
 }
 
-// BudgetCacheFactorFromEnv reads ARTEX_BUDGET_CACHE_FACTOR, the weight applied
+// BudgetCacheFactorFromEnv reads FIELDSTONE_BUDGET_CACHE_FACTOR, the weight applied
 // to prompt-cache read tokens in the token budget ledger. Valid values are in
 // [0, 1] (e.g. 0.1 for self-hosted models where cached prefix hits are cheap).
 // Unset, invalid, or out-of-range values default to 1.0 (full price).
 func BudgetCacheFactorFromEnv() float64 {
-	raw := strings.TrimSpace(os.Getenv("ARTEX_BUDGET_CACHE_FACTOR"))
+	raw := strings.TrimSpace(os.Getenv("FIELDSTONE_BUDGET_CACHE_FACTOR"))
 	if raw == "" {
 		return 1.0
 	}

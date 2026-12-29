@@ -14,11 +14,11 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/telemetry"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/telemetry"
 )
 
-// captureToolSpans makes an in-memory exporter ARTEX's tracer provider for
+// captureToolSpans makes an in-memory exporter FIELDSTONE's tracer provider for
 // the test and turns content capture off unless the test turns it on.
 func captureToolSpans(t *testing.T) *tracetest.InMemoryExporter {
 	t.Helper()
@@ -86,8 +86,8 @@ func TestMeterToolEmitsExecuteToolSpan(t *testing.T) {
 		"gen_ai.tool.type":      "function",
 		"gen_ai.tool.call.id":   "call-1",
 		"gen_ai.agent.name":     "worker",
-		"artex.task.id":         "42",
-		"artex.intent.id":       "9",
+		"fieldstone.task.id":    "42",
+		"fieldstone.intent.id":  "9",
 	}
 	for k, v := range want {
 		if got := attrs[k].AsString(); got != v {
@@ -226,8 +226,8 @@ func TestMeterToolSpanWithoutRecorder(t *testing.T) {
 	if _, ok := attrs["gen_ai.tool.call.id"]; ok {
 		t.Error("gen_ai.tool.call.id is set although the call has no ToolUseID")
 	}
-	if _, ok := attrs["artex.intent.id"]; ok {
-		t.Error("artex.intent.id is set although the run has no intent")
+	if _, ok := attrs["fieldstone.intent.id"]; ok {
+		t.Error("fieldstone.intent.id is set although the run has no intent")
 	}
 }
 

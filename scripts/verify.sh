@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify ARTEX locally, reproducing the checks from .github/workflows/ci.yml.
+# Verify FIELDSTONE locally, reproducing the checks from .github/workflows/ci.yml.
 #
 # Usage:
 #   scripts/verify.sh [--full] [--security] [--go-only] [--web-only] [--keep-going]
@@ -13,8 +13,8 @@
 #
 # The default checks gofmt, Go modules, build, vet, tests, web type-check and web
 # unit tests, shellcheck and the shell/python checks. It does not need Docker.
-# Set ARTEX_GO_TEST_P to control `go test -p` package parallelism (default: 2
-# when ARTEX_PG_DSN is set, 1 otherwise).
+# Set FIELDSTONE_GO_TEST_P to control `go test -p` package parallelism (default: 2
+# when FIELDSTONE_PG_DSN is set, 1 otherwise).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -76,12 +76,12 @@ want_go() { [ "$WEB_ONLY" -eq 0 ]; }
 want_web() { [ "$GO_ONLY" -eq 0 ]; }
 
 if want_go; then
-  if [ -n "${ARTEX_GO_TEST_P:-}" ]; then
-    GO_TEST_P=$ARTEX_GO_TEST_P
-  elif [ -n "${ARTEX_PG_DSN:-}" ]; then
-    # Every PG-using package calls db.SuffixTestDatabase when ARTEX_PG_DSN is
+  if [ -n "${FIELDSTONE_GO_TEST_P:-}" ]; then
+    GO_TEST_P=$FIELDSTONE_GO_TEST_P
+  elif [ -n "${FIELDSTONE_PG_DSN:-}" ]; then
+    # Every PG-using package calls db.SuffixTestDatabase when FIELDSTONE_PG_DSN is
     # set, isolating per-package databases so parallel package runs are safe.
-    # Without ARTEX_PG_DSN, a config-file or ARTEX_PG_* DSN is not suffixed, so
+    # Without FIELDSTONE_PG_DSN, a config-file or FIELDSTONE_PG_* DSN is not suffixed, so
     # default to serial (-p 1) to avoid cross-package database contention.
     GO_TEST_P=2
   else
@@ -89,7 +89,7 @@ if want_go; then
   fi
   case "$GO_TEST_P" in
     ''|*[!0-9]*|0*)
-      printf 'ARTEX_GO_TEST_P must be a positive integer, got: %s\n' "$GO_TEST_P" >&2
+      printf 'FIELDSTONE_GO_TEST_P must be a positive integer, got: %s\n' "$GO_TEST_P" >&2
       exit 2
       ;;
   esac
@@ -127,8 +127,8 @@ if want_go; then
     exit 1
   fi
 
-  if [ -z "${ARTEX_PG_DSN:-}" ]; then
-    printf 'note: ARTEX_PG_DSN is unset; PostgreSQL-dependent tests will skip unless a DSN is configured via ARTEX_PG_* or config.json\n'
+  if [ -z "${FIELDSTONE_PG_DSN:-}" ]; then
+    printf 'note: FIELDSTONE_PG_DSN is unset; PostgreSQL-dependent tests will skip unless a DSN is configured via FIELDSTONE_PG_* or config.json\n'
   fi
 
   existing_go_files() {
@@ -166,13 +166,13 @@ if want_go; then
 
   if [ "$FULL" -eq 1 ]; then
     RACE_PKGS=(
-      ./agent ./cmd/artex ./config ./db ./evidence ./guard
+      ./agent ./cmd/fieldstone ./config ./db ./evidence ./guard
       ./intercept ./llmpool ./llmrec ./mcphttp ./notify ./server
       ./sidequestion ./traffic ./traffic/rewrite
     )
     # -race automatically enables -d=checkptr=1 across every package; disable
     # it only for third-party C-to-Go transpiled modernc.org/sqlite/lib while
-    # keeping full -race and checkptr=1 coverage on all ARTEX packages.
+    # keeping full -race and checkptr=1 coverage on all FIELDSTONE packages.
     run_step "go test -race -p $GO_TEST_P" "$GO_CMD" test -race -p "$GO_TEST_P" \
       -gcflags=modernc.org/sqlite/lib=-d=checkptr=0 "${RACE_PKGS[@]}"
   fi

@@ -1,4 +1,4 @@
-"""Run against a static build at ARTEX_TEST_URL. All HTTP APIs use fixtures."""
+"""Run against a static build at FIELDSTONE_TEST_URL. All HTTP APIs use fixtures."""
 import json
 import os
 import re
@@ -50,7 +50,7 @@ with sync_playwright() as p:
         context.route('**/api/**', mock)
         page = context.new_page()
         page.on('pageerror', lambda e: errors.append(str(e)))
-        detail = os.environ.get('ARTEX_TEST_URL', 'http://127.0.0.1:18956') + '/function/tasks/detail/?id=1&tab='
+        detail = os.environ.get('FIELDSTONE_TEST_URL', 'http://127.0.0.1:18956') + '/function/tasks/detail/?id=1&tab='
         page.goto(detail + 'dreamer', wait_until='domcontentloaded')
         panel = page.get_by_test_id('dreamer-settings')
         toggle = panel.get_by_role('switch', name='Enable Dreamer for this task')
@@ -141,5 +141,5 @@ with sync_playwright() as p:
         results.append({'width': width, 'passed': True, 'checks': 'settings, save recovery, revisions, task switch, graph status, layout'})
         context.close()
     browser.close()
-Path(os.environ.get('ARTEX_TEST_RESULTS', 'dreamer-settings-browser-results.json')).write_text(json.dumps(results, indent=2))
+Path(os.environ.get('FIELDSTONE_TEST_RESULTS', 'dreamer-settings-browser-results.json')).write_text(json.dumps(results, indent=2))
 print(json.dumps(results))

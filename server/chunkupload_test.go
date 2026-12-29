@@ -725,7 +725,7 @@ func TestChunkUploadWorkspaceAtomicReplacement(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, entry := range entries {
-			if strings.HasPrefix(entry.Name(), ".artex-upload-") {
+			if strings.HasPrefix(entry.Name(), ".fieldstone-upload-") {
 				t.Fatalf("temporary upload file leaked after failed publication: %s", entry.Name())
 			}
 		}

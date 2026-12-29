@@ -36,7 +36,7 @@ func TestRotateSecretKeyAtomicallyReencryptsAndInvalidatesSessions(t *testing.T)
 	if err := os.WriteFile(filepath.Join(keyDir, "secret.key"), []byte(base64.StdEncoding.EncodeToString(keyA)+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_SECRET_KEY", "")
+	t.Setenv("FIELDSTONE_SECRET_KEY", "")
 	if err := d.InitSecrets(keyDir); err != nil {
 		t.Fatalf("InitSecrets(keyA): %v", err)
 	}
@@ -63,12 +63,12 @@ func TestRotateSecretKeyAtomicallyReencryptsAndInvalidatesSessions(t *testing.T)
 	t.Cleanup(func() { _ = d.DeleteProxyPoolEntry(poolEntry.ID) })
 
 	// A live session of any user is revoked in the rotation transaction.
-	artex, err := d.GetUserByUsername("ARTEX")
-	if err != nil || artex == nil {
-		t.Fatalf("ARTEX user: %v, %v", artex, err)
+	fieldstone, err := d.GetUserByUsername("FIELDSTONE")
+	if err != nil || fieldstone == nil {
+		t.Fatalf("FIELDSTONE user: %v, %v", fieldstone, err)
 	}
 	sessID := fmt.Sprintf("rotate-session-%d", time.Now().UnixNano())
-	if _, err := d.CreateSession(sessID, artex.ID, time.Now().Add(time.Hour), "", ""); err != nil {
+	if _, err := d.CreateSession(sessID, fieldstone.ID, time.Now().Add(time.Hour), "", ""); err != nil {
 		t.Fatal(err)
 	}
 

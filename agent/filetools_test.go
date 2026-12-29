@@ -365,7 +365,7 @@ func TestConfinedFileToolsRefusalNamesRelativePath(t *testing.T) {
 			t.Errorf("unexpected refusal text: %q", named)
 		}
 	}
-	for _, want := range []string{"outside the working directory", `relative path or "."`, "other intent directories", "../shared", "Treat saved output as read-only", "parent directory", "/workspace/.artex-mcp-output"} {
+	for _, want := range []string{"outside the working directory", `relative path or "."`, "other intent directories", "../shared", "Treat saved output as read-only", "parent directory", "/workspace/.fieldstone-mcp-output"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("refusal %q missing %q", out, want)
 		}

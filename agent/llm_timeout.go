@@ -58,31 +58,31 @@ func (e *llmTimeoutError) Timeout() bool   { return true }
 func (e *llmTimeoutError) Temporary() bool { return true }
 
 // LLMResponseHeaderTimeout returns the configured pre-header stall timeout from
-// ARTEX_LLM_RESPONSE_HEADER_TIMEOUT, falling back to DefaultLLMResponseHeaderTimeout
+// FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT, falling back to DefaultLLMResponseHeaderTimeout
 // when unset, invalid, or non-positive.
 func LLMResponseHeaderTimeout() time.Duration {
-	return parseLLMTimeoutEnv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", DefaultLLMResponseHeaderTimeout)
+	return parseLLMTimeoutEnv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", DefaultLLMResponseHeaderTimeout)
 }
 
 // LLMStreamIdleTimeout returns the configured chunk-resetting idle read timeout
-// from ARTEX_LLM_STREAM_IDLE_TIMEOUT, falling back to DefaultLLMStreamIdleTimeout
+// from FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT, falling back to DefaultLLMStreamIdleTimeout
 // when unset, invalid, or non-positive.
 func LLMStreamIdleTimeout() time.Duration {
-	return parseLLMTimeoutEnv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", DefaultLLMStreamIdleTimeout)
+	return parseLLMTimeoutEnv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", DefaultLLMStreamIdleTimeout)
 }
 
 // LLMRequestTimeout returns the single per-request bound from
-// ARTEX_LLM_REQUEST_TIMEOUT, or 0 when it is unset. Set, it replaces both the
+// FIELDSTONE_LLM_REQUEST_TIMEOUT, or 0 when it is unset. Set, it replaces both the
 // header and the idle timeout, so one value bounds a whole LLM HTTP request
 // (headers and a stalled body alike). It is deliberately not http.Client.Timeout:
 // a wall-clock whole-request deadline would abort a healthy long-running stream,
 // while these two timers only fire on silence.
 func LLMRequestTimeout() time.Duration {
-	raw := strings.TrimSpace(os.Getenv("ARTEX_LLM_REQUEST_TIMEOUT"))
+	raw := strings.TrimSpace(os.Getenv("FIELDSTONE_LLM_REQUEST_TIMEOUT"))
 	if raw == "" {
 		return 0
 	}
-	return parseLLMTimeoutEnv("ARTEX_LLM_REQUEST_TIMEOUT", 0)
+	return parseLLMTimeoutEnv("FIELDSTONE_LLM_REQUEST_TIMEOUT", 0)
 }
 
 func parseLLMTimeoutEnv(key string, fallback time.Duration) time.Duration {

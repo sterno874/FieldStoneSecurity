@@ -44,7 +44,7 @@ var (
 func openConstraintVisDB(t *testing.T, st *constraintVisState) *DB {
 	t.Helper()
 	constraintVisRegOnce.Do(func() {
-		sql.Register("artex_test_constraint_vis", constraintVisDrv)
+		sql.Register("fieldstone_test_constraint_vis", constraintVisDrv)
 	})
 	dsn := t.Name()
 	constraintVisDrv.mu.Lock()
@@ -55,7 +55,7 @@ func openConstraintVisDB(t *testing.T, st *constraintVisState) *DB {
 		delete(constraintVisDrv.states, dsn)
 		constraintVisDrv.mu.Unlock()
 	})
-	raw, err := sql.Open("artex_test_constraint_vis", dsn)
+	raw, err := sql.Open("fieldstone_test_constraint_vis", dsn)
 	if err != nil {
 		t.Fatal(err)
 	}

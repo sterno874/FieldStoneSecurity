@@ -16,9 +16,9 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 func newTournamentServer(t *testing.T, branches int) *stallLab {
@@ -299,7 +299,7 @@ func TestOpenTournament(t *testing.T) {
 		}, 0, ""},
 		{"no budget for a worker", 3, func(l *stallLab, t *testing.T) {
 			dead(l, t)
-			t.Setenv("ARTEX_TASK_BUDGET_TOKENS", "100000")
+			t.Setenv("FIELDSTONE_TASK_BUDGET_TOKENS", "100000")
 			ledger := testBudgetLedger(t, l.s.engine, l.task.ID)
 			_, meter := budgetIntent(t.Context(), ledger)
 			meter.Record(llm.Usage{InputTokens: 60_000})

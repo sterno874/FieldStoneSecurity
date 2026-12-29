@@ -73,7 +73,7 @@ func TestProxyEnvMarksOnlyTheRecordingProxy(t *testing.T) {
 			t.Errorf("%s: %d proxy variables, want 6", what, n)
 		}
 	}
-	check(proxyEnv("http://127.0.0.1:8788", "/data/ca.pem"), "http://artex-pace:artex-pace@127.0.0.1:8788", "capture on")
+	check(proxyEnv("http://127.0.0.1:8788", "/data/ca.pem"), "http://fieldstone-pace:fieldstone-pace@127.0.0.1:8788", "capture on")
 	check(proxyEnv("http://u:p@10.0.0.1:3128", ""), "http://u:p@10.0.0.1:3128", "capture off")
 }
 
@@ -101,7 +101,7 @@ func TestProxyEnvForTaskSignsRecordingProxy(t *testing.T) {
 		}
 	}
 	// Empty taskID against a registered recording proxy uses PanelProxyURL
-	// (never the legacy unsigned artex-pace:artex-pace marker).
+	// (never the legacy unsigned fieldstone-pace:fieldstone-pace marker).
 	panelEnv := proxyEnvForTaskID(tr.ProxyAddr(), "/data/ca.pem", "")
 	wantPanel := tr.PanelProxyURL()
 	foundPanel := false

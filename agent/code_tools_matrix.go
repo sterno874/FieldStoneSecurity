@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/codegraph"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

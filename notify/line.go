@@ -88,7 +88,7 @@ func (lineChannel) Validate(cfg map[string]any) error {
 //   - a port outside 1–65535, or an empty one after the colon. url.Parse accepts
 //     any run of digits, including 0 and 65536.
 //   - an http:// base for any non-loopback host. The channel access token
-//     travels in the Authorization header, so a cleartext endpoint would expose
+//     travels in the Authorization header, so a clefieldstonet endpoint would expose
 //     it to a network observer (CWE-319); http is allowed only for loopback
 //     hosts (localhost, 127.0.0.1, ::1), e.g. a local reverse proxy.
 //   - a query or fragment. lineEndpoint appends the push path to the base: with

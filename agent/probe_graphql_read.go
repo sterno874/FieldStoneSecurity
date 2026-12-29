@@ -15,8 +15,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/sourceintel"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/sourceintel"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // This file reads GraphQL documents, requests and answers for verify_graphql

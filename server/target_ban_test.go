@@ -22,11 +22,11 @@ import (
 
 	"github.com/Autumn-27/norma/llm"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/llmrec"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/guard"
+	"github.com/Autumn-27/fieldstone/llmrec"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // banDB answers the few statements the ban code runs, so that its tests need no
@@ -906,7 +906,7 @@ func TestBanCheckSendsOneLightRequest(t *testing.T) {
 		if c.Status != 429 || c.Header.Get("Retry-After") != "900" || !strings.HasPrefix(string(c.Body), "slow x") || len(c.Body) > banCheckMaxRead || c.NotSent {
 			t.Fatalf("tls=%v: %d %v, %d bytes", useTLS, c.Status, c.Header, len(c.Body))
 		}
-		if want := []string{fmt.Sprintf("GET / %s map[Accept:[*/*] Connection:[close] User-Agent:[artex-health-check]]", addr)}; !reflect.DeepEqual(got, want) {
+		if want := []string{fmt.Sprintf("GET / %s map[Accept:[*/*] Connection:[close] User-Agent:[fieldstone-health-check]]", addr)}; !reflect.DeepEqual(got, want) {
 			t.Fatalf("tls=%v: requests %q, want %q", useTLS, got, want)
 		}
 	}

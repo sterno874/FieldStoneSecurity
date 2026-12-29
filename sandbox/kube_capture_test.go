@@ -15,7 +15,7 @@ func TestKubeCaptureConfigValidation(t *testing.T) {
 
 	t.Run("valid capture upstream and pod labels", func(t *testing.T) {
 		c := base
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = map[string]string{"app.kubernetes.io/component": "panel"}
 		b, err := NewKubernetesBackend(c)
 		if err != nil {
@@ -28,13 +28,13 @@ func TestKubeCaptureConfigValidation(t *testing.T) {
 
 	t.Run("upstream without capture pod labels fails closed", func(t *testing.T) {
 		c := base
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		if _, err := NewKubernetesBackend(c); err == nil || !strings.Contains(err.Error(), "capture") {
 			t.Fatalf("err = %v, want capture labels error", err)
 		}
 	})
 
-	for _, bad := range []string{"rel-artex-panel", ":8788", "rel-artex-panel:0", "rel-artex-panel:70000", "rel-artex-panel:abc", "http://rel-artex-panel:8788"} {
+	for _, bad := range []string{"rel-fieldstone-panel", ":8788", "rel-fieldstone-panel:0", "rel-fieldstone-panel:70000", "rel-fieldstone-panel:abc", "http://rel-fieldstone-panel:8788"} {
 		t.Run("invalid upstream "+bad, func(t *testing.T) {
 			c := base
 			c.CaptureUpstream = bad
@@ -46,26 +46,26 @@ func TestKubeCaptureConfigValidation(t *testing.T) {
 	}
 
 	t.Run("KubeConfigFromEnv parses capture upstream and labels", func(t *testing.T) {
-		t.Setenv("ARTEX_KUBE_DATA_CLAIM", "artex-sandbox")
-		t.Setenv(EnvCaptureUpstream, "rel-artex-panel:8788")
-		t.Setenv("ARTEX_KUBE_CAPTURE_LABELS", "app.kubernetes.io/name=artex,app.kubernetes.io/component=panel")
+		t.Setenv("FIELDSTONE_KUBE_DATA_CLAIM", "fieldstone-sandbox")
+		t.Setenv(EnvCaptureUpstream, "rel-fieldstone-panel:8788")
+		t.Setenv("FIELDSTONE_KUBE_CAPTURE_LABELS", "app.kubernetes.io/name=fieldstone,app.kubernetes.io/component=panel")
 		cfg, err := KubeConfigFromEnv()
 		if err != nil {
 			t.Fatalf("KubeConfigFromEnv: %v", err)
 		}
-		if cfg.CaptureUpstream != "rel-artex-panel:8788" {
-			t.Fatalf("CaptureUpstream = %q, want rel-artex-panel:8788", cfg.CaptureUpstream)
+		if cfg.CaptureUpstream != "rel-fieldstone-panel:8788" {
+			t.Fatalf("CaptureUpstream = %q, want rel-fieldstone-panel:8788", cfg.CaptureUpstream)
 		}
-		if cfg.CapturePodLabels["app.kubernetes.io/name"] != "artex" || cfg.CapturePodLabels["app.kubernetes.io/component"] != "panel" || len(cfg.CapturePodLabels) != 2 {
+		if cfg.CapturePodLabels["app.kubernetes.io/name"] != "fieldstone" || cfg.CapturePodLabels["app.kubernetes.io/component"] != "panel" || len(cfg.CapturePodLabels) != 2 {
 			t.Fatalf("CapturePodLabels = %v", cfg.CapturePodLabels)
 		}
 	})
 
 	t.Run("KubeConfigFromEnv rejects malformed capture labels", func(t *testing.T) {
 		for _, bad := range []string{"panel", "=panel", "a=1,bad"} {
-			t.Setenv("ARTEX_KUBE_CAPTURE_LABELS", bad)
+			t.Setenv("FIELDSTONE_KUBE_CAPTURE_LABELS", bad)
 			if _, err := KubeConfigFromEnv(); err == nil {
-				t.Fatalf("malformed ARTEX_KUBE_CAPTURE_LABELS %q accepted", bad)
+				t.Fatalf("malformed FIELDSTONE_KUBE_CAPTURE_LABELS %q accepted", bad)
 			}
 		}
 	})
@@ -128,9 +128,9 @@ func kubePolicyHasPeerPort(pol map[string]any, dir, field string, wantLabels map
 
 func TestKubeCaptureChainsProxyMountsCAAndSetsNetworkPolicy(t *testing.T) {
 	f, srv := newFakeKubeAPI(t)
-	panelLabels := map[string]string{"app.kubernetes.io/name": "artex", "app.kubernetes.io/component": "panel"}
+	panelLabels := map[string]string{"app.kubernetes.io/name": "fieldstone", "app.kubernetes.io/component": "panel"}
 	b := newTestKubeBackend(t, f, srv, func(c *KubeConfig) {
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = panelLabels
 	})
 	ca, _ := testCert(t, true)
@@ -158,9 +158,9 @@ func TestKubeCaptureChainsProxyMountsCAAndSetsNetworkPolicy(t *testing.T) {
 	proxyPod := f.obj("pods", kt.proxyPod)
 	workerPod := f.obj("pods", kt.workerPod)
 	proxyEnv := kubePodEnvMap(proxyPod)
-	if proxyEnv[EnvCaptureUpstream] != "rel-artex-panel:8788" ||
+	if proxyEnv[EnvCaptureUpstream] != "rel-fieldstone-panel:8788" ||
 		proxyEnv[EnvCaptureToken] != "tok-1" ||
-		proxyEnv["ARTEX_CAPTURE_DIRECT_PORT"] != "3129" {
+		proxyEnv["FIELDSTONE_CAPTURE_DIRECT_PORT"] != "3129" {
 		t.Fatalf("proxy env = %v, want capture upstream/token/direct port", proxyEnv)
 	}
 	if ports := kubePodPorts(proxyPod); !slices.Contains(ports, DefaultCaptureDirectPort) {
@@ -189,14 +189,14 @@ func TestKubeCaptureChainsProxyMountsCAAndSetsNetworkPolicy(t *testing.T) {
 	// NetworkPolicies: proxy opens capture upstream egress (8788) and direct leg ingress (3129);
 	// worker policy remains locked to its own proxy on 3128/1080.
 	h := kubeTaskHash("task-1")
-	proxyPol := f.obj("networkpolicies", "artex-p-"+h)
+	proxyPol := f.obj("networkpolicies", "fieldstone-p-"+h)
 	if !kubePolicyHasPeerPort(proxyPol, "egress", "to", panelLabels, 8788) {
 		t.Fatalf("proxy policy missing egress to panel on 8788: %v", proxyPol)
 	}
 	if !kubePolicyHasPeerPort(proxyPol, "ingress", "from", panelLabels, DefaultCaptureDirectPort) {
 		t.Fatalf("proxy policy missing ingress from panel on 3129: %v", proxyPol)
 	}
-	workerPol := f.obj("networkpolicies", "artex-w-"+h)
+	workerPol := f.obj("networkpolicies", "fieldstone-w-"+h)
 	if kubePolicyHasPeerPort(workerPol, "egress", "to", panelLabels, 8788) {
 		t.Fatalf("worker policy must never reach panel directly: %v", workerPol)
 	}
@@ -222,7 +222,7 @@ func TestKubeCaptureToggleOffUnchainsProxyAndPolicy(t *testing.T) {
 	f, srv := newFakeKubeAPI(t)
 	panelLabels := map[string]string{"app.kubernetes.io/component": "panel"}
 	b := newTestKubeBackend(t, f, srv, func(c *KubeConfig) {
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = panelLabels
 	})
 	ca, _ := testCert(t, true)
@@ -245,7 +245,7 @@ func TestKubeCaptureToggleOffUnchainsProxyAndPolicy(t *testing.T) {
 	}
 	proxyPod := f.obj("pods", kt.proxyPod)
 	proxyEnv := kubePodEnvMap(proxyPod)
-	for _, k := range []string{EnvCaptureUpstream, EnvCaptureToken, "ARTEX_CAPTURE_DIRECT_PORT"} {
+	for _, k := range []string{EnvCaptureUpstream, EnvCaptureToken, "FIELDSTONE_CAPTURE_DIRECT_PORT"} {
 		if _, ok := proxyEnv[k]; ok {
 			t.Errorf("unchained proxy still has %s=%q", k, proxyEnv[k])
 		}
@@ -254,7 +254,7 @@ func TestKubeCaptureToggleOffUnchainsProxyAndPolicy(t *testing.T) {
 		t.Errorf("unchained proxy still exposes port %d", DefaultCaptureDirectPort)
 	}
 	h := kubeTaskHash("task-1")
-	proxyPol := f.obj("networkpolicies", "artex-p-"+h)
+	proxyPol := f.obj("networkpolicies", "fieldstone-p-"+h)
 	if kubePolicyHasPeerPort(proxyPol, "egress", "to", panelLabels, 8788) ||
 		kubePolicyHasPeerPort(proxyPol, "ingress", "from", panelLabels, DefaultCaptureDirectPort) {
 		t.Fatalf("unchained proxy policy still has capture rules: %v", proxyPol)
@@ -275,7 +275,7 @@ func TestKubeCaptureToggleOffUnchainsProxyAndPolicy(t *testing.T) {
 func TestKubeCaptureTokenRotationRecreatesProxy(t *testing.T) {
 	f, srv := newFakeKubeAPI(t)
 	b := newTestKubeBackend(t, f, srv, func(c *KubeConfig) {
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = map[string]string{"app": "panel"}
 	})
 	ca, _ := testCert(t, true)
@@ -319,7 +319,7 @@ func TestKubeCaptureWithoutUpstreamUnchanged(t *testing.T) {
 	proxyPod := f.obj("pods", kt.proxyPod)
 	workerPod := f.obj("pods", kt.workerPod)
 	proxyEnv := kubePodEnvMap(proxyPod)
-	for _, k := range []string{EnvCaptureUpstream, EnvCaptureToken, "ARTEX_CAPTURE_DIRECT_PORT"} {
+	for _, k := range []string{EnvCaptureUpstream, EnvCaptureToken, "FIELDSTONE_CAPTURE_DIRECT_PORT"} {
 		if _, ok := proxyEnv[k]; ok {
 			t.Errorf("unconfigured runner set %s on proxy", k)
 		}
@@ -370,7 +370,7 @@ func TestKubeCaptureReplacesRecoveredWorkerWithoutMount(t *testing.T) {
 
 	// New backend restarts with capture upstream configured and recovers the task.
 	bNew := newTestKubeBackend(t, f, srv, func(c *KubeConfig) {
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = map[string]string{"app": "panel"}
 	})
 	if n, err := bNew.Recover(ctx); err != nil || n != 1 {
@@ -395,7 +395,7 @@ func TestKubeCaptureReplacesRecoveredWorkerWithoutMount(t *testing.T) {
 func TestKubeCaptureDeleteCleansUpCADir(t *testing.T) {
 	f, srv := newFakeKubeAPI(t)
 	b := newTestKubeBackend(t, f, srv, func(c *KubeConfig) {
-		c.CaptureUpstream = "rel-artex-panel:8788"
+		c.CaptureUpstream = "rel-fieldstone-panel:8788"
 		c.CapturePodLabels = map[string]string{"app": "panel"}
 	})
 	ca, _ := testCert(t, true)

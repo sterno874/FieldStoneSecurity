@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/google/uuid"
 )
@@ -99,7 +99,7 @@ func browserMCPRowWithCaptureCAPin(m *db.MCPServer) (*db.MCPServer, func(), erro
 	if err != nil {
 		return nil, nil, err
 	}
-	f, err := os.CreateTemp("", "artex-playwright-mcp-*.json")
+	f, err := os.CreateTemp("", "fieldstone-playwright-mcp-*.json")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -128,7 +128,7 @@ func browserMCPRowWithCaptureCAPin(m *db.MCPServer) (*db.MCPServer, func(), erro
 // isPreparedSharedBrowserMCP reports whether the row is the known Playwright
 // browser MCP pointed at the per-run authenticated CDP proxy. Requiring a
 // loopback endpoint prevents this exception from becoming a general stdio
-// escape hatch in ARTEX_SANDBOX=required mode.
+// escape hatch in FIELDSTONE_SANDBOX=required mode.
 func isPreparedSharedBrowserMCP(m *db.MCPServer) bool {
 	if !isSharedBrowserMCP(m) {
 		return false
@@ -159,7 +159,7 @@ func isPreparedSharedBrowserMCP(m *db.MCPServer) bool {
 // sharedBrowserMCPArgs rewrites the browser MCP's arguments to drive the shared
 // browser: launch options that no longer apply (headless, isolated profile, proxy,
 // a browser binary or profile of its own) are dropped, and --cdp-endpoint is set
-// to ARTEX's per-run authenticated CDP proxy endpoint.
+// to FIELDSTONE's per-run authenticated CDP proxy endpoint.
 func sharedBrowserMCPArgs(args []string, endpoint string) []string {
 	withValue := map[string]bool{
 		"--proxy-server": true, "--proxy-bypass": true, "--user-data-dir": true, "--cdp-endpoint": true,
@@ -241,7 +241,7 @@ func sharedBrowserToolBaseName(name string) string {
 
 // blockedSharedBrowserSandboxTool reports Playwright MCP tools that execute
 // arbitrary JavaScript or intercept/rewrite routes without structured URL
-// parameters. Blocking them in ARTEX_SANDBOX=required mode prevents indirect
+// parameters. Blocking them in FIELDSTONE_SANDBOX=required mode prevents indirect
 // prompt injection from synthesizing navigations outside the URL guard.
 func blockedSharedBrowserSandboxTool(base string) bool {
 	switch base {

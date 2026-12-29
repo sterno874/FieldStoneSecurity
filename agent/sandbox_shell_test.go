@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/landlock"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/landlock"
+	"github.com/Autumn-27/fieldstone/sandbox"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -142,7 +142,7 @@ func TestSandboxShellToolsFailClosedWithoutSandboxOrContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !res.IsError || !strings.Contains(resultText(res), "ARTEX_SANDBOX=required") {
+	if !res.IsError || !strings.Contains(resultText(res), "FIELDSTONE_SANDBOX=required") {
 		t.Fatalf("expected sandbox-required error, got %+v", res)
 	}
 
@@ -263,7 +263,7 @@ func TestSandboxShellFullLifecycleUsesExactTargetsAndHexSend(t *testing.T) {
 			if taskID != "task-7" {
 				t.Errorf("unexpected taskID %q", taskID)
 			}
-			if len(req.Argv) < 4 || req.Argv[0] != "tmux" || req.Argv[1] != "-S" || req.Argv[2] != "/tmp/artex-shell-task-7.sock" {
+			if len(req.Argv) < 4 || req.Argv[0] != "tmux" || req.Argv[1] != "-S" || req.Argv[2] != "/tmp/fieldstone-shell-task-7.sock" {
 				t.Errorf("unexpected tmux prefix argv: %#v", req.Argv)
 			}
 			switch {
@@ -279,7 +279,7 @@ func TestSandboxShellFullLifecycleUsesExactTargetsAndHexSend(t *testing.T) {
 			case slices.Contains(req.Argv, "new-session"):
 				idx := slices.Index(req.Argv, "-s")
 				sessions[req.Argv[idx+1]] = true
-				return sandbox.ExecResponse{Stderr: "artex-exec-wrap: WARNING: landlock policy not applied (fixture detail)"}, nil
+				return sandbox.ExecResponse{Stderr: "fieldstone-exec-wrap: WARNING: landlock policy not applied (fixture detail)"}, nil
 			case req.Argv[3] == "has-session":
 				sid := strings.TrimPrefix(req.Argv[5], "=")
 				if !strings.HasPrefix(req.Argv[5], "=") {
@@ -498,7 +498,7 @@ func TestInteractiveShellRecordsWorkerDegradationOnce(t *testing.T) {
 	t.Cleanup(func() { log.SetOutput(prev) })
 
 	runner := &fakeShellRunner{fn: func(string, sandbox.ExecRequest) (sandbox.ExecResponse, error) {
-		return sandbox.ExecResponse{Stderr: "artex-exec-wrap: WARNING: " + landlock.DegradedNotice + " (landlock: not supported by this kernel); the command runs without filesystem confinement."}, nil
+		return sandbox.ExecResponse{Stderr: "fieldstone-exec-wrap: WARNING: " + landlock.DegradedNotice + " (landlock: not supported by this kernel); the command runs without filesystem confinement."}, nil
 	}}
 	SetSandboxExecutor(&SandboxExecutor{Mode: sandbox.ModeRequired, Runner: runner})
 	t.Cleanup(func() { SetSandboxExecutor(nil) })
@@ -522,7 +522,7 @@ func TestInteractiveShellRecordsWorkerDegradationOnce(t *testing.T) {
 // found".
 func TestInteractiveShellSurfacesPolicyRefusal(t *testing.T) {
 	runner := &fakeShellRunner{fn: func(string, sandbox.ExecRequest) (sandbox.ExecResponse, error) {
-		return sandbox.ExecResponse{ExitCode: 126, Stderr: "artex-exec-wrap: " + landlock.RefusedNotice + ": cannot enforce the filesystem policy (operation not permitted). Set ARTEX_LANDLOCK=enforce to run unconfined where the kernel cannot enforce it, or off to disable the policy."}, nil
+		return sandbox.ExecResponse{ExitCode: 126, Stderr: "fieldstone-exec-wrap: " + landlock.RefusedNotice + ": cannot enforce the filesystem policy (operation not permitted). Set FIELDSTONE_LANDLOCK=enforce to run unconfined where the kernel cannot enforce it, or off to disable the policy."}, nil
 	}}
 	SetSandboxExecutor(&SandboxExecutor{Mode: sandbox.ModeRequired, Runner: runner})
 	t.Cleanup(func() { SetSandboxExecutor(nil) })

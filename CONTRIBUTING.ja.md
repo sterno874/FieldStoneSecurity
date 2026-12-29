@@ -1,4 +1,4 @@
-# ARTEX へのコントリビューション
+# FIELDSTONE へのコントリビューション
 
 [English](CONTRIBUTING.md) · [Deutsch](CONTRIBUTING.de.md) · [日本語](CONTRIBUTING.ja.md) · [Русский](CONTRIBUTING.ru.md)
 
@@ -52,4 +52,4 @@ Dockerfile と `docker-compose.yml` の PostgreSQL サービスは、読みや�
 
 ## セキュリティ
 
-- ARTEX 自体の脆弱性について公開 Issue を作成しないでください。[非公開の報告手順](SECURITY.ja.md#脆弱性の報告) に従ってください。
+- FIELDSTONE 自体の脆弱性について公開 Issue を作成しないでください。[非公開の報告手順](SECURITY.ja.md#脆弱性の報告) に従ってください。

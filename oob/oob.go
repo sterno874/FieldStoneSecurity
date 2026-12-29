@@ -1,6 +1,6 @@
 // Package oob provides a lightweight, opt-in, task-scoped out-of-band callback
-// allocator and HTTP listener. It is disabled unless ARTEX_OOB_HTTP_ADDR and
-// ARTEX_OOB_PUBLIC_BASE_URL are configured, and every token is bound to one
+// allocator and HTTP listener. It is disabled unless FIELDSTONE_OOB_HTTP_ADDR and
+// FIELDSTONE_OOB_PUBLIC_BASE_URL are configured, and every token is bound to one
 // task so callback events cannot be read across task boundaries.
 package oob
 
@@ -26,9 +26,9 @@ import (
 )
 
 const (
-	EnvMode          = "ARTEX_OOB_MODE"
-	EnvHTTPAddr      = "ARTEX_OOB_HTTP_ADDR"
-	EnvPublicBaseURL = "ARTEX_OOB_PUBLIC_BASE_URL"
+	EnvMode          = "FIELDSTONE_OOB_MODE"
+	EnvHTTPAddr      = "FIELDSTONE_OOB_HTTP_ADDR"
+	EnvPublicBaseURL = "FIELDSTONE_OOB_PUBLIC_BASE_URL"
 
 	tokenPrefix     = "oob_"
 	tokenHexLength  = 32
@@ -58,9 +58,9 @@ type Config struct {
 	PublicBaseURL string
 }
 
-// ConfigFromEnv reads ARTEX_OOB_MODE, ARTEX_OOB_HTTP_ADDR and
-// ARTEX_OOB_PUBLIC_BASE_URL. With no listener address/public callback URL (or
-// ARTEX_OOB_MODE=off) it returns enabled=false and opens nothing.
+// ConfigFromEnv reads FIELDSTONE_OOB_MODE, FIELDSTONE_OOB_HTTP_ADDR and
+// FIELDSTONE_OOB_PUBLIC_BASE_URL. With no listener address/public callback URL (or
+// FIELDSTONE_OOB_MODE=off) it returns enabled=false and opens nothing.
 func ConfigFromEnv() (Config, bool, error) {
 	mode := strings.ToLower(strings.TrimSpace(os.Getenv(EnvMode)))
 	switch mode {
@@ -86,21 +86,21 @@ func normalizePublicBaseURL(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	u, err := url.Parse(raw)
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil {
-		return "", errors.New("ARTEX_OOB_PUBLIC_BASE_URL must be an http(s) URL without userinfo")
+		return "", errors.New("FIELDSTONE_OOB_PUBLIC_BASE_URL must be an http(s) URL without userinfo")
 	}
 	if strings.HasSuffix(u.Host, ":") {
-		return "", errors.New("ARTEX_OOB_PUBLIC_BASE_URL port must be between 1 and 65535")
+		return "", errors.New("FIELDSTONE_OOB_PUBLIC_BASE_URL port must be between 1 and 65535")
 	}
 	if port := u.Port(); port != "" {
 		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
-			return "", errors.New("ARTEX_OOB_PUBLIC_BASE_URL port must be between 1 and 65535")
+			return "", errors.New("FIELDSTONE_OOB_PUBLIC_BASE_URL port must be between 1 and 65535")
 		}
 	}
 	// strings.Contains catches a bare trailing "#" too: url.Parse reports an
 	// empty Fragment for "https://oob.example.com/#", which would turn the
 	// appended "/oob/<token>" callback path into a client-side fragment.
 	if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(raw, "#") {
-		return "", errors.New("ARTEX_OOB_PUBLIC_BASE_URL must not contain a query or fragment")
+		return "", errors.New("FIELDSTONE_OOB_PUBLIC_BASE_URL must not contain a query or fragment")
 	}
 	return strings.TrimRight(raw, "/"), nil
 }

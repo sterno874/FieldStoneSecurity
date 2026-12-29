@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/traffic"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -28,7 +28,7 @@ var _ agent.DuplicateProofImprover = scopedFindingRecorder{}
 
 func TestCleanRoomIsOffByDefault(t *testing.T) {
 	for value, want := range map[string]bool{"": false, "0": false, "off": false, "maybe": false, "on": true, " ON ": true, "1": true, "true": true, "yes": true} {
-		t.Setenv("ARTEX_CLEAN_ROOM_RETEST", value)
+		t.Setenv("FIELDSTONE_CLEAN_ROOM_RETEST", value)
 		if got := cleanRoomEnabled(); got != want {
 			t.Errorf("%q: %t", value, got)
 		}
@@ -417,7 +417,7 @@ func TestJudgeCleanRoom(t *testing.T) {
 func cleanRoomFixture(t *testing.T, act func(s *Server, call int32, req llm.CompletionRequest) (tool, input string)) (*Server, *db.RecordedFinding) {
 	t.Helper()
 	s, f, _ := verificationFixture(t, "proof")
-	t.Setenv("ARTEX_CLEAN_ROOM_RETEST", "on")
+	t.Setenv("FIELDSTONE_CLEAN_ROOM_RETEST", "on")
 	if _, err := s.m.pg.Exec(`UPDATE findings SET severity='high' WHERE id=$1`, f.FindingID); err != nil {
 		t.Fatal(err)
 	}
@@ -542,7 +542,7 @@ func TestCleanRoomAppliesOnlyWhenOnAndOnlyToSevereFindings(t *testing.T) {
 			_, _ = s.m.pg.Exec(`UPDATE findings SET severity='medium',verification_status='unverified' WHERE id=$1`, f.FindingID)
 		},
 		"switched off": func() {
-			t.Setenv("ARTEX_CLEAN_ROOM_RETEST", "")
+			t.Setenv("FIELDSTONE_CLEAN_ROOM_RETEST", "")
 			_, _ = s.m.pg.Exec(`UPDATE findings SET severity='critical',verification_status='unverified' WHERE id=$1`, f.FindingID)
 		},
 	} {
@@ -550,7 +550,7 @@ func TestCleanRoomAppliesOnlyWhenOnAndOnlyToSevereFindings(t *testing.T) {
 		if msg, isErr := updateReport(t, s, f.NodeID, cleanRoomReport); isErr || !strings.Contains(msg, "verification: verified (POE L3)") {
 			t.Errorf("%s: %q", name, msg)
 		}
-		t.Setenv("ARTEX_CLEAN_ROOM_RETEST", "on")
+		t.Setenv("FIELDSTONE_CLEAN_ROOM_RETEST", "on")
 	}
 }
 

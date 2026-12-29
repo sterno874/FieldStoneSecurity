@@ -10,8 +10,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/codegraph/gitobj"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph/gitobj"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // diffSide is a changed file on one side. The lists go by line, from 1.

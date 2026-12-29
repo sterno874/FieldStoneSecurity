@@ -19,9 +19,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/chatbridge"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/Autumn-27/fieldstone/chatbridge"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/intercept"
 )
 
 // Remote approvals of the chat bridges (issue #5, part 3). A pending
@@ -35,7 +35,7 @@ import (
 // chat and message the buttons were sent to, before they expire, and only
 // for a sender the Router let through (an allowed chat, and in a group an
 // allowed user). The nonce is spent in the same statement that checks it, so
-// two presses, or a press and the request being decided in ARTEX, cannot
+// two presses, or a press and the request being decided in FIELDSTONE, cannot
 // both act. Buttons whose request was decided elsewhere, or that expired, are
 // removed from the message by the same loop that pushes.
 
@@ -140,12 +140,12 @@ func (s *Server) closeChatBridgeApprovals(ctx context.Context, kind string, tr c
 		return
 	}
 	for _, a := range rows {
-		reason, outcome := "expired", "The buttons expired. Decide in ARTEX."
+		reason, outcome := "expired", "The buttons expired. Decide in FIELDSTONE."
 		switch {
 		case a.MessageID == "":
 			reason, outcome = "send-failed", ""
 		case a.PendingStatus != "pending":
-			reason, outcome = "decided", "Decided in ARTEX: "+approvalStatusWord(a.PendingStatus)+"."
+			reason, outcome = "decided", "Decided in FIELDSTONE: "+approvalStatusWord(a.PendingStatus)+"."
 		}
 		closed, err := s.m.PG().CloseChatBridgeApproval(ctx, a.ID, reason)
 		if err != nil || !closed || outcome == "" {
@@ -174,7 +174,7 @@ func (s *Server) bridgeApprovalPress(ctx context.Context, req chatbridge.Request
 	b, err := s.m.PG().ChatBridgeByKind(ctx, req.Kind)
 	if err != nil || !b.Enabled || !stillAllowed(b, req) {
 		log.Printf("%s refused approval press in chat %s from user %s: bridge access changed", tag, req.ChatID, req.UserID)
-		return chatbridge.CallbackReply{Toast: "This button no longer works. Decide in ARTEX."}
+		return chatbridge.CallbackReply{Toast: "This button no longer works. Decide in FIELDSTONE."}
 	}
 	by := bridgeApprover(req)
 	var a *db.ChatBridgeApproval
@@ -190,7 +190,7 @@ func (s *Server) bridgeApprovalPress(ctx context.Context, req chatbridge.Request
 	}
 	if a == nil {
 		// Unknown, used, expired, or pressed in another chat or message.
-		return chatbridge.CallbackReply{Toast: "This button no longer works. Decide in ARTEX."}
+		return chatbridge.CallbackReply{Toast: "This button no longer works. Decide in FIELDSTONE."}
 	}
 	verb := map[bool]string{true: "Allowed", false: "Blocked"}[allow]
 	var outcome string
@@ -200,12 +200,12 @@ func (s *Server) bridgeApprovalPress(ctx context.Context, req chatbridge.Request
 		outcome = verb + " by " + bridgeUserLabel(req) + "."
 		log.Printf("%s user %s in chat %s %s approval request %d", tag, req.UserID, req.ChatID, strings.ToLower(verb), a.PendingID)
 	case errors.Is(err, intercept.ErrAlreadyDecided):
-		outcome = "Already decided in ARTEX."
+		outcome = "Already decided in FIELDSTONE."
 	case errors.Is(err, db.ErrTargetPinEmpty):
-		outcome = "Could not allow: the request lists no resolved address. Decide in ARTEX."
+		outcome = "Could not allow: the request lists no resolved address. Decide in FIELDSTONE."
 	default:
 		log.Printf("%s decide approval request %d from chat %s: %v", tag, a.PendingID, req.ChatID, err)
-		outcome = "Could not record the decision. Decide in ARTEX."
+		outcome = "Could not record the decision. Decide in FIELDSTONE."
 	}
 	return chatbridge.CallbackReply{Toast: outcome, Edit: a.MessageText + "\n\n" + outcome}
 }
@@ -265,14 +265,14 @@ func formatApprovalMessage(p db.ChatBridgePush, share bool, secrets []string, li
 	if p.TargetKey != "" {
 		if !hasPinDetails {
 			allowOK = false
-			blockOnlyNote = "Target pinning addresses are unavailable here. Review and decide in ARTEX."
+			blockOnlyNote = "Target pinning addresses are unavailable here. Review and decide in FIELDSTONE."
 		} else if !share && p.Audit != nil && p.Audit.MergedAsk {
 			allowOK = false
-			blockOnlyNote = "This request also requires reviewing the tool command (hidden while excerpts are off). Review and decide in ARTEX."
+			blockOnlyNote = "This request also requires reviewing the tool command (hidden while excerpts are off). Review and decide in FIELDSTONE."
 		}
 	} else if !share {
 		allowOK = false
-		blockOnlyNote = "Request details are hidden while excerpts are off. Review and decide in ARTEX."
+		blockOnlyNote = "Request details are hidden while excerpts are off. Review and decide in FIELDSTONE."
 	}
 
 	if share {
@@ -286,7 +286,7 @@ func formatApprovalMessage(p db.ChatBridgePush, share bool, secrets []string, li
 		}
 		if inputChanged || reasonChanged {
 			allowOK = false
-			redactNote := "Part of the request was redacted, omitted, or truncated. Review and decide in ARTEX."
+			redactNote := "Part of the request was redacted, omitted, or truncated. Review and decide in FIELDSTONE."
 			if blockOnlyNote == "" {
 				blockOnlyNote = redactNote
 			} else {
@@ -330,7 +330,7 @@ func formatApprovalMessage(p db.ChatBridgePush, share bool, secrets []string, li
 			warnings = append(warnings, "Warning: pinned host now resolves to different address(es).")
 		}
 	}
-	truncNote := "Message exceeded the chat length limit and was truncated. Review and decide in ARTEX."
+	truncNote := "Message exceeded the chat length limit and was truncated. Review and decide in FIELDSTONE."
 	notes := make([]string, 0, len(warnings)+2)
 	notes = append(notes, warnings...)
 	if blockOnlyNote != "" {

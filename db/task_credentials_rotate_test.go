@@ -51,7 +51,7 @@ func TestCreateTaskCredentialSealsUnderRotatedKey(t *testing.T) {
 		[]byte(base64.StdEncoding.EncodeToString(keyA)+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_SECRET_KEY", "")
+	t.Setenv("FIELDSTONE_SECRET_KEY", "")
 	if err := d.InitSecrets(keyDir); err != nil {
 		t.Fatalf("InitSecrets(keyA): %v", err)
 	}

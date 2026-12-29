@@ -75,7 +75,7 @@ func workerBindsIn(t *testing.T, install string, inspect map[string]any) []strin
 		case r.Method == http.MethodDelete && strings.HasPrefix(r.URL.Path, "/containers/"):
 			w.WriteHeader(http.StatusNotFound)
 		case r.Method == http.MethodPost && r.URL.Path == "/containers/create":
-			if strings.HasPrefix(r.URL.Query().Get("name"), "artex-worker-") {
+			if strings.HasPrefix(r.URL.Query().Get("name"), "fieldstone-worker-") {
 				var spec struct {
 					HostConfig struct {
 						Binds []string
@@ -128,15 +128,15 @@ func TestWorkerMountsRunnerSkillsBindReadOnly(t *testing.T) {
 
 func TestWorkerMountsRunnerSkillsVolumeReadOnly(t *testing.T) {
 	volume := []mountPair{
-		{Type: "volume", Name: "artex_skills", Source: "/var/lib/docker/volumes/artex_skills/_data", Destination: "/app/skills"},
+		{Type: "volume", Name: "fieldstone_skills", Source: "/var/lib/docker/volumes/fieldstone_skills/_data", Destination: "/app/skills"},
 	}
 	for name, hostConfig := range map[string]map[string]any{
-		"HostConfig.Mounts": {"Mounts": []map[string]any{{"Type": "volume", "Source": "artex_skills", "Target": "/app/skills", "ReadOnly": true}}},
-		"HostConfig.Binds":  {"Binds": []string{"artex_skills:/app/skills:ro"}},
+		"HostConfig.Mounts": {"Mounts": []map[string]any{{"Type": "volume", "Source": "fieldstone_skills", "Target": "/app/skills", "ReadOnly": true}}},
+		"HostConfig.Binds":  {"Binds": []string{"fieldstone_skills:/app/skills:ro"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := skillsBinds(workerBindsForInspect(t, map[string]any{"Mounts": volume, "HostConfig": hostConfig}))
-			if want := []string{"artex_skills:/app/skills:ro"}; !slices.Equal(got, want) {
+			if want := []string{"fieldstone_skills:/app/skills:ro"}; !slices.Equal(got, want) {
 				t.Fatalf("worker skills binds = %q, want %q", got, want)
 			}
 		})
@@ -179,7 +179,7 @@ func TestWorkerSkipsRunnerSkillsVolumeSubpath(t *testing.T) {
 	}
 }
 
-func TestWorkerSkipsRunnerSkillsInArtexDirs(t *testing.T) {
+func TestWorkerSkipsRunnerSkillsInFieldstoneDirs(t *testing.T) {
 	for _, src := range []string{
 		"/opt/artex",               // the install dir holds data/ and keys/
 		"/opt/artex/data",          // holds every task's workspace
@@ -194,14 +194,14 @@ func TestWorkerSkipsRunnerSkillsInArtexDirs(t *testing.T) {
 				{Type: "bind", Source: src, Destination: "/app/skills"},
 			}))
 			if len(got) != 0 {
-				t.Fatalf("worker skills binds = %q, want none for a source overlapping ARTEX's dirs", got)
+				t.Fatalf("worker skills binds = %q, want none for a source overlapping FIELDSTONE's dirs", got)
 			}
 		})
 	}
 }
 
 func TestWorkerSkipsRunnerSkillsBindInSystemDirs(t *testing.T) {
-	for _, src := range []string{"/etc", "/etc/artex/skills", "/root/.ssh/skills", "/run/skills", "/var/run/skills", "/proc/1/root", "/sys/kernel", "/dev/shm/skills", "/var/lib/docker/volumes/artex_data/_data", "/var"} {
+	for _, src := range []string{"/etc", "/etc/fieldstone/skills", "/root/.ssh/skills", "/run/skills", "/var/run/skills", "/proc/1/root", "/sys/kernel", "/dev/shm/skills", "/var/lib/docker/volumes/artex_data/_data", "/var"} {
 		t.Run(src, func(t *testing.T) {
 			got := skillsBinds(workerBinds(t, []mountPair{
 				{Type: "bind", Source: src, Destination: "/app/skills"},
@@ -213,23 +213,23 @@ func TestWorkerSkipsRunnerSkillsBindInSystemDirs(t *testing.T) {
 	}
 }
 
-// Installs cloned at /root/ARTEX are common, so a skills bind under /root is
+// Installs cloned at /root/FIELDSTONE are common, so a skills bind under /root is
 // allowed unless it is /root, an ancestor of it, or under a hidden entry there.
 func TestWorkerMountsRunnerSkillsBindUnderRoot(t *testing.T) {
-	got := skillsBinds(workerBindsIn(t, "/root/ARTEX", map[string]any{"Mounts": []mountPair{
-		{Type: "bind", Source: "/root/ARTEX/skills", Destination: "/app/skills"},
+	got := skillsBinds(workerBindsIn(t, "/root/FIELDSTONE", map[string]any{"Mounts": []mountPair{
+		{Type: "bind", Source: "/root/FIELDSTONE/skills", Destination: "/app/skills"},
 	}}))
-	if want := []string{"/root/ARTEX/skills:/app/skills:ro"}; !slices.Equal(got, want) {
+	if want := []string{"/root/FIELDSTONE/skills:/app/skills:ro"}; !slices.Equal(got, want) {
 		t.Fatalf("worker skills binds = %q, want %q", got, want)
 	}
 }
 
 func TestWorkerSkipsRunnerSkillsBindInRootHome(t *testing.T) {
-	// /root/ARTEX is neither hidden nor an ancestor of /root: only the ARTEX-dir
+	// /root/FIELDSTONE is neither hidden nor an ancestor of /root: only the FIELDSTONE-dir
 	// check refuses it, because it holds data/ and keys/.
-	for _, src := range []string{"/root", "/", "/root/.ssh", "/root/.docker/x", "/root/.config/skills", "/root/ARTEX"} {
+	for _, src := range []string{"/root", "/", "/root/.ssh", "/root/.docker/x", "/root/.config/skills", "/root/FIELDSTONE"} {
 		t.Run(src, func(t *testing.T) {
-			got := skillsBinds(workerBindsIn(t, "/root/ARTEX", map[string]any{"Mounts": []mountPair{
+			got := skillsBinds(workerBindsIn(t, "/root/FIELDSTONE", map[string]any{"Mounts": []mountPair{
 				{Type: "bind", Source: src, Destination: "/app/skills"},
 			}}))
 			if len(got) != 0 {
@@ -243,8 +243,8 @@ func TestWorkerSkipsRunnerSkillsBindInRootHome(t *testing.T) {
 // a relative bind source would be read as a volume name.
 func TestWorkerSkipsRunnerSkillsWithoutAbsoluteSource(t *testing.T) {
 	for name, m := range map[string]mountPair{
-		"volume empty":    {Type: "volume", Name: "artex_skills"},
-		"volume relative": {Type: "volume", Name: "artex_skills", Source: "volumes/artex_skills/_data"},
+		"volume empty":    {Type: "volume", Name: "fieldstone_skills"},
+		"volume relative": {Type: "volume", Name: "fieldstone_skills", Source: "volumes/fieldstone_skills/_data"},
 		"bind empty":      {Type: "bind"},
 		"bind relative":   {Type: "bind", Source: "skills"},
 	} {
@@ -252,7 +252,7 @@ func TestWorkerSkipsRunnerSkillsWithoutAbsoluteSource(t *testing.T) {
 			m.Destination = "/app/skills"
 			got := skillsBinds(workerBindsForInspect(t, map[string]any{
 				"Mounts":     []mountPair{m},
-				"HostConfig": map[string]any{"Binds": []string{"artex_skills:/app/skills:ro"}},
+				"HostConfig": map[string]any{"Binds": []string{"fieldstone_skills:/app/skills:ro"}},
 			}))
 			if len(got) != 0 {
 				t.Fatalf("worker skills binds = %q, want none for source %q", got, m.Source)
@@ -305,13 +305,13 @@ func TestComposeRunnerSharesPanelSkills(t *testing.T) {
 	} {
 		t.Run(file, func(t *testing.T) {
 			services := load(file)
-			panelSrc, panelOpts, ok := skillsMount(services["artex"])
+			panelSrc, panelOpts, ok := skillsMount(services["fieldstone"])
 			if !ok || panelOpts != want.panelOpts {
-				t.Fatalf("artex mounts %s with opts %q (found %v), want %q", WorkerSkillsDir, panelOpts, ok, want.panelOpts)
+				t.Fatalf("fieldstone mounts %s with opts %q (found %v), want %q", WorkerSkillsDir, panelOpts, ok, want.panelOpts)
 			}
-			runnerSrc, runnerOpts, ok := skillsMount(services["artex-runner"])
+			runnerSrc, runnerOpts, ok := skillsMount(services["fieldstone-runner"])
 			if !ok || runnerSrc != panelSrc || runnerOpts != want.runnerOpts {
-				t.Fatalf("artex-runner mounts %q (opts %q) at %s, want the artex source %q with opts %q", runnerSrc, runnerOpts, WorkerSkillsDir, panelSrc, want.runnerOpts)
+				t.Fatalf("fieldstone-runner mounts %q (opts %q) at %s, want the fieldstone source %q with opts %q", runnerSrc, runnerOpts, WorkerSkillsDir, panelSrc, want.runnerOpts)
 			}
 		})
 	}

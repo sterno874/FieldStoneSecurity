@@ -96,7 +96,7 @@ func TestSanitizeKeepsTheMessageShape(t *testing.T) {
 		Severity:  "medium",
 		Summary:   "the q parameter is echoed unescaped",
 		Assets:    []string{"example.test"},
-		DetailURL: "https://artex.example/findings/11",
+		DetailURL: "https://fieldstone.example/findings/11",
 	}}, Batch: true, WindowMinutes: 30}
 	out := Sanitize(msg)
 	if out.Items[0].Name != msg.Items[0].Name || out.Items[0].Summary != msg.Items[0].Summary ||

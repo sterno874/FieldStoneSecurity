@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 	"gopkg.in/yaml.v3"
 )
 
@@ -1384,7 +1384,7 @@ func TestExpgraphSwitch(t *testing.T) {
 		for name, svc := range project.Services {
 			want := ""
 			if _, server := svc.Environment[db.PuctSchedulerEnv]; server {
-				want = "${ARTEX_EXPGRAPH:-on}"
+				want = "${FIELDSTONE_EXPGRAPH:-${ARTEX_EXPGRAPH:-on}}"
 			}
 			if got := svc.Environment[expgraphEnv]; got != want {
 				t.Errorf("%s: %s of %s is %q, want %q", file, expgraphEnv, name, got, want)

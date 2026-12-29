@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 function createHarness({
   serverUrl = "http://127.0.0.1:8787",
-  token = "artex-panel-jwt-secret",
+  token = "fieldstone-panel-jwt-secret",
   allowedHosts = "",
   redactHeaders = false,
   syncSession = undefined,
@@ -370,7 +370,7 @@ test("simultaneous normal (storeId 0, account_a) and incognito (storeId 1, accou
   // Verify exact server API contract on both initial session pushes.
   assert.equal(h.sessionPosts.length, 2);
   assert.equal(h.sessionPosts[0].url, "http://127.0.0.1:8787/api/traffic/sessions");
-  assert.equal(h.sessionPosts[0].headers.Authorization, "Bearer artex-panel-jwt-secret");
+  assert.equal(h.sessionPosts[0].headers.Authorization, "Bearer fieldstone-panel-jwt-secret");
   assert.deepEqual(h.sessionPosts[0].body, {
     label: "account_a",
     jar: "normal",
@@ -486,8 +486,8 @@ test("label validation rejects reserved, malformed, and colliding labels across 
 
 test("partitioned cookie filtering, panel origin exclusion, extension JWT exclusion, and partitionKey fallback", async () => {
   const h = createHarness({
-    serverUrl: "https://artex.corp",
-    token: "artex-super-secret-jwt",
+    serverUrl: "https://fieldstone.corp",
+    token: "fieldstone-super-secret-jwt",
     allowedHosts: "app.corp, *.svc.corp",
     rejectPartitionKey: true, // exercises older Chromium fallback to { domain, storeId }
     tabs: [{ id: 10, url: "https://app.corp/home", incognito: false }],
@@ -514,20 +514,20 @@ test("partitioned cookie filtering, panel origin exclusion, extension JWT exclus
         partitionKey: { topLevelSite: "https://tracker.unrelated.example" },
         storeId: "0",
       },
-      // Dropped: partitioned cookie whose topLevelSite is the ARTEX panel origin
+      // Dropped: partitioned cookie whose topLevelSite is the FIELDSTONE panel origin
       {
         name: "part_panel",
         value: "panel-part",
         domain: "app.corp",
         path: "/",
         hostOnly: true,
-        partitionKey: { topLevelSite: "https://artex.corp" },
+        partitionKey: { topLevelSite: "https://fieldstone.corp" },
         storeId: "0",
       },
-      // Dropped: cookie belonging to the ARTEX panel host
-      { name: "panel_sid", value: "panel-cookie", domain: "artex.corp", path: "/", hostOnly: true, storeId: "0" },
-      // Dropped: cookie carrying the extension's own ARTEX JWT
-      { name: "artex_token", value: "artex-super-secret-jwt", domain: "app.corp", path: "/", hostOnly: true, storeId: "0" },
+      // Dropped: cookie belonging to the FIELDSTONE panel host
+      { name: "panel_sid", value: "panel-cookie", domain: "fieldstone.corp", path: "/", hostOnly: true, storeId: "0" },
+      // Dropped: cookie carrying the extension's own FIELDSTONE JWT
+      { name: "artex_token", value: "fieldstone-super-secret-jwt", domain: "app.corp", path: "/", hostOnly: true, storeId: "0" },
       // Dropped: out-of-scope sibling host
       { name: "other_sid", value: "other-val", domain: "other.corp", path: "/", hostOnly: true, storeId: "0" },
       // Dropped: expired cookie
@@ -545,7 +545,7 @@ test("partitioned cookie filtering, panel origin exclusion, extension JWT exclus
 
   // Request carrying the extension's own JWT must NOT populate synced tokens.
   emitCdpSimple(h.cdpEvent, 10, "t1", "GET", "https://app.corp/leak", {
-    Authorization: "Bearer artex-super-secret-jwt",
+    Authorization: "Bearer fieldstone-super-secret-jwt",
     "X-CSRF-Token": "should-not-stick-with-panel-jwt",
   });
   await new Promise((r) => setTimeout(r, 450));
@@ -685,7 +685,7 @@ test("stop and disconnectSession revoke server session via DELETE and wipe in-me
   assert.equal(disc.ok, true);
   assert.equal(h.sessionDeletes.length, 1);
   assert.equal(h.sessionDeletes[0].url, "http://127.0.0.1:8787/api/traffic/sessions/qa_tester");
-  assert.equal(h.sessionDeletes[0].headers.Authorization, "Bearer artex-panel-jwt-secret");
+  assert.equal(h.sessionDeletes[0].headers.Authorization, "Bearer fieldstone-panel-jwt-secret");
 
   const stMid = await h.send({ type: "getState" });
   assert.equal(stMid.capturing, true);
@@ -718,7 +718,7 @@ test("stop and disconnectSession revoke server session via DELETE and wipe in-me
   await h.send({ type: "stop" });
   assert.equal(h.sessionDeletes.length, 2, "stop must still revoke against the validated pinned server");
   assert.equal(h.sessionDeletes[1].url, "http://127.0.0.1:8787/api/traffic/sessions/qa_tester");
-  assert.equal(h.sessionDeletes[1].headers.Authorization, "Bearer artex-panel-jwt-secret");
+  assert.equal(h.sessionDeletes[1].headers.Authorization, "Bearer fieldstone-panel-jwt-secret");
   assert.equal(
     h.allFetches.some((f) => f.url.includes("attacker.example")),
     false,
@@ -806,7 +806,7 @@ test("chrome.debugger.attach failure errors without webRequest, and falls back +
     tabId: 10,
     method: "GET",
     url: "https://app.example.com/leak",
-    requestHeaders: [{ name: "Authorization", value: "Bearer artex-panel-jwt-secret" }],
+    requestHeaders: [{ name: "Authorization", value: "Bearer fieldstone-panel-jwt-secret" }],
   });
   h.listeners.webRequest.onCompleted({ requestId: "wr-jwt", tabId: 10, statusCode: 200, responseHeaders: [] });
 
@@ -1413,7 +1413,7 @@ test("out-of-order request completion preserves newer token observations", async
 
 test("CDP request with X-CSRF-Token in base headers and extension JWT in ExtraInfo Cookie never admits X-CSRF-Token", async () => {
   const h = createHarness({
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
   });
@@ -1444,7 +1444,7 @@ test("CDP request with X-CSRF-Token in base headers and extension JWT in ExtraIn
   h.cdpEvent(10, "Network.requestWillBeSentExtraInfo", {
     requestId: "leak-1",
     headers: {
-      Cookie: "artex_token=artex-panel-jwt-secret",
+      Cookie: "artex_token=fieldstone-panel-jwt-secret",
       "X-CSRF-Token": "must-not-leak-csrf",
     },
   });
@@ -1628,7 +1628,7 @@ test("popup.js tracks retryError separately from localError and clears retryErro
   assert.match(elements.get("error").textContent, /Plain http:\/\//);
 
   // Saving a valid URL clears localError, and retryError is already gone so error banner is empty.
-  elements.get("serverUrl").value = "https://artex.example";
+  elements.get("serverUrl").value = "https://fieldstone.example";
   await elements.get("save").click();
   assert.equal(elements.get("error").textContent, "");
 });
@@ -1776,7 +1776,7 @@ test("stale pending request cannot re-insert an older token after newer value wa
 test("MV3 service-worker restart restores webRequest fallback capture and upgrades cleanly without persisting secrets", async () => {
   const sharedLocalStore = {
     serverUrl: "http://127.0.0.1:8787",
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     allowedHosts: "app.example.com",
     redactHeaders: true,
     syncSession: true,
@@ -1840,11 +1840,11 @@ test("MV3 service-worker restart restores webRequest fallback capture and upgrad
   assert.equal(vm1.postedExchanges[0].requestHeaders.Authorization, "[REDACTED]");
 
   // Verify chrome.storage.session and chrome.storage.local NEVER hold target secrets
-  // (and chrome.storage.session NEVER holds the ARTEX panel JWT).
+  // (and chrome.storage.session NEVER holds the FIELDSTONE panel JWT).
   const sessionDump1 = JSON.stringify(sharedSessionStore);
   assert.equal(sessionDump1.includes("secret-wr-cookie"), false, "cookie value must never be in chrome.storage.session");
   assert.equal(sessionDump1.includes("secret-wr1-tok"), false, "token value must never be in chrome.storage.session");
-  assert.equal(sessionDump1.includes("artex-panel-jwt-secret"), false, "ARTEX JWT must never be in chrome.storage.session");
+  assert.equal(sessionDump1.includes("fieldstone-panel-jwt-secret"), false, "FIELDSTONE JWT must never be in chrome.storage.session");
   const localDump1 = JSON.stringify(sharedLocalStore);
   assert.equal(localDump1.includes("secret-wr-cookie"), false, "cookie value must never be in chrome.storage.local");
   assert.equal(localDump1.includes("secret-wr1-tok"), false, "token value must never be in chrome.storage.local");
@@ -1885,13 +1885,13 @@ test("MV3 service-worker restart restores webRequest fallback capture and upgrad
     responseHeaders: [{ name: "Content-Type", value: "application/json" }],
   });
 
-  // Request carrying the ARTEX panel JWT after restart must still be excluded using reloaded config token.
+  // Request carrying the FIELDSTONE panel JWT after restart must still be excluded using reloaded config token.
   vm2.listeners.webRequest.onBeforeSendHeaders({
     requestId: "wr-jwt",
     tabId: 10,
     method: "GET",
     url: "https://app.example.com/api/leak",
-    requestHeaders: [{ name: "Authorization", value: "Bearer artex-panel-jwt-secret" }],
+    requestHeaders: [{ name: "Authorization", value: "Bearer fieldstone-panel-jwt-secret" }],
   });
   vm2.listeners.webRequest.onCompleted({
     requestId: "wr-jwt",
@@ -1933,7 +1933,7 @@ test("MV3 service-worker restart restores webRequest fallback capture and upgrad
   const sessionDump2 = JSON.stringify(sharedSessionStore);
   assert.equal(sessionDump2.includes("secret-wr-cookie"), false);
   assert.equal(sessionDump2.includes("secret-wr2-tok"), false);
-  assert.equal(sessionDump2.includes("artex-panel-jwt-secret"), false);
+  assert.equal(sessionDump2.includes("fieldstone-panel-jwt-secret"), false);
 
   // Navigation complete on restarted worker upgrades cleanly to debugger mode!
   vm2.listeners.tabUpdated(10, { status: "complete" });
@@ -2008,7 +2008,7 @@ test("MV3 service-worker restart restores webRequest fallback capture and upgrad
 
 test("CDP observes approved token headers on open streaming requests as soon as ExtraInfo arrives while rejecting JWT-bearing ExtraInfo", async () => {
   const h = createHarness({
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
   });
@@ -2059,7 +2059,7 @@ test("CDP observes approved token headers on open streaming requests as soon as 
   h.cdpEvent(10, "Network.requestWillBeSentExtraInfo", {
     requestId: "sse-jwt",
     headers: {
-      Cookie: "artex_token=artex-panel-jwt-secret",
+      Cookie: "artex_token=fieldstone-panel-jwt-secret",
       "X-Api-Key": "blocked-companion-key",
     },
   });
@@ -2510,13 +2510,13 @@ test("cached redirect hop without ExtraInfo never steals early ExtraInfo tokens 
 test("restarting after a failed stop flushes retained queue to the previous owner's destination before starting the new session", async () => {
   let failOldIngest = true;
   const h = createHarness({
-    serverUrl: "https://artex-old.example",
+    serverUrl: "https://fieldstone-old.example",
     token: "old-panel-jwt",
     redactHeaders: true,
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
     onFetch: async (url, init, defaultFetch) => {
-      if (url === "https://artex-old.example/api/traffic/ingest" && failOldIngest) {
+      if (url === "https://fieldstone-old.example/api/traffic/ingest" && failOldIngest) {
         return {
           ok: false,
           status: 503,
@@ -2545,8 +2545,8 @@ test("restarting after a failed stop flushes retained queue to the previous owne
   assert.equal(stAfterStop.queued, 2, "failed stop must retain both exchanges in prev.queue");
   assert.equal(h.ingestCalls.length, 0);
 
-  // Switch configured destination to a NEW ARTEX server/token/redaction policy, and bring the OLD server back up.
-  h.store.serverUrl = "https://artex-new.example";
+  // Switch configured destination to a NEW FIELDSTONE server/token/redaction policy, and bring the OLD server back up.
+  h.store.serverUrl = "https://fieldstone-new.example";
   h.store.token = "new-panel-jwt";
   h.store.redactHeaders = false;
   failOldIngest = false;
@@ -2557,7 +2557,7 @@ test("restarting after a failed stop flushes retained queue to the previous owne
   assert.equal(startedNew.label, "sess_new");
 
   assert.equal(h.ingestCalls.length, 1, "retained queue must be flushed before replacing prev owner");
-  assert.equal(h.ingestCalls[0].url, "https://artex-old.example/api/traffic/ingest");
+  assert.equal(h.ingestCalls[0].url, "https://fieldstone-old.example/api/traffic/ingest");
   assert.equal(h.ingestCalls[0].headers.Authorization, "Bearer old-panel-jwt");
   assert.deepEqual(
     h.ingestCalls[0].body.exchanges.map((e) => e.url),
@@ -2570,7 +2570,7 @@ test("restarting after a failed stop flushes retained queue to the previous owne
   );
 
   // Session 2 synced to the NEW destination and captures new traffic to the NEW destination without redaction.
-  assert.equal(h.sessionPosts.at(-1).url, "https://artex-new.example/api/traffic/sessions");
+  assert.equal(h.sessionPosts.at(-1).url, "https://fieldstone-new.example/api/traffic/sessions");
   assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer new-panel-jwt");
   emitCdpSimple(h.cdpEvent, 10, "new-1", "GET", "https://app.example.com/api/third", {
     Authorization: "Bearer new-app-tok",
@@ -2579,7 +2579,7 @@ test("restarting after a failed stop flushes retained queue to the previous owne
   await h.send({ type: "stop" });
 
   assert.equal(h.ingestCalls.length, 2);
-  assert.equal(h.ingestCalls[1].url, "https://artex-new.example/api/traffic/ingest");
+  assert.equal(h.ingestCalls[1].url, "https://fieldstone-new.example/api/traffic/ingest");
   assert.equal(h.ingestCalls[1].headers.Authorization, "Bearer new-panel-jwt");
   assert.deepEqual(
     h.ingestCalls[1].body.exchanges.map((e) => e.url),
@@ -2600,12 +2600,12 @@ test("failed retained-queue flush on restart aborts start, preserves prev.queue,
   let oldIngestAttempts = 0;
 
   const h = createHarness({
-    serverUrl: "https://artex-old.example",
+    serverUrl: "https://fieldstone-old.example",
     token: "old-panel-jwt",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
     onFetch: async (url, init, defaultFetch) => {
-      if (url === "https://artex-old.example/api/traffic/ingest") {
+      if (url === "https://fieldstone-old.example/api/traffic/ingest") {
         oldIngestAttempts++;
         if (gateNextOldIngest) {
           gateNextOldIngest = false;
@@ -2636,7 +2636,7 @@ test("failed retained-queue flush on restart aborts start, preserves prev.queue,
   assert.equal((await h.send({ type: "getState" })).queued, 1);
 
   // Switch configured destination, then restart while old server is STILL failing (gated so we can test concurrency).
-  h.store.serverUrl = "https://artex-new.example";
+  h.store.serverUrl = "https://fieldstone-new.example";
   h.store.token = "new-panel-jwt";
   gateNextOldIngest = true;
 
@@ -2660,7 +2660,7 @@ test("failed retained-queue flush on restart aborts start, preserves prev.queue,
   // prev owner and its retained queue MUST remain intact; no debugger attach or new-server session sync happened.
   assert.equal(h.attachCalls.length, 1, "failed retained-queue flush must not attach debugger for a new session");
   assert.equal(
-    h.sessionPosts.some((p) => p.url.startsWith("https://artex-new.example")),
+    h.sessionPosts.some((p) => p.url.startsWith("https://fieldstone-new.example")),
     false,
     "failed restart must not sync to the new server"
   );
@@ -2676,13 +2676,13 @@ test("failed retained-queue flush on restart aborts start, preserves prev.queue,
   assert.equal(recoveredStart.ok, true);
   assert.equal(h.attachCalls.length, 2);
   assert.equal(h.ingestCalls.length, 1);
-  assert.equal(h.ingestCalls[0].url, "https://artex-old.example/api/traffic/ingest");
+  assert.equal(h.ingestCalls[0].url, "https://fieldstone-old.example/api/traffic/ingest");
   assert.equal(h.ingestCalls[0].headers.Authorization, "Bearer old-panel-jwt");
   assert.deepEqual(
     h.ingestCalls[0].body.exchanges.map((e) => e.url),
     ["https://app.example.com/api/keep"]
   );
-  assert.equal(h.sessionPosts.at(-1).url, "https://artex-new.example/api/traffic/sessions");
+  assert.equal(h.sessionPosts.at(-1).url, "https://fieldstone-new.example/api/traffic/sessions");
 
   await h.send({ type: "stop" });
 });
@@ -2773,7 +2773,7 @@ test("top-level tab navigation and service-worker restoration refresh partition 
   // before triggering the restored session sync.
   const sharedLocalStore = {
     serverUrl: "http://127.0.0.1:8787",
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     allowedHosts: "a.example, b.example, shared.example",
     redactHeaders: false,
     syncSession: true,
@@ -2888,18 +2888,18 @@ test("active flush and failed-stop retry stay pinned to the capture session's de
   const serverBAttempts = [];
 
   const h = createHarness({
-    serverUrl: "https://artex-a.example",
+    serverUrl: "https://fieldstone-a.example",
     token: "token-a",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
     onFetch: async (url, init, defaultFetch) => {
-      if (url === "https://artex-a.example/api/traffic/ingest") {
+      if (url === "https://fieldstone-a.example/api/traffic/ingest") {
         serverAAttempts.push({ url, auth: init.headers?.Authorization, body: JSON.parse(init.body) });
         if (failServerA) {
           return { ok: false, status: 503, text: async () => "server A down", json: async () => ({}) };
         }
       }
-      if (url === "https://artex-b.example/api/traffic/ingest") {
+      if (url === "https://fieldstone-b.example/api/traffic/ingest") {
         serverBAttempts.push({ url, auth: init.headers?.Authorization, body: JSON.parse(init.body) });
       }
       return defaultFetch(url, init);
@@ -2912,7 +2912,7 @@ test("active flush and failed-stop retry stay pinned to the capture session's de
   await new Promise((r) => setTimeout(r, 20));
 
   // Switch configured destination to valid Server B mid-capture before pressing Stop.
-  h.store.serverUrl = "https://artex-b.example";
+  h.store.serverUrl = "https://fieldstone-b.example";
   h.store.token = "token-b";
 
   // Attempt 1 (Stop) MUST still target Server A with token-a (never jumping to Server B).
@@ -2931,14 +2931,14 @@ test("active flush and failed-stop retry stay pinned to the capture session's de
   assert.equal(serverBAttempts.length, 0, "retained retry must stay pinned to Server A");
   assert.deepEqual(
     h.ingestCalls.map((c) => `${c.url}|${c.headers.Authorization}`),
-    ["https://artex-a.example/api/traffic/ingest|Bearer token-a"]
+    ["https://fieldstone-a.example/api/traffic/ingest|Bearer token-a"]
   );
 });
 
 test("retained work adopts a replacement token for the same destination without sending another server's token", async () => {
   const attempts = [];
   const h = createHarness({
-    serverUrl: "https://artex-a.example:443",
+    serverUrl: "https://fieldstone-a.example:443",
     token: "expired-jwt-a",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
@@ -2963,33 +2963,33 @@ test("retained work adopts a replacement token for the same destination without 
   assert.equal((await h.send({ type: "getState" })).queued, 1);
 
   // 1. Different server B + token B saved -> retry MUST NOT send token B to Server A.
-  h.store.serverUrl = "https://artex-b.example";
+  h.store.serverUrl = "https://fieldstone-b.example";
   h.store.token = "secret-jwt-b";
   const stillFailed = await h.send({ type: "flushNow" });
   assert.equal(stillFailed.queued, 1);
   assert.equal(attempts.length, 2);
-  assert.equal(attempts[1].url, "https://artex-a.example:443/api/traffic/ingest");
+  assert.equal(attempts[1].url, "https://fieldstone-a.example:443/api/traffic/ingest");
   assert.equal(attempts[1].auth, "Bearer expired-jwt-a");
 
   // 2. Same canonical destination with empty token -> keeps using retained token (does not wipe it).
-  h.store.serverUrl = "https://ARTEX-A.example/";
+  h.store.serverUrl = "https://FIELDSTONE-A.example/";
   h.store.token = "";
   await h.send({ type: "flushNow" });
   assert.equal(attempts.length, 3);
   assert.equal(attempts[2].auth, "Bearer expired-jwt-a");
 
   // 3. Same canonical destination (different casing/trailing slash/default port) with fresh token -> succeeds!
-  h.store.serverUrl = "https://ARTEX-A.example/";
+  h.store.serverUrl = "https://FIELDSTONE-A.example/";
   h.store.token = "fresh-jwt-a";
   const recovered = await h.send({ type: "flushNow" });
   assert.equal(recovered.queued, 0);
   assert.equal(recovered.lastError, "");
   assert.equal(attempts.length, 4);
-  assert.equal(attempts[3].url, "https://artex-a.example:443/api/traffic/ingest");
+  assert.equal(attempts[3].url, "https://fieldstone-a.example:443/api/traffic/ingest");
   assert.equal(attempts[3].auth, "Bearer fresh-jwt-a");
 
   // 4. Same replacement-token recovery also unblocks start() after a 401 failed stop.
-  h.store.serverUrl = "https://artex-a.example:443";
+  h.store.serverUrl = "https://fieldstone-a.example:443";
   h.store.token = "expired-jwt-a";
   assert.equal((await h.send({ type: "start", label: "rot_tok2" })).ok, true);
   emitCdpSimple(h.cdpEvent, 10, "r-2", "GET", "https://app.example.com/api/item2");
@@ -2997,7 +2997,7 @@ test("retained work adopts a replacement token for the same destination without 
   await h.send({ type: "stop" });
   assert.equal((await h.send({ type: "getState" })).queued, 1);
 
-  h.store.serverUrl = "https://artex-a.example/";
+  h.store.serverUrl = "https://fieldstone-a.example/";
   h.store.token = "fresh-jwt-a";
   const restarted = await h.send({ type: "start", label: "rot_tok3" });
   assert.equal(restarted.ok, true);
@@ -3007,7 +3007,7 @@ test("retained work adopts a replacement token for the same destination without 
   await h.send({ type: "stop" });
 });
 
-test("flushing retained work strips current config panel origin and ARTEX JWT before posting to previous destination", async () => {
+test("flushing retained work strips current config panel origin and FIELDSTONE JWT before posting to previous destination", async () => {
   const h = createHarness({
     serverUrl: "https://panel-a.example.com",
     token: "jwt-panel-a-secret",
@@ -3065,12 +3065,12 @@ test("debugger detach during an in-flight manual flush retains ingest context fo
   const serverBAttempts = [];
 
   const h = createHarness({
-    serverUrl: "https://artex-a.example",
+    serverUrl: "https://fieldstone-a.example",
     token: "token-a",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
     onFetch: async (url, init, defaultFetch) => {
-      if (url === "https://artex-a.example/api/traffic/ingest") {
+      if (url === "https://fieldstone-a.example/api/traffic/ingest") {
         serverAAttempts.push({ auth: init.headers?.Authorization, body: JSON.parse(init.body) });
         if (gateFetch) {
           gateFetch = false;
@@ -3082,7 +3082,7 @@ test("debugger detach during an in-flight manual flush retains ingest context fo
           return { ok: false, status: 503, text: async () => "transient failure", json: async () => ({}) };
         }
       }
-      if (url === "https://artex-b.example/api/traffic/ingest") {
+      if (url === "https://fieldstone-b.example/api/traffic/ingest") {
         serverBAttempts.push({ auth: init.headers?.Authorization, body: JSON.parse(init.body) });
       }
       return defaultFetch(url, init);
@@ -3104,7 +3104,7 @@ test("debugger detach during an in-flight manual flush retains ingest context fo
   await new Promise((r) => setTimeout(r, 10));
 
   // Switch configured destination to Server B before the in-flight flush settles with 503.
-  h.store.serverUrl = "https://artex-b.example";
+  h.store.serverUrl = "https://fieldstone-b.example";
   h.store.token = "token-b";
 
   releaseFetch();
@@ -3121,7 +3121,7 @@ test("debugger detach during an in-flight manual flush retains ingest context fo
   assert.equal(serverBAttempts.length, 0, "retry after detach during flushInFlight must never leak to Server B");
 
   // Part 2: In-flight manual flush SUCCEEDS after detach -> idle state drains and clears retainedIngest cleanly.
-  h.store.serverUrl = "https://artex-a.example";
+  h.store.serverUrl = "https://fieldstone-a.example";
   h.store.token = "token-a";
   gateFetch = true;
   releaseFetch = null;
@@ -3133,7 +3133,7 @@ test("debugger detach during an in-flight manual flush retains ingest context fo
   await new Promise((r) => setTimeout(r, 15));
   h.listeners.debuggerDetach({ tabId: 10 });
   await new Promise((r) => setTimeout(r, 10));
-  h.store.serverUrl = "https://artex-b.example";
+  h.store.serverUrl = "https://fieldstone-b.example";
   h.store.token = "token-b";
   releaseFetch();
   const afterOk = await flushOkP;
@@ -3157,7 +3157,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
   let failOld = false;
 
   const h = createHarness({
-    serverUrl: "https://artex-old.example",
+    serverUrl: "https://fieldstone-old.example",
     token: "old-panel-jwt",
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [{ name: "sid", value: "s1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" }],
@@ -3172,7 +3172,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
       return undefined;
     },
     onFetch: async (url, init, defaultFetch) => {
-      if (url === "https://artex-old.example/api/traffic/ingest" && failOld) {
+      if (url === "https://fieldstone-old.example/api/traffic/ingest" && failOld) {
         return { ok: false, status: 503, text: async () => "old server busy", json: async () => ({}) };
       }
       return defaultFetch(url, init);
@@ -3192,7 +3192,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
   h.listeners.debuggerDetach({ tabId: 10 });
   await new Promise((r) => setTimeout(r, 10));
 
-  h.store.serverUrl = "https://artex-new.example";
+  h.store.serverUrl = "https://fieldstone-new.example";
   h.store.token = "new-panel-jwt";
 
   const startNewP = h.send({ type: "start", label: "sess_new" });
@@ -3204,7 +3204,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
   assert.equal(startedNew.ok, true);
   assert.equal(h.attachCalls.length, 2);
   assert.equal(h.ingestCalls.length, 1);
-  assert.equal(h.ingestCalls[0].url, "https://artex-old.example/api/traffic/ingest");
+  assert.equal(h.ingestCalls[0].url, "https://fieldstone-old.example/api/traffic/ingest");
   assert.equal(h.ingestCalls[0].headers.Authorization, "Bearer old-panel-jwt");
   assert.deepEqual(
     h.ingestCalls[0].body.exchanges.map((e) => `${e.url}|${e.responseBody}`),
@@ -3216,7 +3216,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
   await h.send({ type: "stop" });
 
   // Part 2: Failure path — pending exchange resolves into queue, flush to old server fails -> start aborts keeping both exchanges intact.
-  h.store.serverUrl = "https://artex-old.example";
+  h.store.serverUrl = "https://fieldstone-old.example";
   h.store.token = "old-panel-jwt";
   gateBodyFor = "pending-2";
   releaseBody = null;
@@ -3231,7 +3231,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
   h.listeners.debuggerDetach({ tabId: 10 });
   await new Promise((r) => setTimeout(r, 10));
 
-  h.store.serverUrl = "https://artex-new.example";
+  h.store.serverUrl = "https://fieldstone-new.example";
   h.store.token = "new-panel-jwt";
   const failedRestartP = h.send({ type: "start", label: "sess_blocked" });
   await new Promise((r) => setTimeout(r, 15));
@@ -3255,7 +3255,7 @@ test("start drains pending accepted exchanges alongside retained queue work befo
 test("service-worker restart reports lost queued exchanges in lastError instead of silently resetting queued to 0", async () => {
   const sharedLocalStore = {
     serverUrl: "http://127.0.0.1:8787",
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     allowedHosts: "app.example.com",
     redactHeaders: false,
     syncSession: true,
@@ -3538,7 +3538,7 @@ test("session sync and revocation stay pinned to capture destination without lea
 
 test("session sync and revocation adopt a replacement token for the same canonical destination", async () => {
   const h = createHarness({
-    serverUrl: "https://artex-a.example:443",
+    serverUrl: "https://fieldstone-a.example:443",
     token: "token-a1",
     syncSession: true,
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
@@ -3552,53 +3552,53 @@ test("session sync and revocation adopt a replacement token for the same canonic
   // Start capture on Server A with token-a1.
   assert.equal((await h.send({ type: "start", label: "rot_sess" })).ok, true);
   assert.equal(h.sessionPosts.length, 1);
-  assert.equal(h.sessionPosts[0].url, "https://artex-a.example:443/api/traffic/sessions");
+  assert.equal(h.sessionPosts[0].url, "https://fieldstone-a.example:443/api/traffic/sessions");
   assert.equal(h.sessionPosts[0].headers.Authorization, "Bearer token-a1");
 
   // Rotate token to token-a2 for the SAME canonical Server A (different casing, trailing slash, default port).
-  h.store.serverUrl = "https://ARTEX-A.example/";
+  h.store.serverUrl = "https://FIELDSTONE-A.example/";
   h.store.token = "token-a2";
 
   const syncRes = await h.send({ type: "syncNow" });
   assert.equal(syncRes.ok, true);
   assert.equal(h.sessionPosts.length, 2);
-  assert.equal(h.sessionPosts[1].url, "https://artex-a.example:443/api/traffic/sessions");
+  assert.equal(h.sessionPosts[1].url, "https://fieldstone-a.example:443/api/traffic/sessions");
   assert.equal(h.sessionPosts[1].headers.Authorization, "Bearer token-a2");
   assert.deepEqual(
     h.sessionPosts[1].body.cookies.map((c) => c.name),
     ["sid"],
-    "both old and rotated ARTEX tokens must be excluded from synced cookies"
+    "both old and rotated FIELDSTONE tokens must be excluded from synced cookies"
   );
 
   // Stop uses replacement token-a2 against Server A.
   await h.send({ type: "stop" });
   assert.equal(h.sessionDeletes.length, 1);
-  assert.equal(h.sessionDeletes[0].url, "https://artex-a.example:443/api/traffic/sessions/rot_sess");
+  assert.equal(h.sessionDeletes[0].url, "https://fieldstone-a.example:443/api/traffic/sessions/rot_sess");
   assert.equal(h.sessionDeletes[0].headers.Authorization, "Bearer token-a2");
 
   // Verify updated owner.token persists if settings later switch to Server B before stop:
   // start with token-a1 -> rotate to token-a2 + syncNow -> switch to Server B (token-b) -> stop uses token-a2 against A!
-  h.store.serverUrl = "https://artex-a.example:443";
+  h.store.serverUrl = "https://fieldstone-a.example:443";
   h.store.token = "token-a1";
   assert.equal((await h.send({ type: "start", label: "rot_then_switch" })).ok, true);
-  h.store.serverUrl = "https://ARTEX-A.example/";
+  h.store.serverUrl = "https://FIELDSTONE-A.example/";
   h.store.token = "token-a2";
   assert.equal((await h.send({ type: "syncNow" })).ok, true);
   assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer token-a2");
 
-  h.store.serverUrl = "https://artex-b.example";
+  h.store.serverUrl = "https://fieldstone-b.example";
   h.store.token = "token-b";
   await h.send({ type: "stop" });
   assert.equal(h.sessionDeletes.length, 2);
-  assert.equal(h.sessionDeletes[1].url, "https://artex-a.example:443/api/traffic/sessions/rot_then_switch");
+  assert.equal(h.sessionDeletes[1].url, "https://fieldstone-a.example:443/api/traffic/sessions/rot_then_switch");
   assert.equal(h.sessionDeletes[1].headers.Authorization, "Bearer token-a2");
-  assert.equal(h.allFetches.some((f) => f.url.includes("artex-b.example")), false);
+  assert.equal(h.allFetches.some((f) => f.url.includes("fieldstone-b.example")), false);
 });
 
 test("queue-loss notice persists across consecutive service-worker restarts until a new capture starts", async () => {
   const sharedLocalStore = {
     serverUrl: "http://127.0.0.1:8787",
-    token: "artex-panel-jwt-secret",
+    token: "fieldstone-panel-jwt-secret",
     allowedHosts: "app.example.com",
     redactHeaders: false,
     syncSession: true,
@@ -3675,34 +3675,34 @@ test("queue-loss notice persists across consecutive service-worker restarts unti
   assert.equal(afterCleanRestart.lastError, "");
 });
 
-test("replacing the ARTEX submission token preserves prior token exclusions across subsequent syncs and traffic capture", async () => {
+test("replacing the FIELDSTONE submission token preserves prior token exclusions across subsequent syncs and traffic capture", async () => {
   const h = createHarness({
-    serverUrl: "https://artex-a.example:443",
-    token: "artex-token-t1",
+    serverUrl: "https://fieldstone-a.example:443",
+    token: "fieldstone-token-t1",
     redactHeaders: false,
     syncSession: true,
     tabs: [{ id: 10, url: "https://app.example.com/", incognito: false }],
     cookies: [
       { name: "sid", value: "ordinary-cookie", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" },
-      { name: "t1_cookie", value: "artex-token-t1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" },
-      { name: "t2_cookie", value: "artex-token-t2", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" },
+      { name: "t1_cookie", value: "fieldstone-token-t1", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" },
+      { name: "t2_cookie", value: "fieldstone-token-t2", domain: "app.example.com", path: "/", hostOnly: true, storeId: "0" },
     ],
   });
 
   // Start CDP capture with T1.
   assert.equal((await h.send({ type: "start", label: "keep_t1_excl" })).ok, true);
   assert.equal(h.sessionPosts.length, 1);
-  assert.equal(h.sessionPosts[0].headers.Authorization, "Bearer artex-token-t1");
+  assert.equal(h.sessionPosts[0].headers.Authorization, "Bearer fieldstone-token-t1");
 
   // Rotate to T2 for the SAME canonical server.
-  h.store.serverUrl = "https://ARTEX-A.example/";
-  h.store.token = "artex-token-t2";
+  h.store.serverUrl = "https://FIELDSTONE-A.example/";
+  h.store.token = "fieldstone-token-t2";
 
   // syncNow #1 adopts T2 as owner.token and excludes BOTH T1 and T2 cookies.
   const sync1 = await h.send({ type: "syncNow" });
   assert.equal(sync1.ok, true);
   assert.equal(h.sessionPosts.length, 2);
-  assert.equal(h.sessionPosts[1].headers.Authorization, "Bearer artex-token-t2");
+  assert.equal(h.sessionPosts[1].headers.Authorization, "Bearer fieldstone-token-t2");
   assert.deepEqual(
     h.sessionPosts[1].body.cookies.map((c) => `${c.name}=${c.value}`),
     ["sid=ordinary-cookie"],
@@ -3712,7 +3712,7 @@ test("replacing the ARTEX submission token preserves prior token exclusions acro
   // After T2 has replaced owner.token: emit an in-scope request carrying T1 in Authorization,
   // an in-scope request carrying T1 in ExtraInfo Cookie, and an ordinary in-scope request.
   emitCdpSimple(h.cdpEvent, 10, "leak-t1-auth", "GET", "https://app.example.com/api/leak-t1", {
-    Authorization: "Bearer artex-token-t1",
+    Authorization: "Bearer fieldstone-token-t1",
     "X-CSRF-Token": "dropped-with-t1",
   });
   h.cdpEvent(10, "Network.requestWillBeSent", {
@@ -3721,7 +3721,7 @@ test("replacing the ARTEX submission token preserves prior token exclusions acro
   });
   h.cdpEvent(10, "Network.requestWillBeSentExtraInfo", {
     requestId: "leak-t1-extra",
-    headers: { Cookie: "artex_jwt=artex-token-t1" },
+    headers: { Cookie: "fieldstone_jwt=fieldstone-token-t1" },
   });
   h.cdpEvent(10, "Network.responseReceived", {
     requestId: "leak-t1-extra",
@@ -3743,7 +3743,7 @@ test("replacing the ARTEX submission token preserves prior token exclusions acro
   const sync2 = await h.send({ type: "syncNow" });
   assert.equal(sync2.ok, true);
   assert.equal(h.sessionPosts.length, 3);
-  assert.equal(h.sessionPosts[2].headers.Authorization, "Bearer artex-token-t2");
+  assert.equal(h.sessionPosts[2].headers.Authorization, "Bearer fieldstone-token-t2");
   assert.deepEqual(
     h.sessionPosts[2].body.cookies.map((c) => `${c.name}=${c.value}`),
     ["sid=ordinary-cookie"],
@@ -3758,44 +3758,44 @@ test("replacing the ARTEX submission token preserves prior token exclusions acro
   // Queue an exchange carrying T3 before T3 is configured, then rotate T2 -> T3 -> T4
   // so T3 is a replaced intermediate token (neither owner.token nor cfg.token) when Stop flushes!
   emitCdpSimple(h.cdpEvent, 10, "queued-t3-later", "GET", "https://app.example.com/api/queued-later-t3", {
-    "X-CSRF-Token": "artex-token-t3",
+    "X-CSRF-Token": "fieldstone-token-t3",
   });
   await new Promise((r) => setTimeout(r, 25));
-  h.store.token = "artex-token-t3";
+  h.store.token = "fieldstone-token-t3";
   assert.equal((await h.send({ type: "syncNow" })).ok, true);
-  assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer artex-token-t3");
+  assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer fieldstone-token-t3");
   assert.deepEqual(
     h.sessionPosts.at(-1).body.tokens.map((t) => `${t.name}=${t.value}`),
     ["Authorization=Bearer target-app-token"],
     "previously observed token matching newly rotated T3 must be excluded on syncNow #3"
   );
-  h.store.token = "artex-token-t4";
+  h.store.token = "fieldstone-token-t4";
   assert.equal((await h.send({ type: "syncNow" })).ok, true);
-  assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer artex-token-t4");
+  assert.equal(h.sessionPosts.at(-1).headers.Authorization, "Bearer fieldstone-token-t4");
 
   // Stop flushes ONLY the ordinary request to /api/traffic/ingest with T4;
   // T1 requests were dropped at capture time and the queued T3 request is stripped by flushOnce!
   await h.send({ type: "stop" });
   assert.equal(h.ingestCalls.length, 1);
-  assert.equal(h.ingestCalls[0].headers.Authorization, "Bearer artex-token-t4");
+  assert.equal(h.ingestCalls[0].headers.Authorization, "Bearer fieldstone-token-t4");
   assert.deepEqual(
     h.postedExchanges.map((e) => e.url),
     ["https://app.example.com/api/ok"]
   );
   const postedDump = JSON.stringify(h.postedExchanges);
-  assert.equal(postedDump.includes("artex-token-t1"), false, "T1 must never appear in posted exchanges");
-  assert.equal(postedDump.includes("artex-token-t2"), false, "T2 must never appear in posted exchanges");
-  assert.equal(postedDump.includes("artex-token-t3"), false, "replaced T3 must be stripped by flushOnce");
-  assert.equal(postedDump.includes("artex-token-t4"), false, "T4 must never appear in posted exchanges");
+  assert.equal(postedDump.includes("fieldstone-token-t1"), false, "T1 must never appear in posted exchanges");
+  assert.equal(postedDump.includes("fieldstone-token-t2"), false, "T2 must never appear in posted exchanges");
+  assert.equal(postedDump.includes("fieldstone-token-t3"), false, "replaced T3 must be stripped by flushOnce");
+  assert.equal(postedDump.includes("fieldstone-token-t4"), false, "T4 must never appear in posted exchanges");
   const sessionDump = JSON.stringify(h.sessionStorageWrites);
-  assert.equal(sessionDump.includes("artex-token-t1"), false, "excludedTokens must never be persisted to storage");
-  assert.equal(sessionDump.includes("artex-token-t2"), false, "excludedTokens must never be persisted to storage");
-  assert.equal(sessionDump.includes("artex-token-t3"), false, "excludedTokens must never be persisted to storage");
-  assert.equal(sessionDump.includes("artex-token-t4"), false, "excludedTokens must never be persisted to storage");
+  assert.equal(sessionDump.includes("fieldstone-token-t1"), false, "excludedTokens must never be persisted to storage");
+  assert.equal(sessionDump.includes("fieldstone-token-t2"), false, "excludedTokens must never be persisted to storage");
+  assert.equal(sessionDump.includes("fieldstone-token-t3"), false, "excludedTokens must never be persisted to storage");
+  assert.equal(sessionDump.includes("fieldstone-token-t4"), false, "excludedTokens must never be persisted to storage");
 
   // Also verify webRequest fallback mode preserves T1 exclusion after rotating T1 -> T2.
   const hWr = createHarness({
-    serverUrl: "https://artex-a.example:443",
+    serverUrl: "https://fieldstone-a.example:443",
     token: "wr-token-t1",
     redactHeaders: false,
     syncSession: true,
@@ -4218,7 +4218,7 @@ test("service-worker restore reconciles both jars before revoking stale labels s
         staleSyncServerUrl: "https://panel-a.example.com",
         staleSyncLabel: "old",
         queued: 0,
-        lastError: 'Could not revoke live session "old" on https://panel-a.example.com after extension restart; reconnect that ARTEX server to revoke it.',
+        lastError: 'Could not revoke live session "old" on https://panel-a.example.com after extension restart; reconnect that FIELDSTONE server to revoke it.',
       },
       incognito: {
         jar: "incognito",

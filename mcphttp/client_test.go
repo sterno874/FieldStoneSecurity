@@ -15,7 +15,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/Autumn-27/artex/internal/dataenvelope"
+	"github.com/Autumn-27/fieldstone/internal/dataenvelope"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

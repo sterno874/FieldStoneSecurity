@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 	actool "github.com/Autumn-27/norma/tool"
 )
 
@@ -201,7 +201,7 @@ func TestRepairRecordFactSchemaPreservesObservationScope(t *testing.T) {
 	}
 }
 
-// Pure unit test (runs with or without ARTEX_PG_DSN) verifying handler-level
+// Pure unit test (runs with or without FIELDSTONE_PG_DSN) verifying handler-level
 // case-sensitive key rejection, normalization, and unscoped-negative warnings.
 func TestObservationScopeDecodeNormalizeAndWarningNoDB(t *testing.T) {
 	t.Parallel()

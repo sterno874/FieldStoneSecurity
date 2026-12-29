@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/egress"
+	"github.com/Autumn-27/fieldstone/egress"
 )
 
 // A host can ban this client for minutes or hours. egress.Backoff paces the

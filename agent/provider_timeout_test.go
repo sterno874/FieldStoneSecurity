@@ -9,8 +9,8 @@ import (
 )
 
 func TestProfileResponseTimeouts(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "90s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "90s")
 	for _, tc := range []struct {
 		profile, header, idle time.Duration
 	}{
@@ -45,8 +45,8 @@ func TestProfileResponseTimeouts(t *testing.T) {
 // The profile may be more generous than both server limits. A leftover
 // default timer in either the native or wrapped transport cuts this reply short.
 func TestProfileTimeoutOverridesBothServerLimits(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "25ms")
-	t.Setenv("ARTEX_LLM_STREAM_IDLE_TIMEOUT", "25ms")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "25ms")
+	t.Setenv("FIELDSTONE_LLM_STREAM_IDLE_TIMEOUT", "25ms")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(75 * time.Millisecond)
 		_, _ = io.WriteString(w, "a")

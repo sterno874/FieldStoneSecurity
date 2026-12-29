@@ -20,8 +20,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 )
 
 // The part of verify_jwt_oidc that reads what an identity provider announces and

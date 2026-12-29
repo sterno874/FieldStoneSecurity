@@ -15,7 +15,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 // The attack state of a task: for each host, the open services, the accesses that
@@ -48,7 +48,7 @@ const plannerAttackStateRule = "\n\n**attack_state and recent_facts (rules of th
 	"- attack_state is computed from the whole task. It lists the hosts in scope that have a proven access, a way to another host, a saved account or a service that is no web server: services (port and name), verified_access_levels (what is proven there, \"as\" which account), principals (saved accounts of that host) and pivot_edges (hosts reached from it). It still has what recent_facts no longer shows. (#N) is a node id: node_detail has the object and the evidence.\n" +
 	"- Read the entry of a host before you add an intent for it: start from an access that is already held instead of winning it again, and use a pivot edge for a host behind it.\n" +
 	"- It is data about the targets, not a permission: the declared scope still decides. Saved passwords and known forms of tokens are left out of it. An access that is missing is not proven, was not declared in grants, or names no host of the task in full. hosts_omitted counts the hosts for which there was no room: capabilities_held and list_facts have their accesses, list_assets their services.\n" +
-	"- recent_facts keeps most places for facts that recorded work, the operator or ARTEX itself backs; the others get at most 6. recent_facts_unverified_left_out counts those not shown: list_facts pages through them, and none of them is proof by itself."
+	"- recent_facts keeps most places for facts that recorded work, the operator or FIELDSTONE itself backs; the others get at most 6. recent_facts_unverified_left_out counts those not shown: list_facts pages through them, and none of them is proof by itself."
 
 // attackHostView is one host as an agent reads it.
 type attackHostView struct {

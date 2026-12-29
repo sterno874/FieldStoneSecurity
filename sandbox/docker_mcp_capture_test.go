@@ -11,7 +11,7 @@ import (
 
 func TestMCPPlaywrightCapturePinsCA(t *testing.T) {
 	f := &captureDocker{}
-	b, _ := newCaptureBackend(t, f, "artex:8788")
+	b, _ := newCaptureBackend(t, f, "fieldstone:8788")
 	profile := MCPProfile{
 		Image: "playwright:test", Command: "/usr/local/bin/playwright-mcp",
 		Args: []string{"--headless", "--browser", "chromium"}, MemoryMiB: 256,
@@ -21,7 +21,7 @@ func TestMCPPlaywrightCapturePinsCA(t *testing.T) {
 	if err := b.writeCaptureCA("t1", ca); err != nil {
 		t.Fatal(err)
 	}
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.capture = true
 	m := &mcpContainer{}
 	tc.mcps = map[string]*mcpContainer{"browser": m}

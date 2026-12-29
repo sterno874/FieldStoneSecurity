@@ -380,7 +380,7 @@ func TestCaptureMarkerNamesTheHost(t *testing.T) {
 		{"42", "", "app.example:81", "3129:tok:42::YXBwLmV4YW1wbGU6ODE"},
 		{"", "", "app.example:81", "3129:tok:::YXBwLmV4YW1wbGU6ODE"},
 	} {
-		chain := &CaptureChain{Upstream: "artex:8788", DirectPort: 3129, Token: "tok", TaskID: c.task}
+		chain := &CaptureChain{Upstream: "fieldstone:8788", DirectPort: 3129, Token: "tok", TaskID: c.task}
 		if got, _ := chain.proxyURLFor(c.call, c.host).User.Password(); got != c.want {
 			t.Errorf("task %q call %q host %q: marker %q, want %q", c.task, c.call, c.host, got, c.want)
 		}
@@ -401,8 +401,8 @@ func TestChainedRequestCarriesTheHostInItsMarker(t *testing.T) {
 	p.Capture = &CaptureChain{Upstream: strings.TrimPrefix(recorder.URL, "http://"), DirectPort: 3129, Token: "tok", TaskID: "42"}
 	addr := serveWire(t, p)
 	for host, want := range map[string]string{
-		"127.0.0.1:81": "artex-capture:3129:tok:42",
-		"app.example":  "artex-capture:3129:tok:42::YXBwLmV4YW1wbGU",
+		"127.0.0.1:81": "fieldstone-capture:3129:tok:42",
+		"app.example":  "fieldstone-capture:3129:tok:42::YXBwLmV4YW1wbGU",
 	} {
 		conn := dialWire(t, addr)
 		fmt.Fprintf(conn, "GET http://127.0.0.1:81/x HTTP/1.1\r\nHost: %s\r\n\r\n", host)
@@ -469,7 +469,7 @@ func TestDirectLegTakesTheHostFromTheRecorder(t *testing.T) {
 	}{
 		{"direct leg", basic(HostOverrideUser + ":app.example:81"), true, "app.example:81", true},
 		{"worker's leg", basic(HostOverrideUser + ":app.example"), false, origin, false},
-		{"other credentials", basic("artex-call:app.example"), true, origin, false},
+		{"other credentials", basic("fieldstone-call:app.example"), true, origin, false},
 		{"other scheme", "Bearer x", true, origin, false},
 		{"not base64", "Basic !", true, origin, false},
 	} {

@@ -1,4 +1,4 @@
-# ARTEX architecture (code-level companion)
+# FIELDSTONE architecture (code-level companion)
 
 The README's [Architecture](https://github.com/BaaRai/ARTEX#architecture) section has the
 component diagram and the 10,000-foot view. This document records the code-level map,
@@ -7,7 +7,7 @@ packages in isolation.
 
 ## 1. The two graphs
 
-ARTEX keeps two linked graphs, both in PostgreSQL (`db/schema.sql`):
+FIELDSTONE keeps two linked graphs, both in PostgreSQL (`db/schema.sql`):
 
 | Graph | Answers | Main tables | Code |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ refuses a database with applied files it does not ship.
 
 | Package | Responsibility | Notes |
 | --- | --- | --- |
-| `cmd/artex` | Process entry point | Flags (`-addr`, `-data`, `-proxy`), startup config snapshot, signal handling, graceful drain |
+| `cmd/fieldstone` | Process entry point | Flags (`-addr`, `-data`, `-proxy`), startup config snapshot, signal handling, graceful drain |
 | `config` | Resolve config file + env | `Path`, `Load`, `PostgresDSN`, `SkillDir`, `KeyDir`, `Redact`. Env wins over file |
 | `db` | All persistence | `DB`, `Manager`-independent stores; AES-256-GCM secret columns in `secrets.go` |
 | `agent` | LLM roles and tools | `goals`, `planner`, `worker`, `mainagent`, `retester`; `ToolSet` in `tools.go`; tool catalog in `toolcatalog.go` |
@@ -128,7 +128,7 @@ model call, and both are data to the planner: neither adds a goal, a target or s
   `unlocked_chains` names is not repeated, nor a function that a requirement can do without.
   Workers record the functions with `functional_gadget` in `record_fact`: `file_upload`,
   `webhook_callback`, `template_preview`, `export_render`, `sso_callback`, `password_reset`;
-  the same with outcome `negative` says that a host has none. `ARTEX_EXPGRAPH=off` removes
+  the same with outcome `negative` says that a host has none. `FIELDSTONE_EXPGRAPH=off` removes
   the list.
 
 An intent that carries the `chain_id` of an entry mutes it. When that intent ends negative the
@@ -164,7 +164,7 @@ keep their receipts after the raw capture is gone.
 
 | Boundary | Implementation |
 | --- | --- |
-| Tool output → model | Norma's untrusted-output boundary: nonce-tagged markers around tool results. On by default; `ARTEX_UNTRUSTED_BOUNDARY=0` disables it. See `agent/untrusted_boundary.go` |
+| Tool output → model | Norma's untrusted-output boundary: nonce-tagged markers around tool results. On by default; `FIELDSTONE_UNTRUSTED_BOUNDARY=0` disables it. See `agent/untrusted_boundary.go` |
 | Command → host | Allow rules match one Bash simple command with the exact prefix: a pipeline, redirection, wrapper (`env`, `sudo`, `xargs`, `find -exec`, a shell `-c`), substitution or expansion does not inherit an allow. Deny and ask rules also inspect every simple command inside wrappers, lists and pipelines. `ArgvPrefixOf` derives the human-readable prefix |
 | URL → network | Target gate + `PinnedDialer` + `RedirectCheck`: scope decisions are re-made against a fresh DNS lookup at dial time, and a client that dials the target itself connects only to the addresses it compared; traffic that goes through a proxy is checked by name only |
 | Secrets → disk/log | `db/secrets.go` seals API keys, proxy credentials, MCP env, task credentials and captured auth headers with AES-256-GCM, nonce per value, AAD `table.column`. JWT keys live in `KeyDir()`, never in the browsable data dir. The boot snapshot logs only `config.Redact(dsn)` |

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/fieldstone/notify"
 )
 
 // The masking convention is the one the notification channels use, so the UI

@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/Autumn-27/artex/llmpolicy"
-	"github.com/Autumn-27/artex/llmrec"
+	"github.com/Autumn-27/fieldstone/llmpolicy"
+	"github.com/Autumn-27/fieldstone/llmrec"
 )
 
 // IsRefusalStop reports whether a provider stop reason means the provider's

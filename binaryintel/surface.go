@@ -25,7 +25,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // SchemaVersion identifies the JSON document of this package.

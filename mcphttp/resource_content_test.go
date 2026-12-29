@@ -12,7 +12,7 @@ import (
 // A tools/call result may carry the file as an embedded resource (GitHub MCP
 // get_file_contents does).
 func TestEmbeddedResourceContent(t *testing.T) {
-	t.Setenv("ARTEX_MCP_ALLOW_LOCAL", "1")
+	t.Setenv("FIELDSTONE_MCP_ALLOW_LOCAL", "1")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			ID     int    `json:"id"`
@@ -53,7 +53,7 @@ func TestEmbeddedResourceContent(t *testing.T) {
 
 // Call returns the text of a failed result and quotes it in the error.
 func TestCallErrorWithEmbeddedResource(t *testing.T) {
-	t.Setenv("ARTEX_MCP_ALLOW_LOCAL", "1")
+	t.Setenv("FIELDSTONE_MCP_ALLOW_LOCAL", "1")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			ID     int    `json:"id"`

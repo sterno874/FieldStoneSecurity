@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/cvss"
-	"github.com/Autumn-27/artex/notify"
+	"github.com/Autumn-27/fieldstone/cvss"
+	"github.com/Autumn-27/fieldstone/notify"
 )
 
 var (

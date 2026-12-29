@@ -379,8 +379,8 @@ func TestClient_FromEnvIsSharedUntilTheSettingsChange(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("ARTEX_GHIDRA_URL", url)
-	t.Setenv("ARTEX_GHIDRA_API_KEY", "one")
+	t.Setenv("FIELDSTONE_GHIDRA_URL", url)
+	t.Setenv("FIELDSTONE_GHIDRA_API_KEY", "one")
 	first := FromEnv()
 	health(first)
 	health(FromEnv())
@@ -388,7 +388,7 @@ func TestClient_FromEnvIsSharedUntilTheSettingsChange(t *testing.T) {
 		t.Fatalf("same settings: shared %v, %d connections; want one client on one connection", FromEnv() == first, opened())
 	}
 
-	t.Setenv("ARTEX_GHIDRA_API_KEY", "two")
+	t.Setenv("FIELDSTONE_GHIDRA_API_KEY", "two")
 	second := FromEnv()
 	if second == first {
 		t.Fatal("the client of the old key was returned")
@@ -403,11 +403,11 @@ func TestClient_FromEnvIsSharedUntilTheSettingsChange(t *testing.T) {
 		t.Fatal("a request did not carry the key that was set at its time")
 	}
 
-	t.Setenv("ARTEX_GHIDRA_URL", url+"/base")
+	t.Setenv("FIELDSTONE_GHIDRA_URL", url+"/base")
 	if c := FromEnv(); c == second || c.BaseURL() != url+"/base" {
 		t.Fatalf("after a change of URL the client points at %q", c.BaseURL())
 	}
-	t.Setenv("ARTEX_GHIDRA_URL", "")
+	t.Setenv("FIELDSTONE_GHIDRA_URL", "")
 	if FromEnv().Configured() {
 		t.Fatal("still configured after the URL was removed")
 	}
@@ -418,9 +418,9 @@ func TestClient_FromEnvIsSharedUntilTheSettingsChange(t *testing.T) {
 
 func TestClient_FromEnvParallelCallsShareOneClient(t *testing.T) {
 	url, _, _ := connServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, `{}`) })
-	t.Setenv("ARTEX_GHIDRA_URL", url)
+	t.Setenv("FIELDSTONE_GHIDRA_URL", url)
 	for round := range 50 {
-		t.Setenv("ARTEX_GHIDRA_API_KEY", strconv.Itoa(round))
+		t.Setenv("FIELDSTONE_GHIDRA_API_KEY", strconv.Itoa(round))
 		clients := make([]*Client, 16)
 		start := make(chan struct{})
 		var wg sync.WaitGroup

@@ -13,7 +13,7 @@ func TestSkillDirReportsCreateFailure(t *testing.T) {
 	if err := os.WriteFile(file, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("ARTEX_SKILL_DIR", filepath.Join(file, "skills"))
+	t.Setenv("FIELDSTONE_SKILL_DIR", filepath.Join(file, "skills"))
 	if dir, err := SkillDir(); err == nil {
 		t.Fatalf("SkillDir under a regular file = %q, nil error; want a create failure", dir)
 	}

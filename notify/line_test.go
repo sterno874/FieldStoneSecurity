@@ -25,7 +25,7 @@ func TestLineValidate(t *testing.T) {
 		{"to": "U123"},                  // no token
 		{"channel_access_token": "tok"}, // no recipient
 		{"channel_access_token": "tok", "to": "U123", "base_url": "ftp://x"}, // bad scheme
-		// http to a non-loopback host would send the Bearer token in cleartext.
+		// http to a non-loopback host would send the Bearer token in clefieldstonet.
 		{"channel_access_token": "tok", "to": "U123", "base_url": "http://proxy.example.com"},
 		// a query or fragment would make lineEndpoint target "/" instead of the push path.
 		{"channel_access_token": "tok", "to": "U123", "base_url": "https://proxy.example.com/?k=v"},
@@ -89,7 +89,7 @@ func TestLineSendsTextPayload(t *testing.T) {
 	if !strings.Contains(text, "SQL injection") {
 		t.Errorf("rendered text missing the finding title: %q", text)
 	}
-	if !strings.Contains(text, "View details: https://artex.local/function/findings/detail?id=42") {
+	if !strings.Contains(text, "View details: https://fieldstone.local/function/findings/detail?id=42") {
 		t.Errorf("rendered text missing the detail link: %q", text)
 	}
 	// Plain text carries no markup: a newline in the summary must not survive

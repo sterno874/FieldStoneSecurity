@@ -13,11 +13,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // InvariantSchema names the contract of MatrixResult.
-const InvariantSchema = "artex.code_invariant.v1"
+const InvariantSchema = "fieldstone.code_invariant.v1"
 
 const (
 	defaultInvariants = 20

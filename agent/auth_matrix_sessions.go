@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/traffic"
-	"github.com/Autumn-27/artex/wire"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/traffic"
+	"github.com/Autumn-27/fieldstone/wire"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -355,7 +355,7 @@ func rewriteHeadHeaders(rawHead []byte, stripEncoding bool, bodyLen int) []byte 
 func (t *ToolSet) browserSessionsTool() actool.CoreTool {
 	return actool.Build(actool.Spec{
 		Name: browserSessionsToolName,
-		Description: "List live RAM-only browser sessions synced from the ARTEX browser extension (labels, jar type normal or incognito, allowed sites, cookie counts, token header names, and updated_at). " +
+		Description: "List live RAM-only browser sessions synced from the FIELDSTONE browser extension (labels, jar type normal or incognito, allowed sites, cookie counts, token header names, and updated_at). " +
 			"Never returns cookie or token values. Pass a session label via AuthMatrix owner.session or identities[].session to test access control blindly without exposing live credentials.",
 		Schema: map[string]any{
 			"type":       "object",

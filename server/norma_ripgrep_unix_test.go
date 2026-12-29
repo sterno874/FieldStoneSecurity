@@ -13,7 +13,7 @@ import (
 	"github.com/Autumn-27/norma/tool"
 )
 
-const normaRipgrepChildEnv = "ARTEX_TEST_NORMA_RIPGREP_CHILD"
+const normaRipgrepChildEnv = "FIELDSTONE_TEST_NORMA_RIPGREP_CHILD"
 
 // Norma's Grep never installs ripgrep once a manager exists, whatever
 // NORMA_RIPGREP_NO_INSTALL held before: unset, empty or blank. Norma resolves
@@ -39,7 +39,7 @@ func TestNewManagerStopsNormaRipgrepInstall(t *testing.T) {
 			for _, kv := range os.Environ() {
 				k, _, _ := strings.Cut(kv, "=")
 				switch k {
-				case "PATH", "NORMA_RIPGREP_NO_INSTALL", "NORMA_DISABLE_RIPGREP", "ARTEX_PG_DSN":
+				case "PATH", "NORMA_RIPGREP_NO_INSTALL", "NORMA_DISABLE_RIPGREP", "FIELDSTONE_PG_DSN":
 					continue
 				}
 				env = append(env, kv)
@@ -47,7 +47,7 @@ func TestNewManagerStopsNormaRipgrepInstall(t *testing.T) {
 			// An unreachable database: the child's TestMain and NewManager give up
 			// on it at once instead of waiting for this suite's advisory lock.
 			env = append(env, "PATH="+bin, normaRipgrepChildEnv+"=1",
-				"ARTEX_PG_DSN=postgres://artex@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
+				"FIELDSTONE_PG_DSN=postgres://artex@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
 			if value != nil {
 				env = append(env, "NORMA_RIPGREP_NO_INSTALL="+*value)
 			}

@@ -772,18 +772,18 @@ func TestDockerProxyUpstreamProxyEnv(t *testing.T) {
 		}
 		if set == "" {
 			direct = f.env
-			if got := f.envValue("ARTEX_SCOPE_CIDRS"); got != "203.0.113.0/24" {
+			if got := f.envValue("FIELDSTONE_SCOPE_CIDRS"); got != "203.0.113.0/24" {
 				t.Errorf("scope %q without a value", got)
 			}
 			continue
 		}
 		// This is all that an image from before the setting does with the entry.
-		if _, err := NewEgressPolicy("n1", nil, ParseCSV(f.envValue("ARTEX_SCOPE_CIDRS")), nil); err == nil || !strings.Contains(err.Error(), EgressNeedsUpstream) {
+		if _, err := NewEgressPolicy("n1", nil, ParseCSV(f.envValue("FIELDSTONE_SCOPE_CIDRS")), nil); err == nil || !strings.Contains(err.Error(), EgressNeedsUpstream) {
 			t.Errorf("the scope of an older image: %v, want an error that shows the entry", err)
 		}
 		want := slices.Clone(direct)
 		for i, kv := range want {
-			if strings.HasPrefix(kv, "ARTEX_SCOPE_CIDRS=") {
+			if strings.HasPrefix(kv, "FIELDSTONE_SCOPE_CIDRS=") {
 				want[i] = kv + "," + EgressNeedsUpstream
 			}
 		}
@@ -847,7 +847,7 @@ func TestComposeEgressUpstreamProxy(t *testing.T) {
 		}
 		for name, svc := range project.Services {
 			got, ok := svc.Environment[EnvEgressUpstreamProxy]
-			if ok != (name == "artex-runner") || ok && got != "${ARTEX_EGRESS_UPSTREAM_PROXY:-}" {
+			if ok != (name == "fieldstone-runner") || ok && got != "${FIELDSTONE_EGRESS_UPSTREAM_PROXY:-${ARTEX_EGRESS_UPSTREAM_PROXY:-}}" {
 				t.Errorf("%s: %s on %s = %q", file, EnvEgressUpstreamProxy, name, got)
 			}
 		}
@@ -855,7 +855,7 @@ func TestComposeEgressUpstreamProxy(t *testing.T) {
 }
 
 // TestHealthReportsUpstreamProxyConfiguredWithoutLeakingURL verifies that
-// GET /v1/health reports whether ARTEX_EGRESS_UPSTREAM_PROXY is set (and
+// GET /v1/health reports whether FIELDSTONE_EGRESS_UPSTREAM_PROXY is set (and
 // infrastructure never_cidrs) without ever exposing the proxy host, URL, or
 // credentials.
 func TestHealthReportsUpstreamProxyConfiguredWithoutLeakingURL(t *testing.T) {

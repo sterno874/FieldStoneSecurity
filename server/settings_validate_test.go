@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/sandbox"
 	_ "modernc.org/sqlite"
 )
 
@@ -149,7 +149,7 @@ func TestPutSettingsRejectsUnstorableText(t *testing.T) {
 		{"global proxy", "global_proxy", `http://proxy.example:8080\u0000`},
 		{"proxy check URL", "proxy_check_url", `https://echo.example/\u0000`},
 		{"python interpreter", "python_interpreter", `/usr/bin/python3\u0000`},
-		{"notify base URL", "notify_public_base_url", `https://artex.example/\u0000`},
+		{"notify base URL", "notify_public_base_url", `https://fieldstone.example/\u0000`},
 		{"noise profile name", "noise_profile", `quiet\u0000`},
 		{"masked key", "brave_search_api_key", `__masked__\u0000`},
 		{"invalid UTF-8", "python_interpreter", "/usr/bin/python3\xff"},

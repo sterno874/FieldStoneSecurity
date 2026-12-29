@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/oob"
+	"github.com/Autumn-27/fieldstone/oob"
 )
 
 // SetOOBStore installs the task-scoped OOB probe store. Passing nil disables

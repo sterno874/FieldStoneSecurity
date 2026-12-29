@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 // The console's exchange view must show the text of a gzip response.
@@ -25,7 +25,7 @@ func TestExchangeViewShowsGzipText(t *testing.T) {
 	w := gzip.NewWriter(&gz)
 	w.Write([]byte("<h1>Welcome admin</h1>"))
 	w.Close()
-	har := `{"log":{"version":"1.2","entries":[{"startedDateTime":"2026-12-25T10:00:00Z","_artexExchangeId":"x1",
+	har := `{"log":{"version":"1.2","entries":[{"startedDateTime":"2026-12-25T10:00:00Z","_fieldstoneExchangeId":"x1",
 	"request":{"method":"GET","url":"http://a.test/","headers":[{"name":"Accept-Encoding","value":"gzip"}]},
 	"response":{"status":200,"headers":[{"name":"Content-Type","value":"text/html"},{"name":"Content-Encoding","value":"gzip"}],
 	"content":{"mimeType":"text/html","encoding":"base64","text":"` + base64.StdEncoding.EncodeToString(gz.Bytes()) + `"}}}]}}`

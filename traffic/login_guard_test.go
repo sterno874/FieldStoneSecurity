@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 )
 
 // guardedTraffic is a store whose task 42 has the predefined accounts alice and
@@ -305,10 +305,10 @@ func TestLoginGuardProxyHoldsParallelLogins(t *testing.T) {
 		t.Fatalf("8 parallel logins: answers %v, %d reached the target, want 2", codes, hits.Load())
 	}
 	// The same account is held for every tool of the task.
-	if code, body := post(fetch, "Alice"); code != 429 || !strings.Contains(body, "[ARTEX-PROXY: login not sent: the predefined account alice was refused 2 times in a row on 127.0.0.1.") || !strings.Contains(body, "after 10:30 UTC") {
+	if code, body := post(fetch, "Alice"); code != 429 || !strings.Contains(body, "[FIELDSTONE-PROXY: login not sent: the predefined account alice was refused 2 times in a row on 127.0.0.1.") || !strings.Contains(body, "after 10:30 UTC") {
 		t.Fatalf("held login: %d %s", code, body)
 	}
-	if note := call.Finish(); strings.Count(note, "[ARTEX login guard]") != 1 || strings.Contains(note, "guess") {
+	if note := call.Finish(); strings.Count(note, "[FIELDSTONE login guard]") != 1 || strings.Contains(note, "guess") {
 		t.Fatalf("note of the Bash call: %q", note)
 	}
 	// Other accounts, other pages and other tasks go on.

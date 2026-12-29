@@ -36,11 +36,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/internal/proxyguard"
-	"github.com/Autumn-27/artex/oob"
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/internal/proxyguard"
+	"github.com/Autumn-27/fieldstone/oob"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/lqqyt2423/go-mitmproxy/cert"
@@ -334,7 +334,7 @@ type Traffic struct {
 	// callback signals to passive scans.
 	oob atomic.Pointer[oob.Store]
 	// taskAuthKey signs per-task local attribution credentials (TaskProxyURL),
-	// kept distinct from captureToken so local Bash cannot forge artex-capture
+	// kept distinct from captureToken so local Bash cannot forge fieldstone-capture
 	// chains or another task's task_id.
 	taskAuthKey []byte
 	// requireAuth enforces authenticated credentials even for loopback clients
@@ -359,7 +359,7 @@ type Traffic struct {
 	// whole by SetRewriteRules and applied by the sink (rewrite_flow.go).
 	rewriteRules atomic.Pointer[rewrite.Set]
 	// tamperHooks is the compiled snapshot of enabled Go tampering hooks (P4.2),
-	// replaced by SetTamperHooks. Nil when ARTEX_TAMPER_HOOKS_ENABLED is off or
+	// replaced by SetTamperHooks. Nil when FIELDSTONE_TAMPER_HOOKS_ENABLED is off or
 	// no hooks are enabled.
 	tamperHooks atomic.Pointer[HookSet]
 	// observer receives each exchange recorded for a task (observer.go). Nil

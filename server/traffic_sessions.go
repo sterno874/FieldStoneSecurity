@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/Autumn-27/fieldstone/traffic"
 )
 
 const maxSessionUpsertBodySize = 512 << 10 // 512 KiB
@@ -27,8 +27,8 @@ func (s *Server) listTrafficSessions(w http.ResponseWriter, r *http.Request) {
 }
 
 // upsertTrafficSession validates and stores a RAM-only live browser session
-// jar. Requests targeting the ARTEX panel host or carrying the caller's own
-// ARTEX bearer token are rejected with 400.
+// jar. Requests targeting the FIELDSTONE panel host or carrying the caller's own
+// FIELDSTONE bearer token are rejected with 400.
 func (s *Server) upsertTrafficSession(w http.ResponseWriter, r *http.Request) {
 	tr := s.m.Traffic()
 	if tr == nil {
@@ -63,7 +63,7 @@ func (s *Server) upsertTrafficSession(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if sessionSiteCoversPanelHost(norm, panelHost) {
-				writeErr(w, http.StatusBadRequest, "session sites must not equal or cover the ARTEX panel host")
+				writeErr(w, http.StatusBadRequest, "session sites must not equal or cover the FIELDSTONE panel host")
 				return
 			}
 		}
@@ -74,7 +74,7 @@ func (s *Server) upsertTrafficSession(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			if sessionSiteCoversPanelHost(normHost, panelHost) {
-				writeErr(w, http.StatusBadRequest, "session token host must not target the ARTEX panel host")
+				writeErr(w, http.StatusBadRequest, "session token host must not target the FIELDSTONE panel host")
 				return
 			}
 		}

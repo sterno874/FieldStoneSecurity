@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/Autumn-27/fieldstone/db"
 )
 
 func TestPendingWakesAllWaiters(t *testing.T) {
@@ -253,7 +253,7 @@ func TestConcurrentCallsSameHostShareOneRequest(t *testing.T) {
 
 	// Decided on the second instance: its own waiter is woken by the channel,
 	// the waiters of the first instance by their poll.
-	if err := second.Decide(id, true, "ARTEX", "198.51.100.9"); err != nil {
+	if err := second.Decide(id, true, "FIELDSTONE", "198.51.100.9"); err != nil {
 		t.Fatal(err)
 	}
 	for name, ch := range map[string]<-chan TargetResult{"creator": a, "attached": b, "other instance": c} {
@@ -269,7 +269,7 @@ func TestConcurrentCallsSameHostShareOneRequest(t *testing.T) {
 	if allRows(t, d, scope) != 1 || cards.Load() != 1 {
 		t.Fatalf("rows=%d cards=%d after the decision, want 1 and 1", allRows(t, d, scope), cards.Load())
 	}
-	if err := first.Decide(id, false, "ARTEX", ""); err != ErrAlreadyDecided {
+	if err := first.Decide(id, false, "FIELDSTONE", ""); err != ErrAlreadyDecided {
 		t.Fatalf("second decision: %v, want ErrAlreadyDecided", err)
 	}
 }
@@ -303,7 +303,7 @@ func TestWaiterLeavingKeepsRequestOpen(t *testing.T) {
 	if ids := openRows(t, d, scope); !slices.Equal(ids, []int64{id}) {
 		t.Fatalf("open requests = %v, want the same row %d", ids, id)
 	}
-	if err := ic.Decide(id, true, "ARTEX", ""); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, again); res.Code != "" {
@@ -428,7 +428,7 @@ func TestTargetGateSwitchOffReleasesPlainRequest(t *testing.T) {
 			row.Audit.DecisionReason != "the target gate was switched off while the call waited; nothing was pinned" {
 			t.Fatalf("closed target row %d = %+v, %v", id, row, err)
 		}
-		if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+		if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 			t.Fatalf("late approval of %d = %v, want ErrAlreadyDecided", id, err)
 		}
 	}
@@ -463,7 +463,7 @@ func TestDecideLateApprovalUsesGateOffRelease(t *testing.T) {
 		t.Fatalf("disable target gate: task=%+v err=%v", updated, err)
 	}
 	enabled.Store(false)
-	if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+	if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 		t.Fatalf("late approval = %v, want ErrAlreadyDecided", err)
 	}
 	select {
@@ -578,7 +578,7 @@ func TestTargetGateSwitchedOffWhileOpeningClosesRows(t *testing.T) {
 	if err != nil || row == nil || row.Status != "denied" || row.DecidedBy != "system" {
 		t.Fatalf("row opened while the gate was switched off = %+v, %v", row, err)
 	}
-	if err := ic.Decide(ids[0], true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+	if err := ic.Decide(ids[0], true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 		t.Fatalf("late approval = %v, want ErrAlreadyDecided", err)
 	}
 	if got := pins(t, d, scope); len(got) != 0 {
@@ -627,7 +627,7 @@ func TestTargetGateSwitchOffReleasesAttachedRetry(t *testing.T) {
 		row.Audit.DecisionReason != "the target gate was switched off while the call waited; nothing was pinned" {
 		t.Fatalf("retry row after gate switch-off = %+v, %v; want denied by the system", row, err)
 	}
-	if err := ic.Decide(retry, true, "ARTEX", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
+	if err := ic.Decide(retry, true, "FIELDSTONE", "198.51.100.9"); !errors.Is(err, ErrAlreadyDecided) {
 		t.Fatalf("late approval of retry row = %v, want ErrAlreadyDecided", err)
 	}
 	if got := pins(t, d, scope); len(got) != 0 {
@@ -649,7 +649,7 @@ func TestHumanTargetApprovalWinsGateSwitchOff(t *testing.T) {
 	id := oneOpenRow(t, d, scope)
 	eventually(t, "the target call to wait", func() bool { return waiters(ic, id) == 1 })
 
-	if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); err != nil {
 		t.Fatal(err)
 	}
 	enabled.Store(false)
@@ -743,7 +743,7 @@ func TestDecidePinsDisplayedIPs(t *testing.T) {
 		!slices.Equal(shown.Audit.Targets[0].ResolvedIPs, []string{"203.0.113.8", "203.0.113.7"}) || strings.Contains(shown.Reason, "198.51.100.66") {
 		t.Fatalf("displayed request = %+v, %v; want the creator's addresses only", shown, err)
 	}
-	if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, creator); res.Code != "" {
@@ -765,7 +765,7 @@ func TestDeniedRequestPinsNothing(t *testing.T) {
 	tgt := target("app.example.com", 443, "203.0.113.7")
 	call := request(context.Background(), ic, scope, nil, tgt)
 	id := oneOpenRow(t, d, scope)
-	if err := ic.Decide(id, false, "ARTEX", "198.51.100.9"); err != nil {
+	if err := ic.Decide(id, false, "FIELDSTONE", "198.51.100.9"); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, call); res.Code != TargetDenied || res.PendingID != id {
@@ -776,14 +776,14 @@ func TestDeniedRequestPinsNothing(t *testing.T) {
 	}
 	row, err := d.GetInterceptDetail(id)
 	if err != nil || row == nil || row.Status != "denied" || row.DecidedBy != "human" || row.Audit.Targets[0].Outcome != "denied" ||
-		row.Audit.Approver != "ARTEX" || row.Audit.ApproverAddr != "198.51.100.9" {
+		row.Audit.Approver != "FIELDSTONE" || row.Audit.ApproverAddr != "198.51.100.9" {
 		t.Fatalf("denied row = %+v, %v", row, err)
 	}
 	// No sticky denial: the next call asks again, on a new row.
 	next := request(context.Background(), ic, scope, nil, tgt)
 	if fresh := oneOpenRow(t, d, scope); fresh == id {
 		t.Fatal("the next call reused the denied row")
-	} else if err := ic.Decide(fresh, true, "ARTEX", ""); err != nil {
+	} else if err := ic.Decide(fresh, true, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, next); res.Code != "" {
@@ -806,7 +806,7 @@ func TestAttachedWaiterRequeuesAfterMergedDenial(t *testing.T) {
 			merged := oneOpenRow(t, d, scope)
 			attached := request(context.Background(), ic, scope, nil, tgt)
 			eventually(t, "both calls to wait", func() bool { return waiters(ic, merged) == 2 })
-			if err := ic.Decide(merged, false, "ARTEX", ""); err != nil {
+			if err := ic.Decide(merged, false, "FIELDSTONE", ""); err != nil {
 				t.Fatal(err)
 			}
 			if res := result(t, creator); res.Code != TargetDenied || !res.AskMerged {
@@ -825,7 +825,7 @@ func TestAttachedWaiterRequeuesAfterMergedDenial(t *testing.T) {
 				t.Fatalf("retry row = %+v, %v; want a plain target request", plain, err)
 			}
 			stillWaiting(t, attached)
-			if err := ic.Decide(retry, approveRetry, "ARTEX", ""); err != nil {
+			if err := ic.Decide(retry, approveRetry, "FIELDSTONE", ""); err != nil {
 				t.Fatal(err)
 			}
 			res := result(t, attached)
@@ -882,18 +882,18 @@ func TestDecideRecordsApproverAndAddress(t *testing.T) {
 	scope := taskScope(t, d, ic, time.Minute)
 	call := request(context.Background(), ic, scope, nil, target("app.example.com", 443, "203.0.113.7"))
 	id := oneOpenRow(t, d, scope)
-	if err := ic.Decide(id, true, "ARTEX", "198.51.100.9"); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", "198.51.100.9"); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, call); res.Code != "" {
 		t.Fatalf("approved call: %+v", res)
 	}
 	got := pins(t, d, scope)
-	if len(got) != 1 || got[0].DecidedBy != "ARTEX" || got[0].DecidedFrom != "198.51.100.9" {
+	if len(got) != 1 || got[0].DecidedBy != "FIELDSTONE" || got[0].DecidedFrom != "198.51.100.9" {
 		t.Fatalf("pin = %+v, want the approver and the address", got)
 	}
 	row, err := d.GetInterceptDetail(id)
-	if err != nil || row == nil || row.DecidedBy != "human" || row.Audit.Approver != "ARTEX" || row.Audit.ApproverAddr != "198.51.100.9" {
+	if err != nil || row == nil || row.DecidedBy != "human" || row.Audit.Approver != "FIELDSTONE" || row.Audit.ApproverAddr != "198.51.100.9" {
 		t.Fatalf("target row = %+v, %v", row, err)
 	}
 
@@ -908,7 +908,7 @@ func TestDecideRecordsApproverAndAddress(t *testing.T) {
 		return d.QueryRow(`SELECT id FROM intercept_pending WHERE task_id=$1 AND status='pending' AND target_key IS NULL`, scope.TaskID).Scan(&classic) == nil
 	})
 	eventually(t, "the classic ask to wait", func() bool { return waiters(ic, classic) == 1 })
-	if err := ic.Decide(classic, true, "ARTEX", "198.51.100.10"); err != nil {
+	if err := ic.Decide(classic, true, "FIELDSTONE", "198.51.100.10"); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -921,7 +921,7 @@ func TestDecideRecordsApproverAndAddress(t *testing.T) {
 	}
 	row, err = d.GetInterceptDetail(classic)
 	if err != nil || row == nil || row.Status != "allowed" || row.DecidedBy != "human" || row.Audit == nil ||
-		row.Audit.Approver != "ARTEX" || row.Audit.ApproverAddr != "198.51.100.10" || len(row.Audit.Targets) != 0 {
+		row.Audit.Approver != "FIELDSTONE" || row.Audit.ApproverAddr != "198.51.100.10" || len(row.Audit.Targets) != 0 {
 		t.Fatalf("classic row = %+v, %v; want the approver and the address in its audit", row, err)
 	}
 	if len(pins(t, d, scope)) != 1 {
@@ -950,7 +950,7 @@ func TestPinUnderGlobalProxyIsNameOnly(t *testing.T) {
 		if err != nil || row == nil {
 			t.Fatalf("request row: %+v, %v", row, err)
 		}
-		if err := ic.Decide(id, true, "ARTEX", ""); err != nil {
+		if err := ic.Decide(id, true, "FIELDSTONE", ""); err != nil {
 			t.Fatal(err)
 		}
 		if res := result(t, call); res.Code != "" {
@@ -1014,7 +1014,7 @@ func TestNewIPRequestShowsOldAndNewAddresses(t *testing.T) {
 	if row, err := d.GetInterceptDetail(id); err != nil || row == nil || !strings.Contains(row.Reason, "app.example.com (port not declared: every port)") {
 		t.Fatalf("port-0 request = %+v, %v; want the reason to say the port is not declared", row, err)
 	}
-	if err := ic.Decide(id, true, "ARTEX", ""); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, first); res.Code != "" {
@@ -1033,7 +1033,7 @@ func TestNewIPRequestShowsOldAndNewAddresses(t *testing.T) {
 	if got := row.Audit.Targets[0]; got.Reason != "new_ip" || got.PinID != v1.ID || got.PinVersion != 1 || !slices.Equal(got.PinnedIPs, []string{"203.0.113.7"}) {
 		t.Fatalf("recorded target = %+v", got)
 	}
-	if err := ic.Decide(id, true, "ARTEX", ""); err != nil {
+	if err := ic.Decide(id, true, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	if res := result(t, second); res.Code != "" {
@@ -1066,11 +1066,11 @@ func TestSeveralTargetsNeedEveryApproval(t *testing.T) {
 			t.Fatalf("row %d = %+v, %v; want the ask merged into the first row only", n, row, err)
 		}
 	}
-	if err := ic.Decide(ids[0], true, "ARTEX", ""); err != nil {
+	if err := ic.Decide(ids[0], true, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	stillWaiting(t, call)
-	if err := ic.Decide(ids[1], false, "ARTEX", ""); err != nil {
+	if err := ic.Decide(ids[1], false, "FIELDSTONE", ""); err != nil {
 		t.Fatal(err)
 	}
 	res := result(t, call)

@@ -1,4 +1,4 @@
-# egress-guard: DNS-driven egress allowlist for the ARTEX network.
+# egress-guard: DNS-driven egress allowlist for the FIELDSTONE network.
 # Runs in the host network namespace (network_mode: host) with NET_ADMIN to manage
 # an ipset + iptables rules in the DOCKER-USER chain. See README.md.
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Autumn-27/artex/codegraph/gitobj"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph/gitobj"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // diffRoute is a route with what its declaration covers.

@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/traffic/rewrite"
+	"github.com/Autumn-27/fieldstone/traffic/rewrite"
 )
 
 // releasingConn ends a pin when the pinned connection closes, as the sandbox
@@ -679,7 +679,7 @@ func TestTaskProxyURLAttributesLocalRequestsAndRejectsForgery(t *testing.T) {
 	tr, _, proxyURL := startProxy(t)
 	ctx := context.Background()
 
-	// Paced local Bash URL (artex-pace) and unpaced local WebFetch URL (artex-task).
+	// Paced local Bash URL (fieldstone-pace) and unpaced local WebFetch URL (fieldstone-task).
 	for _, tc := range []struct {
 		name  string
 		paced bool
@@ -731,7 +731,7 @@ func TestTaskProxyURLAttributesLocalRequestsAndRejectsForgery(t *testing.T) {
 		path string
 	}{
 		{"forged_task_sig", TaskMarkerUser, "77.00000000000000000000000000000000", "/forged-task"},
-		{"forged_pace_sig", "artex-pace", "77.deadbeef", "/forged-pace"},
+		{"forged_pace_sig", "fieldstone-pace", "77.deadbeef", "/forged-pace"},
 	} {
 		fu := *u
 		fu.User = url.UserPassword(tc.user, tc.pass)
@@ -758,7 +758,7 @@ func TestTaskProxyURLAttributesLocalRequestsAndRejectsForgery(t *testing.T) {
 	// Legacy plain pace marker is rejected by default under RequireAuth, and
 	// stays unowned (never attributed to task 77) when explicitly opted out.
 	fu := *u
-	fu.User = url.UserPassword("artex-pace", "artex-pace")
+	fu.User = url.UserPassword("fieldstone-pace", "fieldstone-pace")
 	client := proxyClient(t, tr, fu.String())
 	client.Transport.(*http.Transport).DisableKeepAlives = true
 	resp, err := client.Get(plain.URL + "/plain-pace-default")

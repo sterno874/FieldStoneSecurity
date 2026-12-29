@@ -32,7 +32,7 @@ func execCmd(create map[string]any) []string {
 func TestExecCreatesPerIntentWorkdirBeforeCommand(t *testing.T) {
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	res, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -50,7 +50,7 @@ func TestExecCreatesPerIntentWorkdirBeforeCommand(t *testing.T) {
 		t.Fatalf("expected a mkdir exec plus the real exec, got %d exec creates", len(f.execCreates))
 	}
 	mkdir := f.execCreates[0]
-	if got := strings.Join(execCmd(mkdir), " "); got != "/usr/local/bin/artex-exec-wrap --landlock=enforce 8000 -- mkdir -p -- /workspace/i8" {
+	if got := strings.Join(execCmd(mkdir), " "); got != "/usr/local/bin/fieldstone-exec-wrap --landlock=enforce 8000 -- mkdir -p -- /workspace/i8" {
 		t.Fatalf("first exec Cmd = %q, want the mkdir wrapped under the default enforce policy", got)
 	}
 	if mkdir["WorkingDir"] != "/workspace" {
@@ -74,7 +74,7 @@ func TestExecSkipsMkdirForWorkspaceRoot(t *testing.T) {
 	for _, workdir := range []string{"", "/workspace"} {
 		f := &fakeDocker{}
 		b := newFakeDockerBackend(t, f)
-		tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+		tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 		tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 		if _, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -95,7 +95,7 @@ func TestExecSkipsMkdirForWorkspaceRoot(t *testing.T) {
 func TestExecFailsClosedWhenMkdirFails(t *testing.T) {
 	f := &fakeDocker{failExecCreateAt: 1}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -124,7 +124,7 @@ func TestExecRejectsWorkdirOutsideWorkspace(t *testing.T) {
 	for _, workdir := range []string{"/workspace/../tmp/foo", "/workspace/i8/../../tmp/foo", "/tmp/foo"} {
 		f := &fakeDocker{}
 		b := newFakeDockerBackend(t, f)
-		tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+		tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 		tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 		_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -149,7 +149,7 @@ func TestExecRejectsWorkdirOutsideWorkspace(t *testing.T) {
 func TestExecMkdirUsesCleanedWorkdir(t *testing.T) {
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	if _, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -162,7 +162,7 @@ func TestExecMkdirUsesCleanedWorkdir(t *testing.T) {
 	if len(f.execCreates) != 2 {
 		t.Fatalf("expected a mkdir exec plus the real exec, got %d exec creates", len(f.execCreates))
 	}
-	if got := strings.Join(execCmd(f.execCreates[0]), " "); got != "/usr/local/bin/artex-exec-wrap --landlock=enforce 8000 -- mkdir -p -- /workspace/i8/sub2" {
+	if got := strings.Join(execCmd(f.execCreates[0]), " "); got != "/usr/local/bin/fieldstone-exec-wrap --landlock=enforce 8000 -- mkdir -p -- /workspace/i8/sub2" {
 		t.Fatalf("first exec Cmd = %q, want the wrapped mkdir of the cleaned path", got)
 	}
 }
@@ -172,7 +172,7 @@ func TestExecMkdirUsesCleanedWorkdir(t *testing.T) {
 func TestExecMkdirInspectErrorReportsHTTPStatus(t *testing.T) {
 	f := &fakeDocker{inspectCode: 500, inspectBody: `{"message":"inspect boom"}`}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -204,12 +204,12 @@ func TestExecMkdirInspectErrorReportsHTTPStatus(t *testing.T) {
 // itself: a bare mkdir would follow a task-writable symlink out of
 // /workspace and create the directory in worker-local storage the policy
 // protects (for example /dev/shm). The setup exec therefore goes through
-// artex-exec-wrap with the same mode and path grants as the real exec.
+// fieldstone-exec-wrap with the same mode and path grants as the real exec.
 func TestExecWorkdirMkdirRunsUnderLandlockPolicy(t *testing.T) {
 	for _, mode := range []string{LandlockEnforce, LandlockRequired, LandlockOff} {
 		f := &fakeDocker{}
 		b := newFakeDockerBackendWithConfig(t, DockerConfig{Landlock: mode}, f)
-		tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+		tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 		tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 		if _, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -223,7 +223,7 @@ func TestExecWorkdirMkdirRunsUnderLandlockPolicy(t *testing.T) {
 		if len(f.execCreates) != 2 {
 			t.Fatalf("mode %s: expected a mkdir exec plus the real exec, got %d exec creates", mode, len(f.execCreates))
 		}
-		want := "/usr/local/bin/artex-exec-wrap --landlock=" + mode + " --allow-write=/srv/data 8000 -- mkdir -p -- /workspace/i8"
+		want := "/usr/local/bin/fieldstone-exec-wrap --landlock=" + mode + " --allow-write=/srv/data 8000 -- mkdir -p -- /workspace/i8"
 		if got := strings.Join(execCmd(f.execCreates[0]), " "); got != want {
 			t.Fatalf("mode %s: mkdir exec Cmd = %q, want %q", mode, got, want)
 		}
@@ -233,7 +233,7 @@ func TestExecWorkdirMkdirRunsUnderLandlockPolicy(t *testing.T) {
 	}
 }
 
-// With ARTEX_LANDLOCK=required and no enforceable policy, artex-exec-wrap
+// With FIELDSTONE_LANDLOCK=required and no enforceable policy, fieldstone-exec-wrap
 // refuses before running its argv. Because the mkdir itself goes through
 // the wrapper, that refusal happens before any directory is created: the
 // setup write is never committed and the real command never runs. It must
@@ -243,14 +243,14 @@ func TestExecWorkdirMkdirRunsUnderLandlockPolicy(t *testing.T) {
 // panel pauses the whole task, including independent work that never
 // needed the nested workdir.
 func TestExecWorkdirMkdirRequiredRefusalFailsBeforeCommand(t *testing.T) {
-	refusal := "artex-exec-wrap: refusing to run the command: cannot enforce the filesystem policy (landlock: not supported by this kernel)\n"
+	refusal := "fieldstone-exec-wrap: refusing to run the command: cannot enforce the filesystem policy (landlock: not supported by this kernel)\n"
 	var stream bytes.Buffer
 	stream.Write([]byte{2, 0, 0, 0})
 	_ = binary.Write(&stream, binary.BigEndian, uint32(len(refusal)))
 	stream.WriteString(refusal)
 	f := &fakeDocker{execExitCode: 126, execStream: stream.Bytes()}
 	b := newFakeDockerBackendWithConfig(t, DockerConfig{Landlock: LandlockRequired}, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	res, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -280,10 +280,10 @@ func TestExecWorkdirMkdirRequiredRefusalFailsBeforeCommand(t *testing.T) {
 // The same contract at the HTTP boundary the panel uses: 200 with exit 126,
 // not a 500 that IsUnavailable would turn into a paused task.
 func TestRunnerClientReportsWorkdirPolicyRefusalAsCommandFailure(t *testing.T) {
-	refusal := "artex-exec-wrap: refusing to run the command: cannot enforce the filesystem policy (landlock: not supported by this kernel)\n"
+	refusal := "fieldstone-exec-wrap: refusing to run the command: cannot enforce the filesystem policy (landlock: not supported by this kernel)\n"
 	f := &fakeDocker{execExitCode: 126, execStream: dockerStderrFrame(refusal)}
 	b := newFakeDockerBackendWithConfig(t, DockerConfig{Landlock: LandlockRequired}, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 	rs, err := NewRunnerServer("tok", "test", b)
 	if err != nil {
@@ -325,15 +325,15 @@ func TestExecWorkdirSetupFailureWithoutPolicyRefusalIsExecResult(t *testing.T) {
 		code   int
 		stderr string
 	}{
-		{"mkdir not resolvable in worker image", 127, "artex-exec-wrap: exec mkdir: executable file not found in $PATH\n"},
+		{"mkdir not resolvable in worker image", 127, "fieldstone-exec-wrap: exec mkdir: executable file not found in $PATH\n"},
 		{"exit 126 without refusal marker", 126, "bash: /usr/local/bin/helper: cannot execute\n"},
-		{"mkdir failure echoing refusal text", 1, "mkdir: cannot create directory '/workspace/artex-exec-wrap: refusing to run the command': Permission denied\n"},
+		{"mkdir failure echoing refusal text", 1, "mkdir: cannot create directory '/workspace/fieldstone-exec-wrap: refusing to run the command': Permission denied\n"},
 		{"ordinary mkdir denial", 1, "mkdir: cannot create directory '/workspace/i8': Permission denied\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeDocker{execExitCode: tc.code, execStream: dockerStderrFrame(tc.stderr)}
 			b := newFakeDockerBackendWithConfig(t, DockerConfig{Landlock: LandlockRequired}, f)
-			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			seeded.scopeHash = scopeFingerprint(nil, nil, nil)
 
 			res, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -369,7 +369,7 @@ func TestExecWorkdirSetupFailureWithoutPolicyRefusalIsExecResult(t *testing.T) {
 func TestExecWorkdirSetupGetsCommandEnv(t *testing.T) {
 	f := &fakeDocker{}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	if _, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -416,7 +416,7 @@ func TestExecDoesNotStartCommandAfterKillSweepDuringSetup(t *testing.T) {
 		f.ServeHTTP(w, r)
 	})
 	b = newFakeDockerBackend(t, handler)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -454,7 +454,7 @@ func dockerStderrFrame(payload string) []byte {
 	return stream.Bytes()
 }
 
-const degradedSetupWarning = "artex-exec-wrap: WARNING: landlock policy not applied (landlock: not supported by this kernel); the command runs without filesystem confinement. Set ARTEX_LANDLOCK=required to fail closed instead.\n"
+const degradedSetupWarning = "fieldstone-exec-wrap: WARNING: landlock policy not applied (landlock: not supported by this kernel); the command runs without filesystem confinement. Set FIELDSTONE_LANDLOCK=required to fail closed instead.\n"
 
 // In the default enforce mode a worker that cannot install Landlock warns
 // and still runs the mkdir unconfined. That warning is the only record that
@@ -464,7 +464,7 @@ const degradedSetupWarning = "artex-exec-wrap: WARNING: landlock policy not appl
 func TestExecSetupDegradationWarningSurvivesCommandCreateFailure(t *testing.T) {
 	f := &fakeDocker{execStream: dockerStderrFrame(degradedSetupWarning), failExecCreateAt: 2}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -499,7 +499,7 @@ func TestExecSetupDegradationWarningSurfacedOnceOnSuccess(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeDocker{execStreams: [][]byte{dockerStderrFrame(degradedSetupWarning), tc.cmdStream}}
 			b := newFakeDockerBackend(t, f)
-			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			seeded.scopeHash = scopeFingerprint(nil, nil, nil)
 
 			res, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -524,7 +524,7 @@ func TestExecSetupDegradationWarningSurfacedOnceOnSuccess(t *testing.T) {
 func TestExecSetupStartFailureCleansUpWorker(t *testing.T) {
 	f := &fakeDocker{execStartCode: 500}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -551,7 +551,7 @@ func TestExecSetupStreamErrorCleansUpWorker(t *testing.T) {
 	broken := []byte{2, 0, 0, 0, 0, 0, 0, 100, 'x'}
 	f := &fakeDocker{execStream: broken}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -577,7 +577,7 @@ func TestExecSetupStreamErrorCleansUpWorker(t *testing.T) {
 func TestExecSetupStillRunningCleansUpWorker(t *testing.T) {
 	f := &fakeDocker{execRunning: true, execExitCode: 0}
 	b := newFakeDockerBackend(t, f)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -638,7 +638,7 @@ func TestExecKillInAdmissionGapFencesCommand(t *testing.T) {
 		f.ServeHTTP(w, r)
 	})
 	b = newFakeDockerBackend(t, handler)
-	tc = seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc = seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	_, err := b.Exec(context.Background(), "t1", ExecRequest{
@@ -682,7 +682,7 @@ func TestExecKillWaitsForFinalAdmissionAndStart(t *testing.T) {
 		f.ServeHTTP(w, r)
 	})
 	b = newFakeDockerBackend(t, handler)
-	tc := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+	tc := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 	tc.scopeHash = scopeFingerprint(nil, nil, nil)
 
 	type execResult struct {
@@ -744,12 +744,12 @@ func TestExecSetupFailurePreservesStderrTruncation(t *testing.T) {
 		stderr string
 	}{
 		{"ordinary mkdir denial", 1, "mkdir: cannot create directory: " + long},
-		{"policy refusal", 126, "artex-exec-wrap: refusing to run the command: " + long},
+		{"policy refusal", 126, "fieldstone-exec-wrap: refusing to run the command: " + long},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := &fakeDocker{execExitCode: tc.code, execStream: dockerStderrFrame(tc.stderr)}
 			b := newFakeDockerBackendWithConfig(t, DockerConfig{Landlock: LandlockRequired}, f)
-			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "artex-task-t1")
+			seeded := seedTask(b, "t1", "worker-1", "proxy-1", "fieldstone-task-t1")
 			seeded.scopeHash = scopeFingerprint(nil, nil, nil)
 
 			res, err := b.Exec(context.Background(), "t1", ExecRequest{

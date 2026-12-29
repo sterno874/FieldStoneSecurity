@@ -18,7 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
+	"github.com/Autumn-27/fieldstone/agent"
 )
 
 const (
@@ -901,7 +901,7 @@ func createExclusiveTempFile(parentRoot *os.Root, perm os.FileMode) (string, *os
 		if _, err := rand.Read(rnd[:]); err != nil {
 			return "", nil, nil, err
 		}
-		name := ".artex-upload-" + hex.EncodeToString(rnd[:]) + ".tmp"
+		name := ".fieldstone-upload-" + hex.EncodeToString(rnd[:]) + ".tmp"
 		f, err := parentRoot.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 		if errors.Is(err, os.ErrExist) {
 			continue

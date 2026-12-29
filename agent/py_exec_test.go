@@ -26,9 +26,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/landlock"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/landlock"
+	"github.com/Autumn-27/fieldstone/sandbox"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
 )
@@ -57,7 +57,7 @@ var (
 
 // hostHasWorkerPycache reports whether the worker container's prebuilt pycache
 // directory exists on this host. In the real worker image Dockerfile.worker
-// prebuilds /usr/local/lib/artex-pycache; on a dev host or CI runner it is
+// prebuilds /usr/local/lib/fieldstone-pycache; on a dev host or CI runner it is
 // absent, so passing -X pycache_prefix=<missing> alongside -B forces Python to
 // recompile the stdlib from source on every invocation (~180ms wasted per call).
 func hostHasWorkerPycache() bool {
@@ -144,7 +144,7 @@ func (r *realPythonRunner) Exec(ctx context.Context, _ string, req sandbox.ExecR
 	if r.proxy != "" {
 		user := ""
 		if req.Capture != nil && req.Capture.CallToken != "" {
-			user = "artex-call:" + req.Capture.CallToken + "@"
+			user = "fieldstone-call:" + req.Capture.CallToken + "@"
 		}
 		for _, k := range []string{"HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"} {
 			cmd.Env = append(cmd.Env, k+"=http://"+user+r.proxy)
@@ -260,7 +260,7 @@ func newPyFixtureIsolated(t *testing.T, inSandbox, setGlobals bool, dispatcher *
 			for _, pid := range f.servers() {
 				_ = syscall.Kill(-pid, syscall.SIGKILL)
 			}
-			_ = os.RemoveAll("/tmp/artex-py-" + f.id)
+			_ = os.RemoveAll("/tmp/fieldstone-py-" + f.id)
 		})
 	} else if setGlobals {
 		SetSandboxExecutor(nil)
@@ -278,7 +278,7 @@ func (f *pyFixture) servers() []int {
 	var pids []int
 	files, _ := filepath.Glob("/proc/[0-9]*/cmdline")
 	for _, file := range files {
-		if b, _ := os.ReadFile(file); bytes.Contains(b, []byte("\x00serve\x00/tmp/artex-py-"+f.id+"/")) {
+		if b, _ := os.ReadFile(file); bytes.Contains(b, []byte("\x00serve\x00/tmp/fieldstone-py-"+f.id+"/")) {
 			pid, _ := strconv.Atoi(filepath.Base(filepath.Dir(file)))
 			pids = append(pids, pid)
 		}
@@ -1125,11 +1125,11 @@ func pyExecTestSandboxDeadServers(t *testing.T, f *pyFixture) {
 	if out := f.call(1, pyArgs{"code": "print(1)", "session": "e"}).Flatten(); out != "1\n"+newPyNote("e") {
 		t.Fatalf("dead sessions count: %q", out)
 	}
-	left, _ := filepath.Glob("/tmp/artex-py-" + f.id + "/*.s")
-	if !slices.Equal(left, []string{"/tmp/artex-py-" + f.id + "/e.s"}) {
+	left, _ := filepath.Glob("/tmp/fieldstone-py-" + f.id + "/*.s")
+	if !slices.Equal(left, []string{"/tmp/fieldstone-py-" + f.id + "/e.s"}) {
 		t.Fatalf("sockets left: %v", left)
 	}
-	if fi, err := os.Stat("/tmp/artex-py-" + f.id); err != nil || fi.Mode().Perm() != 0o700 {
+	if fi, err := os.Stat("/tmp/fieldstone-py-" + f.id); err != nil || fi.Mode().Perm() != 0o700 {
 		t.Fatalf("socket directory: %v %v", fi, err)
 	}
 }
@@ -1142,7 +1142,7 @@ func pyExecTestSandboxEmptiedTmp(t *testing.T, f *pyFixture) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.RemoveAll("/tmp/artex-py-" + f.id); err != nil {
+	if err := os.RemoveAll("/tmp/fieldstone-py-" + f.id); err != nil {
 		t.Fatal(err)
 	}
 	// A new interpreter takes the name of the first one before that one looks.
@@ -1335,7 +1335,7 @@ func TestPyExecSandboxErrors(t *testing.T) {
 		{"killed with the container", sandbox.ExecResponse{ExitCode: 137}, nil, "variables of all py_exec sessions of the task may be lost"},
 		{"killed", sandbox.ExecResponse{ExitCode: 255}, nil, "variables of all py_exec sessions of the task may be lost"},
 		{"runner", sandbox.ExecResponse{}, errors.New("no route"), "sandbox execution failed"},
-		{"policy", sandbox.ExecResponse{ExitCode: 126, Stderr: "artex-exec-wrap: " + landlock.RefusedNotice + ": no support"}, nil, landlock.RefusedNotice},
+		{"policy", sandbox.ExecResponse{ExitCode: 126, Stderr: "fieldstone-exec-wrap: " + landlock.RefusedNotice + ": no support"}, nil, landlock.RefusedNotice},
 		{"garbage", sandbox.ExecResponse{ExitCode: 1, Stderr: "Traceback"}, nil, "Traceback"},
 	} {
 		SetSandboxExecutor(&SandboxExecutor{Mode: sandbox.ModeRequired, Runner: &fakeShellRunner{fn: func(string, sandbox.ExecRequest) (sandbox.ExecResponse, error) { return tc.resp, tc.err }}})
@@ -1622,7 +1622,7 @@ func TestPyExecFollowsTheProxyOfEachCall(t *testing.T) {
 			n++
 			token := fmt.Sprintf("%032x", n)
 			ctx := WithBashLoopHooks(f.ctx(1), BashLoopHooks{Begin: func(string, int64, func()) BashLoopSession {
-				return BashLoopSession{CallToken: token, ProxyURL: func(string) string { return "http://artex-call:" + token + "@" + addr }}
+				return BashLoopSession{CallToken: token, ProxyURL: func(string) string { return "http://fieldstone-call:" + token + "@" + addr }}
 			}})
 			res := f.callCtx(ctx, 1, pyArgs{"code": code})
 			if res.IsError {
@@ -1663,7 +1663,7 @@ func TestPyExecFollowsTheProxyOfEachCall(t *testing.T) {
 			f.env = nil
 		}
 		t.Setenv("HTTP_PROXY", "")
-		if out := f.ok("import os; print(os.environ.get('http_proxy'), 'artex-call' in os.environ.get('HTTP_PROXY', ''))"); out != "None False\n" {
+		if out := f.ok("import os; print(os.environ.get('http_proxy'), 'fieldstone-call' in os.environ.get('HTTP_PROXY', ''))"); out != "None False\n" {
 			t.Fatalf("a proxy variable stayed: %q", out)
 		}
 	})

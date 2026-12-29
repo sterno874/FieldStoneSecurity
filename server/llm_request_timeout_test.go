@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/llmpool"
+	"github.com/Autumn-27/fieldstone/agent"
+	"github.com/Autumn-27/fieldstone/db"
+	"github.com/Autumn-27/fieldstone/llmpool"
 	"github.com/Autumn-27/norma/llm"
 )
 
@@ -579,7 +579,7 @@ func TestProfileChatCacheRejectsLateBuild(t *testing.T) {
 }
 
 func TestConfigFromProfileRequestTimeout(t *testing.T) {
-	t.Setenv("ARTEX_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
+	t.Setenv("FIELDSTONE_LLM_RESPONSE_HEADER_TIMEOUT", "45s")
 	cases := []struct {
 		seconds    int
 		want       time.Duration

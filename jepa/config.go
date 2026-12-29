@@ -34,48 +34,48 @@ func (c Config) Enabled() bool {
 	return c.Mode != ModeOff || c.Record
 }
 
-// FromEnv reads the configuration from the ARTEX_JEPA_* variables. Without
+// FromEnv reads the configuration from the FIELDSTONE_JEPA_* variables. Without
 // any of them the model is off and nothing is recorded. When the mode is off,
 // recording stays off by default; a deployment that wants the archive without
-// the service must opt in with an explicit ARTEX_JEPA_RECORD=true.
+// the service must opt in with an explicit FIELDSTONE_JEPA_RECORD=true.
 func FromEnv() (Config, error) {
 	c := Config{Mode: ModeOff, Timeout: 200 * time.Millisecond, TauSurprise: 1, TauUncertain: 0.5}
-	switch m := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_JEPA_MODE"))); m {
+	switch m := strings.ToLower(strings.TrimSpace(os.Getenv("FIELDSTONE_JEPA_MODE"))); m {
 	case "", ModeOff:
 	case ModeShadow, ModeActive:
 		c.Mode = m
 	default:
-		return c, errors.New("ARTEX_JEPA_MODE must be off, shadow or active")
+		return c, errors.New("FIELDSTONE_JEPA_MODE must be off, shadow or active")
 	}
-	c.URL = strings.TrimSpace(os.Getenv("ARTEX_JEPA_URL"))
-	c.Token = strings.TrimSpace(os.Getenv("ARTEX_JEPA_TOKEN"))
+	c.URL = strings.TrimSpace(os.Getenv("FIELDSTONE_JEPA_URL"))
+	c.Token = strings.TrimSpace(os.Getenv("FIELDSTONE_JEPA_TOKEN"))
 	// A file that runs no command, such as a Compose .env, hands over
 	// $(openssl rand -hex 32) as written: those characters would be the token
 	// of every installation that copied the line.
 	if strings.Contains(c.Token, "$(") || strings.Contains(c.Token, "${") {
-		return c, errors.New("ARTEX_JEPA_TOKEN holds an unexpanded $( or ${: set it to what the command prints, not to the command")
+		return c, errors.New("FIELDSTONE_JEPA_TOKEN holds an unexpanded $( or ${: set it to what the command prints, not to the command")
 	}
-	record := strings.TrimSpace(os.Getenv("ARTEX_JEPA_RECORD"))
+	record := strings.TrimSpace(os.Getenv("FIELDSTONE_JEPA_RECORD"))
 	if record != "" {
 		on, err := strconv.ParseBool(record)
 		if err != nil {
-			return c, errors.New("ARTEX_JEPA_RECORD must be true or false")
+			return c, errors.New("FIELDSTONE_JEPA_RECORD must be true or false")
 		}
 		c.Record = on
 	}
 	if c.Mode == ModeOff && record == "" {
 		c.Record = false
 	}
-	if v := strings.TrimSpace(os.Getenv("ARTEX_JEPA_TIMEOUT")); v != "" {
+	if v := strings.TrimSpace(os.Getenv("FIELDSTONE_JEPA_TIMEOUT")); v != "" {
 		d, err := time.ParseDuration(v)
 		if err != nil || d < time.Millisecond || d > time.Second {
-			return c, errors.New("ARTEX_JEPA_TIMEOUT must be a duration between 1ms and 1s")
+			return c, errors.New("FIELDSTONE_JEPA_TIMEOUT must be a duration between 1ms and 1s")
 		}
 		c.Timeout = d
 	}
 	for name, dst := range map[string]*float32{
-		"ARTEX_JEPA_TAU_SURPRISE":  &c.TauSurprise,
-		"ARTEX_JEPA_TAU_UNCERTAIN": &c.TauUncertain,
+		"FIELDSTONE_JEPA_TAU_SURPRISE":  &c.TauSurprise,
+		"FIELDSTONE_JEPA_TAU_UNCERTAIN": &c.TauUncertain,
 	} {
 		v := strings.TrimSpace(os.Getenv(name))
 		if v == "" {
@@ -89,10 +89,10 @@ func FromEnv() (Config, error) {
 	}
 	if c.Mode != ModeOff {
 		if c.URL == "" || c.Token == "" {
-			return c, fmt.Errorf("ARTEX_JEPA_MODE=%s needs ARTEX_JEPA_URL and ARTEX_JEPA_TOKEN", c.Mode)
+			return c, fmt.Errorf("FIELDSTONE_JEPA_MODE=%s needs FIELDSTONE_JEPA_URL and FIELDSTONE_JEPA_TOKEN", c.Mode)
 		}
 		if _, _, err := serviceAddr(c.URL); err != nil {
-			return c, fmt.Errorf("ARTEX_JEPA_URL: %w", err)
+			return c, fmt.Errorf("FIELDSTONE_JEPA_URL: %w", err)
 		}
 	}
 	return c, nil

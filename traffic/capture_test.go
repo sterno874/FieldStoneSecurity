@@ -20,8 +20,8 @@ import (
 	"github.com/google/uuid"
 	mproxy "github.com/lqqyt2423/go-mitmproxy/proxy"
 
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/Autumn-27/fieldstone/egress"
+	"github.com/Autumn-27/fieldstone/sandbox"
 )
 
 // fakeDirectLeg stands in for a sandbox egress proxy's direct leg: it accepts
@@ -106,37 +106,37 @@ func TestCaptureDirectLeg(t *testing.T) {
 	const peer = "172.30.0.7:40000"
 	tr := &Traffic{captureToken: "tok"}
 	basic := func(s string) string { return "Basic " + base64.StdEncoding.EncodeToString([]byte(s)) }
-	if got, task, callTok := tr.captureDirectLeg(basic("artex-capture:3129:tok"), peer); got == nil || got.String() != "http://172.30.0.7:3129" || task != "" || callTok != "" {
+	if got, task, callTok := tr.captureDirectLeg(basic("fieldstone-capture:3129:tok"), peer); got == nil || got.String() != "http://172.30.0.7:3129" || task != "" || callTok != "" {
 		t.Fatalf("marker from 172.30.0.7: %v task=%q callTok=%q, want its direct leg with no task", got, task, callTok)
 	}
-	if got, _, _ := tr.captureDirectLeg(basic("artex-capture:3129:tok"), "[::ffff:172.30.0.7]:40000"); got == nil || got.String() != "http://172.30.0.7:3129" {
+	if got, _, _ := tr.captureDirectLeg(basic("fieldstone-capture:3129:tok"), "[::ffff:172.30.0.7]:40000"); got == nil || got.String() != "http://172.30.0.7:3129" {
 		t.Fatalf("marker from the mapped form of 172.30.0.7: %v, want its direct leg", got)
 	}
-	if got, task, callTok := tr.captureDirectLeg(basic("artex-capture:3129:tok:42"), peer); got == nil || task != "42" || callTok != "" {
+	if got, task, callTok := tr.captureDirectLeg(basic("fieldstone-capture:3129:tok:42"), peer); got == nil || task != "42" || callTok != "" {
 		t.Fatalf("attributed marker: %v task=%q callTok=%q, want the leg and task 42", got, task, callTok)
 	}
-	if got, task, callTok := tr.captureDirectLeg(basic("artex-capture:3129:tok:bad/../id"), peer); got == nil || task != "" || callTok != "" {
+	if got, task, callTok := tr.captureDirectLeg(basic("fieldstone-capture:3129:tok:bad/../id"), peer); got == nil || task != "" || callTok != "" {
 		t.Fatalf("invalid task id: %v task=%q callTok=%q, want the leg and no attribution", got, task, callTok)
 	}
 	for _, auth := range []string{
-		"", basic("artex-pace:artex-pace"), basic("artex-capture::tok"), basic("artex-capture:0:tok"),
-		basic("artex-capture:70000:tok"), basic("artex-capture:x:tok"), basic("other:3129:tok"),
-		"Bearer " + basic("artex-capture:3129:tok")[6:], "Basic !!!",
+		"", basic("fieldstone-pace:fieldstone-pace"), basic("fieldstone-capture::tok"), basic("fieldstone-capture:0:tok"),
+		basic("fieldstone-capture:70000:tok"), basic("fieldstone-capture:x:tok"), basic("other:3129:tok"),
+		"Bearer " + basic("fieldstone-capture:3129:tok")[6:], "Basic !!!",
 		// No token, another token, a prefix or an extension of the token.
-		basic("artex-capture:3129"), basic("artex-capture:3129:"), basic("artex-capture:3129:nope"),
-		basic("artex-capture:3129:to"), basic("artex-capture:tok:3129"),
+		basic("fieldstone-capture:3129"), basic("fieldstone-capture:3129:"), basic("fieldstone-capture:3129:nope"),
+		basic("fieldstone-capture:3129:to"), basic("fieldstone-capture:tok:3129"),
 	} {
 		if got, _, _ := tr.captureDirectLeg(auth, peer); got != nil {
 			t.Errorf("%q: direct leg %v, want none", auth, got)
 		}
 	}
 	for _, bad := range []string{"x", "172.30.0.7", "0.0.0.0:40000", "[::]:40000"} {
-		if got, _, _ := tr.captureDirectLeg(basic("artex-capture:3129:tok"), bad); got != nil {
+		if got, _, _ := tr.captureDirectLeg(basic("fieldstone-capture:3129:tok"), bad); got != nil {
 			t.Fatalf("peer %q: %v, want none", bad, got)
 		}
 	}
 	// A recording proxy without a token opens no chain, whatever the marker.
-	for _, auth := range []string{basic("artex-capture:3129"), basic("artex-capture:3129:")} {
+	for _, auth := range []string{basic("fieldstone-capture:3129"), basic("fieldstone-capture:3129:")} {
 		if got, _, _ := (&Traffic{}).captureDirectLeg(auth, peer); got != nil {
 			t.Fatalf("no token, %q: %v, want none", auth, got)
 		}
@@ -320,7 +320,7 @@ func TestTaskIDSurvivesConnClose(t *testing.T) {
 }
 
 // The clock of a flow starts after the pacing wait: time a request spent
-// queued by ARTEX itself must not be recorded as a slow target, or a paced run
+// queued by FIELDSTONE itself must not be recorded as a slow target, or a paced run
 // would hand the timing oracle of traffic_blind_diff a delay of its own making.
 func TestFlowDurationExcludesPacingWait(t *testing.T) {
 	prev := egress.CurrentProfile()
@@ -460,7 +460,7 @@ func TestAdmitRejectsUnauthenticatedClients(t *testing.T) {
 		for name, auth := range map[string]string{
 			"missing":            "",
 			"arbitrary_basic":    basic("attacker", "secret"),
-			"legacy_pace":        basic("artex-pace", "artex-pace"),
+			"legacy_pace":        basic("fieldstone-pace", "fieldstone-pace"),
 			"valid_panel_cred":   basic(PanelMarkerUser, panelPass),
 			"valid_task_cred":    basic(TaskMarkerUser, taskPass),
 			"wrong_capture_tok":  basic(CaptureMarkerUser, "8080:wrong-token"),
@@ -478,7 +478,7 @@ func TestAdmitRejectsUnauthenticatedClients(t *testing.T) {
 	})
 
 	t.Run("default_auth_rejects_unmarked_and_allows_authenticated_clients", func(t *testing.T) {
-		t.Setenv("ARTEX_RECORDING_PROXY_REQUIRE_AUTH", "")
+		t.Setenv("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH", "")
 		plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.WriteString(w, "plain-ok "+r.URL.Path)
 		}))
@@ -576,7 +576,7 @@ func TestAdmitRejectsUnauthenticatedClients(t *testing.T) {
 		for name, rawCred := range map[string]string{
 			"arbitrary":    "attacker:secret",
 			"forged_panel": PanelMarkerUser + ":deadbeef",
-			"legacy_pace":  "artex-pace:artex-pace",
+			"legacy_pace":  "fieldstone-pace:fieldstone-pace",
 		} {
 			hdr := base64.StdEncoding.EncodeToString([]byte(rawCred))
 			reqText := fmt.Sprintf("GET %s/bad HTTP/1.1\r\nHost: %s\r\nProxy-Authorization: Basic %s\r\nConnection: close\r\n\r\n",
@@ -671,13 +671,13 @@ func TestAdmitRejectsUnauthenticatedClients(t *testing.T) {
 			{"off", false},
 			{"no", false},
 		} {
-			t.Setenv("ARTEX_RECORDING_PROXY_REQUIRE_AUTH", tc.env)
+			t.Setenv("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH", tc.env)
 			if got := recordingProxyRequireAuthDefault(); got != tc.want {
 				t.Errorf("recordingProxyRequireAuthDefault(%q) = %v, want %v", tc.env, got, tc.want)
 			}
 		}
 
-		t.Setenv("ARTEX_RECORDING_PROXY_REQUIRE_AUTH", "0")
+		t.Setenv("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH", "0")
 		plain := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_, _ = io.WriteString(w, "optout-ok")
 		}))
@@ -685,7 +685,7 @@ func TestAdmitRejectsUnauthenticatedClients(t *testing.T) {
 
 		tr, _, proxyURL := startProxy(t)
 		if tr.RequireAuth() {
-			t.Fatal("ARTEX_RECORDING_PROXY_REQUIRE_AUTH=0 kept RequireAuth enabled")
+			t.Fatal("FIELDSTONE_RECORDING_PROXY_REQUIRE_AUTH=0 kept RequireAuth enabled")
 		}
 
 		unmarked := proxyClient(t, tr, proxyURL)

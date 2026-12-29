@@ -18,7 +18,7 @@ make_key_dir() {
 D1="$TMP_ROOT/d1"
 make_key_dir "$D1"
 status=0
-env -u ARTEX_PG_DSN -u ARTEX_PG_HOST -u ARTEX_PG_USER -u ARTEX_PG_DBNAME -u ARTEX_PG_PASSWORD -u ARTEX_CONFIG \
+env -u FIELDSTONE_PG_DSN -u FIELDSTONE_PG_HOST -u FIELDSTONE_PG_USER -u FIELDSTONE_PG_DBNAME -u FIELDSTONE_PG_PASSWORD -u FIELDSTONE_CONFIG \
   bash scripts/rotate-secrets.sh --key-dir "$D1" > "$TMP_ROOT/d1.log" 2>&1 || status=$?
 if [ "$status" -eq 0 ]; then
   echo "FAIL: expected non-zero exit when rotating existing secret.key without DB config or --files-only" >&2
@@ -37,30 +37,30 @@ if find "$D1" -maxdepth 1 -name '.*.new.*' | grep -q .; then
   exit 1
 fi
 
-# 2. Component PG env (ARTEX_PG_HOST) without ARTEX_PG_DSN invokes artex -rotate-secrets
+# 2. Component PG env (FIELDSTONE_PG_HOST) without FIELDSTONE_PG_DSN invokes fieldstone -rotate-secrets
 # and respects DB rotation failure before replacing key files.
 D2="$TMP_ROOT/d2"
 make_key_dir "$D2"
-STUB="$TMP_ROOT/artex-stub.sh"
+STUB="$TMP_ROOT/fieldstone-stub.sh"
 cat > "$STUB" <<'EOF'
 #!/usr/bin/env bash
 printf '%s\n' "$*" > "$ROTATE_LOG"
-printf '%s\n' "${ARTEX_PG_DSN:-}" >> "$ROTATE_LOG"
-printf '%s\n' "${ARTEX_PG_HOST:-}" >> "$ROTATE_LOG"
+printf '%s\n' "${FIELDSTONE_PG_DSN:-}" >> "$ROTATE_LOG"
+printf '%s\n' "${FIELDSTONE_PG_HOST:-}" >> "$ROTATE_LOG"
 exit "${STUB_EXIT:-0}"
 EOF
 chmod +x "$STUB"
 
 status=0
 ROTATE_LOG="$TMP_ROOT/d2-stub.log" STUB_EXIT=2 \
-  ARTEX_PG_HOST="pg.internal" ARTEX_PG_USER="artex" ARTEX_PG_DBNAME="artex" \
-  bash scripts/rotate-secrets.sh --key-dir "$D2" --artex-bin "$STUB" > "$TMP_ROOT/d2.log" 2>&1 || status=$?
+  FIELDSTONE_PG_HOST="pg.internal" FIELDSTONE_PG_USER="fieldstone" FIELDSTONE_PG_DBNAME="fieldstone" \
+  bash scripts/rotate-secrets.sh --key-dir "$D2" --fieldstone-bin "$STUB" > "$TMP_ROOT/d2.log" 2>&1 || status=$?
 if [ "$status" -eq 0 ]; then
   echo "FAIL: expected failure when DB rotation exits non-zero" >&2
   exit 1
 fi
 if [ ! -s "$TMP_ROOT/d2-stub.log" ]; then
-  echo "FAIL: ARTEX_PG_HOST did not invoke artex -rotate-secrets" >&2
+  echo "FAIL: FIELDSTONE_PG_HOST did not invoke fieldstone -rotate-secrets" >&2
   exit 1
 fi
 if [ "$(cat "$D2/secret.key")" != "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" ]; then
@@ -72,8 +72,8 @@ fi
 D3="$TMP_ROOT/d3"
 make_key_dir "$D3"
 ROTATE_LOG="$TMP_ROOT/d3-stub.log" STUB_EXIT=0 \
-  ARTEX_PG_HOST="pg.internal" ARTEX_PG_USER="artex" ARTEX_PG_DBNAME="artex" \
-  bash scripts/rotate-secrets.sh --key-dir "$D3" --artex-bin "$STUB"
+  FIELDSTONE_PG_HOST="pg.internal" FIELDSTONE_PG_USER="fieldstone" FIELDSTONE_PG_DBNAME="fieldstone" \
+  bash scripts/rotate-secrets.sh --key-dir "$D3" --fieldstone-bin "$STUB"
 if [ "$(cat "$D3/secret.key")" = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" ]; then
   echo "FAIL: secret.key did not rotate after successful DB rotation" >&2
   exit 1
@@ -86,7 +86,7 @@ fi
 # 4. --files-only still rotates both keys without DB config and leaves no extra files.
 D4="$TMP_ROOT/d4"
 make_key_dir "$D4"
-env -u ARTEX_PG_DSN -u ARTEX_PG_HOST -u ARTEX_PG_USER -u ARTEX_PG_DBNAME -u ARTEX_PG_PASSWORD -u ARTEX_CONFIG \
+env -u FIELDSTONE_PG_DSN -u FIELDSTONE_PG_HOST -u FIELDSTONE_PG_USER -u FIELDSTONE_PG_DBNAME -u FIELDSTONE_PG_PASSWORD -u FIELDSTONE_CONFIG \
   bash scripts/rotate-secrets.sh --key-dir "$D4" --files-only
 if [ "$(cat "$D4/secret.key")" = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" ]; then
   echo "FAIL: --files-only did not rotate secret.key" >&2
@@ -107,7 +107,7 @@ STUB_BIN="$TMP_ROOT/stub-bin"
 mkdir -p "$STUB_BIN"
 cat > "$STUB_BIN/go" <<'EOF'
 #!/usr/bin/env bash
-[ -z "${ARTEX_CONFIG:-}" ] || [ -f "$ARTEX_CONFIG" ] || { echo "ARTEX_CONFIG: $ARTEX_CONFIG not found from $PWD" >&2; exit 2; }
+[ -z "${FIELDSTONE_CONFIG:-}" ] || [ -f "$FIELDSTONE_CONFIG" ] || { echo "FIELDSTONE_CONFIG: $FIELDSTONE_CONFIG not found from $PWD" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     -rotate-old-secret-file|-rotate-new-secret-file)
@@ -119,7 +119,7 @@ done
 EOF
 chmod +x "$STUB_BIN/go"
 status=0
-(cd "$D5" && env -u ARTEX_BIN -u ARTEX_CONFIG PATH="$STUB_BIN:/usr/bin:/bin" ARTEX_PG_HOST="pg.internal" \
+(cd "$D5" && env -u FIELDSTONE_BIN -u FIELDSTONE_CONFIG PATH="$STUB_BIN:/usr/bin:/bin" FIELDSTONE_PG_HOST="pg.internal" \
   bash "$REPO_ROOT/scripts/rotate-secrets.sh" --key-dir keys) > "$TMP_ROOT/d5.log" 2>&1 || status=$?
 if [ "$status" -ne 0 ]; then
   echo "FAIL: a relative --key-dir did not rotate from outside the repository root" >&2
@@ -131,16 +131,16 @@ if [ "$(cat "$D5/keys/secret.key")" = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
   exit 1
 fi
 
-# 6. The same holds for a relative ARTEX_CONFIG.
+# 6. The same holds for a relative FIELDSTONE_CONFIG.
 D6="$TMP_ROOT/d6"
 make_key_dir "$D6/keys"
-printf '%s\n' '{"database":{"host":"pg.internal","user":"artex","dbname":"artex"}}' > "$D6/config.json"
+printf '%s\n' '{"database":{"host":"pg.internal","user":"fieldstone","dbname":"fieldstone"}}' > "$D6/config.json"
 status=0
-(cd "$D6" && env -u ARTEX_BIN -u ARTEX_PG_DSN -u ARTEX_PG_HOST -u ARTEX_PG_USER -u ARTEX_PG_DBNAME \
-  PATH="$STUB_BIN:/usr/bin:/bin" ARTEX_CONFIG=config.json \
+(cd "$D6" && env -u FIELDSTONE_BIN -u FIELDSTONE_PG_DSN -u FIELDSTONE_PG_HOST -u FIELDSTONE_PG_USER -u FIELDSTONE_PG_DBNAME \
+  PATH="$STUB_BIN:/usr/bin:/bin" FIELDSTONE_CONFIG=config.json \
   bash "$REPO_ROOT/scripts/rotate-secrets.sh") > "$TMP_ROOT/d6.log" 2>&1 || status=$?
 if [ "$status" -ne 0 ]; then
-  echo "FAIL: a relative ARTEX_CONFIG did not rotate from outside the repository root" >&2
+  echo "FAIL: a relative FIELDSTONE_CONFIG did not rotate from outside the repository root" >&2
   cat "$TMP_ROOT/d6.log" >&2
   exit 1
 fi

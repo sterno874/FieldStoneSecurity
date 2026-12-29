@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/codegraph/gitobj"
-	"github.com/Autumn-27/artex/sourceintel"
+	"github.com/Autumn-27/fieldstone/codegraph/gitobj"
+	"github.com/Autumn-27/fieldstone/sourceintel"
 )
 
 // diffStore writes a repository with loose objects.

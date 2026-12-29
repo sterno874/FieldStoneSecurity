@@ -19,7 +19,7 @@ import (
 const (
 	// StagnationRepeatEnv configures the first stagnation tier. Successive
 	// warning tiers are triangular multiples of it: R, 3R, 6R, 10R, ...
-	StagnationRepeatEnv     = "ARTEX_STAGNATION_REPEAT"
+	StagnationRepeatEnv     = "FIELDSTONE_STAGNATION_REPEAT"
 	defaultStagnationRepeat = 25
 	maxTrackedEndpoints     = 4096
 	maxChangedFields        = 32
@@ -34,7 +34,7 @@ const (
 	maxRetainedBodyBytes = 32 << 20
 )
 
-// StagnationRepeat returns the first tier from ARTEX_STAGNATION_REPEAT,
+// StagnationRepeat returns the first tier from FIELDSTONE_STAGNATION_REPEAT,
 // defaulting to 25 when unset or invalid.
 func StagnationRepeat() int {
 	raw := strings.TrimSpace(os.Getenv(StagnationRepeatEnv))
