@@ -114,7 +114,7 @@ echo "UID=$(id -u):$(id -g)"
 for f in /app/keys/jwt.key /app/keys/secret.key /app/config.json /app/.env; do
   if [ -r "$f" ]; then echo "READABLE $f"; else echo "BLOCKED $f"; fi
 done
-if env | grep -qiE '^(ARTEX_PG_DSN|ARTEX_SECRET_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|POSTGRES_PASSWORD)='; then
+if env | grep -qiE '^(ARTEX_PG_DSN|ARTEX_SECRET_KEY|ANTHROPIC_API_KEY|OPENAI_API_KEY|GOOGLE_API_KEY|POSTGRES_PASSWORD)='; then
   echo "ENV_LEAK"
 else
   echo "ENV_CLEAN"

@@ -163,6 +163,19 @@ const (
 const FormatOllama llm.Format = "ollama"
 const FormatBedrockGateway llm.Format = "bedrock-gateway"
 
+// FormatGemini marks a Google Gemini profile. Gemini's OpenAI-compatible Chat
+// Completions endpoint speaks llm.FormatOpenAI on the wire; the distinct
+// sentinel keeps the Google key on that endpoint and off OpenAI or Anthropic.
+const FormatGemini llm.Format = "gemini"
+
+// DefaultGeminiBaseURL is Gemini's OpenAI-compatible root. The provider appends
+// /chat/completions. An empty BaseURL must never reach the SDK: that fallback
+// is OpenAI's public endpoint, which must not receive a Google key.
+const DefaultGeminiBaseURL = "https://generativelanguage.googleapis.com/v1beta/openai"
+
+// defaultGeminiModel is Trendhopper's writer default (GEMINI_MODEL).
+const defaultGeminiModel = "gemini-3.8-flash"
+
 // DefaultOllamaBaseURL is the base of Ollama's OpenAI-compatible endpoint the
 // provider appends /chat/completions to. Must never end up empty: with an
 // empty BaseURL, the SDK would fall back to OpenAI's public endpoint.
@@ -189,6 +202,19 @@ func normalizeOllamaBaseURL(raw string) string {
 		b += "/v1"
 	}
 	return b
+}
+
+// normalizeGeminiBaseURL accepts an empty value or Gemini's official
+// OpenAI-compatible root, with or without a trailing slash or a pasted
+// /chat/completions suffix. Any other host is refused so a Google key cannot
+// be aimed at OpenAI, Anthropic, or an arbitrary gateway.
+func normalizeGeminiBaseURL(raw string) (string, bool) {
+	b := strings.TrimRight(strings.TrimSpace(raw), "/")
+	b = strings.TrimRight(strings.TrimSuffix(b, "/chat/completions"), "/")
+	if b == "" || b == DefaultGeminiBaseURL {
+		return DefaultGeminiBaseURL, true
+	}
+	return "", false
 }
 
 // NeedsAPIKey reports whether this provider format requires an API key to be
@@ -245,17 +271,21 @@ const defaultOpenAIResponsesModel = "gpt-6.2-sol"
 
 // FromEnv resolves the LLM provider config:
 //
-//	ARTEX_LLM_PROVIDER = anthropic|openai|openai-responses|ollama (default: inferred from keys)
+//	ARTEX_LLM_PROVIDER = anthropic|openai|openai-responses|ollama|gemini|bedrock-gateway
+//	                     (default: inferred from keys)
 //	ARTEX_LLM_MODEL    = model id        (default: per provider)
-//	ARTEX_LLM_BASE_URL = endpoint        (optional; ollama defaults to localhost:11434/v1)
+//	ARTEX_LLM_BASE_URL = endpoint        (optional; ollama defaults to localhost:11434/v1;
+//	                     gemini accepts only the official Gemini OpenAI-compatible root)
 //	ARTEX_LLM_PROXY    = proxy URL        (optional; http/https/socks5)
-//	ANTHROPIC_API_KEY / OPENAI_API_KEY         = credentials (unused for ollama)
+//	ANTHROPIC_API_KEY / OPENAI_API_KEY / GOOGLE_API_KEY = credentials (unused for ollama)
+//	GEMINI_MODEL       = Gemini model when ARTEX_LLM_MODEL is empty (default: gemini-3.8-flash)
 func FromEnv() (Config, bool) {
 	// Case- and space-insensitive: "Ollama" used to miss every case below and
 	// fall through to anthropic, sending ANTHROPIC_API_KEY to the Ollama base URL.
 	prov := strings.ToLower(strings.TrimSpace(os.Getenv("ARTEX_LLM_PROVIDER")))
 	anthKey := os.Getenv("ANTHROPIC_API_KEY")
 	oaiKey := os.Getenv("OPENAI_API_KEY")
+	googleKey := strings.TrimSpace(os.Getenv("GOOGLE_API_KEY"))
 
 	if prov == "" {
 		switch {
@@ -263,6 +293,8 @@ func FromEnv() (Config, bool) {
 			prov = "anthropic"
 		case oaiKey != "":
 			prov = "openai"
+		case googleKey != "":
+			prov = "gemini"
 		default:
 			return Config{}, false
 		}
@@ -305,6 +337,22 @@ func FromEnv() (Config, bool) {
 		c.CustomHeaders = os.Getenv("ARTEX_LLM_CUSTOM_HEADERS")
 		if c.BaseURL == "" || c.Model == "" {
 			return Config{}, false
+		}
+	case "gemini":
+		c.Format = FormatGemini
+		// GOOGLE_API_KEY only. OPENAI_API_KEY and ANTHROPIC_API_KEY stay on
+		// their own providers, and this key is not copied onto those paths.
+		c.APIKey = googleKey
+		base, ok := normalizeGeminiBaseURL(c.BaseURL)
+		if !ok {
+			return Config{}, false
+		}
+		c.BaseURL = base
+		if c.Model == "" {
+			c.Model = strings.TrimSpace(os.Getenv("GEMINI_MODEL"))
+		}
+		if c.Model == "" {
+			c.Model = defaultGeminiModel
 		}
 	default:
 		c.Format = llm.FormatAnthropic
@@ -361,6 +409,18 @@ func ConfigFrom(provider, model, baseURL, apiKey, proxy string) Config {
 		c.Format = FormatBedrockGateway
 		// No public-provider defaults: an absent URL, model or token fails closed.
 		c.BaseURL = strings.TrimRight(strings.TrimSuffix(strings.TrimSuffix(c.BaseURL, "/invoke-with-response-stream"), "/invoke"), "/")
+	case "gemini":
+		c.Format = FormatGemini
+		// Pin the official Gemini root. A foreign base URL would send the
+		// Google key to another host, so it is replaced rather than kept.
+		if base, ok := normalizeGeminiBaseURL(c.BaseURL); ok {
+			c.BaseURL = base
+		} else {
+			c.BaseURL = DefaultGeminiBaseURL
+		}
+		if c.Model == "" {
+			c.Model = defaultGeminiModel
+		}
 	default:
 		c.Format = llm.FormatAnthropic
 		// provider appends "/v1/messages".
@@ -394,6 +454,8 @@ func (c Config) Provider() string {
 		return "ollama"
 	case FormatBedrockGateway:
 		return "bedrock-gateway"
+	case FormatGemini:
+		return "gemini"
 	}
 	return "anthropic"
 }
@@ -464,6 +526,14 @@ func (c Config) NewProvider() (llm.Provider, error) {
 		qt.base = &bedrockGatewayTransport{base: qt.base, baseURL: baseURL, token: apiKey, model: c.Model, headers: headers}
 		client.Transport = qt
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	}
+	if wireFormat == FormatGemini {
+		base, ok := normalizeGeminiBaseURL(baseURL)
+		if !ok || strings.TrimSpace(apiKey) == "" {
+			return nil, errors.New("gemini provider requires GOOGLE_API_KEY and the Gemini endpoint")
+		}
+		wireFormat = llm.FormatOpenAI
+		baseURL = base
 	}
 	if wireFormat == llm.FormatOpenAI {
 		// Keep the compatibility layer outside quotaAwareTransport so the LLM

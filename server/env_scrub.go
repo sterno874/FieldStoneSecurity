@@ -5,7 +5,7 @@ import "os"
 // secretEnv lists the credentials read from the environment only at startup:
 // ARTEX_PG_DSN and ARTEX_PG_PASSWORD by NewManager (the password is a separate
 // variable so Docker Compose does not paste it into a URL), ARTEX_SECRET_KEY,
-// and the LLM API keys and custom headers by agent.FromEnv inside New.
+// GOOGLE_API_KEY, and the LLM API keys and custom headers by agent.FromEnv inside New.
 // agent.FromEnv also reads ARTEX_LLM_PROXY and ARTEX_LLM_BASE_URL: both are URLs that
 // can carry credentials in their userinfo (http://user:pass@proxy:3128). The archive
 // store also captures ARTEX_ARCHIVE_S3_* credentials during New, before the scrub,
@@ -23,6 +23,7 @@ import "os"
 // the environment: the scrub does not hide them from child processes.
 var secretEnv = []string{
 	"ARTEX_PG_DSN", "ARTEX_PG_PASSWORD", "ARTEX_SECRET_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY",
+	"GOOGLE_API_KEY",
 	"ARTEX_LLM_API_KEY", "ARTEX_LLM_CUSTOM_HEADERS",
 	"ARTEX_LLM_PROXY", "ARTEX_LLM_BASE_URL",
 	"ARTEX_ARCHIVE_S3_ACCESS_KEY_ID", "ARTEX_ARCHIVE_S3_SECRET_ACCESS_KEY", "ARTEX_ARCHIVE_S3_SESSION_TOKEN",

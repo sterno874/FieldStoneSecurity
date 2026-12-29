@@ -50,7 +50,7 @@ const loaded = {
 };
 
 test("catalog IDs are unique, versioned choices with no baked endpoints", () => {
-  assert.equal(new Set(MODEL_CATALOG.map((m) => m.id)).size, 15);
+  assert.equal(new Set(MODEL_CATALOG.map((m) => m.id)).size, 16);
   for (const model of MODEL_CATALOG) {
     const state = reduce([{ ...pick, preset: model }]);
     assert.equal(state.form.model, model.id);
