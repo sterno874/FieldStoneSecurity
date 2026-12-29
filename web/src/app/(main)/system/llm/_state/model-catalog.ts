@@ -30,6 +30,14 @@ export const MODEL_CATALOG: readonly ModelPreset[] = [
     deprecated: true,
   },
   {
+    name: "Gemini 3.8 Flash",
+    id: "gemini-3.8-flash",
+    format: "compatible",
+    contextK: 1000,
+    maxOutput: 65536,
+    suggestedBaseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+  },
+  {
     name: "Gemini 4 Carbon",
     id: "gemini-4-carbon",
     format: "compatible",

@@ -69,6 +69,7 @@ func TestNewAppliesSecretScrubOption(t *testing.T) {
 	t.Setenv("ARTEX_SECRET_KEY", os.Getenv("ARTEX_SECRET_KEY"))
 	t.Setenv("ANTHROPIC_API_KEY", "scrub-probe")
 	t.Setenv("OPENAI_API_KEY", "scrub-probe")
+	t.Setenv("GOOGLE_API_KEY", "scrub-probe")
 
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
@@ -80,7 +81,7 @@ func TestNewAppliesSecretScrubOption(t *testing.T) {
 	cancel()
 	_ = New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir(), WithSecretScrub())
 
-	if os.Getenv("ANTHROPIC_API_KEY") != "" || os.Getenv("OPENAI_API_KEY") != "" {
+	if os.Getenv("ANTHROPIC_API_KEY") != "" || os.Getenv("OPENAI_API_KEY") != "" || os.Getenv("GOOGLE_API_KEY") != "" {
 		t.Fatal("New did not apply WithSecretScrub: the secrets are still in the environment")
 	}
 }

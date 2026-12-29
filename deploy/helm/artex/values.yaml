@@ -60,7 +60,7 @@ images:
 # creates no Secret. Keys:
 #   POSTGRES_PASSWORD   database password (bundled or external database)
 #   ARTEX_RUNNER_TOKEN  token the panel sends to the runner
-#   ANTHROPIC_API_KEY, OPENAI_API_KEY, ARTEX_SECRET_KEY  optional
+#   ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, ARTEX_SECRET_KEY  optional
 #   ARTEX_JEPA_TOKEN    with jepa.enabled: token the panel sends to the world
 #                       model sidecar (at least 16 characters)
 # Pods read it at start: restart them after a change.

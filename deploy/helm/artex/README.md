@@ -49,7 +49,7 @@ The chart creates no Secret. Create one in the release namespace with these keys
 | `POSTGRES_PASSWORD` | Database password, for the bundled or an external database. Required. |
 | `ARTEX_RUNNER_TOKEN` | Token the panel sends to the runner. Required. It must not hold `$(` or `${`. |
 | `ARTEX_JEPA_TOKEN` | Token the panel sends to the world model sidecar: at least 16 characters, without `$(` or `${`. Required with `jepa.enabled`. |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `ARTEX_SECRET_KEY` | Optional. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `ARTEX_SECRET_KEY` | Optional. |
 
 ```sh
 kubectl create namespace artex
