@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateYearPlan } from './generate.ts'
-import { COOK_LAMB_DINNER, FLEXIBLE_COOK_DINNER, MEAL_LIBRARY, MEAL_SLOTS } from './meals.ts'
+import { COOK_ASIAN_CUCUMBER_LUNCH, COOK_LAMB_DINNER, FLEXIBLE_COOK_DINNER, MEAL_LIBRARY, MEAL_SLOTS } from './meals.ts'
 import type { MealOption } from './types.ts'
 
 const BREAD_TYPE =
@@ -11,6 +11,7 @@ function cookMeals(): MealOption[] {
     ...MEAL_SLOTS.flatMap((slot) => MEAL_LIBRARY.cook[slot]),
     FLEXIBLE_COOK_DINNER,
     COOK_LAMB_DINNER,
+    COOK_ASIAN_CUCUMBER_LUNCH,
   ]
 }
 

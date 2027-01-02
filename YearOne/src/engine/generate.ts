@@ -2,11 +2,13 @@ import { PLAN_DAY_COUNT, PLAN_END, PLAN_START, planDates, weekdayName, weekIndex
 import { mealAllowed } from './foodFilters.ts'
 import { groceryListsForDays, isShoppingDay } from './grocery.ts'
 import {
+  COOK_ASIAN_CUCUMBER_LUNCH,
   COOK_LAMB_DINNER,
   FLEXIBLE_COOK_DINNER,
   LAMB_USE_DATE,
   MEAL_SLOTS,
   MEAL_SOURCES,
+  isRareAsianCucumberDay,
   mealsFor,
 } from './meals.ts'
 import { computeTargets } from './nutrition.ts'
@@ -107,13 +109,16 @@ function optionsForSlot(
   return options
 }
 
-function applyDayMealOverrides(date: string, meals: PlannedMeal[]): PlannedMeal[] {
-  if (date !== LAMB_USE_DATE) return meals
-  return meals.map((meal) =>
-    meal.slot === 'dinner'
-      ? { ...meal, options: { ...meal.options, cook: COOK_LAMB_DINNER } }
-      : meal,
-  )
+function applyDayMealOverrides(date: string, dayIndex: number, meals: PlannedMeal[]): PlannedMeal[] {
+  return meals.map((meal) => {
+    if (date === LAMB_USE_DATE && meal.slot === 'dinner') {
+      return { ...meal, options: { ...meal.options, cook: COOK_LAMB_DINNER } }
+    }
+    if (isRareAsianCucumberDay(dayIndex) && meal.slot === 'lunch') {
+      return { ...meal, options: { ...meal.options, cook: COOK_ASIAN_CUCUMBER_LUNCH } }
+    }
+    return meal
+  })
 }
 
 function isFlexibleMealDay(dayIndex: number): boolean {
@@ -161,6 +166,7 @@ export function generateDay(profile: Profile, date: string, dayIndex: number, we
 
   const meals: PlannedMeal[] = applyDayMealOverrides(
     date,
+    dayIndex,
     MEAL_SLOTS.map((slot) => ({
       slot,
       defaultSource: 'cook',

@@ -6,7 +6,7 @@ const KIT_ITEMS = [
   { id: 'scale', name: 'Bathroom scale', estimate: '$25–40' },
   { id: 'tape', name: 'Waist measuring tape', estimate: '$8' },
   { id: 'bottle', name: 'Water bottle', estimate: '$15' },
-  { id: 'protein', name: 'Eggs, chicken, milk, oats', estimate: 'Week-1 groceries' },
+  { id: 'protein', name: 'Eggs, chicken, oats', estimate: 'Week-1 groceries' },
   { id: 'gym', name: 'Gym access by work', estimate: 'Local gym rate' },
   { id: 'meals', name: 'Eat-out meal budget', estimate: 'About $12–16 per swapped meal' },
   { id: 'clothes', name: '34 waist pants and M/L shirts as the end goal', estimate: 'Fit check, not a purchase yet' },
