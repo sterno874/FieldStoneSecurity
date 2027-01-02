@@ -276,6 +276,39 @@ ol, ul {
   }
 }
 
+.today-chat .chat-log {
+  display: grid;
+  gap: 10px;
+  max-height: 360px;
+  overflow: auto;
+  margin: 12px 0;
+}
+
+.chat-entry {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.chat-user {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.chat-reply {
+  margin-top: 6px;
+}
+
+.chat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chat-composer .field {
+  margin-bottom: 8px;
+}
+
 @media (max-width: 640px) {
   .app {
     width: min(860px, calc(100% - 20px));
@@ -292,8 +325,13 @@ ol, ul {
 
   .nav a,
   .chip,
-  .primary {
-    min-height: 40px;
+  .primary,
+  .chat-actions button {
+    min-height: 44px;
+  }
+
+  .today-chat textarea {
+    font-size: 16px;
   }
 
   .meta.three,

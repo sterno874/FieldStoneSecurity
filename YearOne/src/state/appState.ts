@@ -10,6 +10,12 @@ export type WeightEntry = {
   shirtsFit?: boolean
 }
 
+export type ChatEntry = {
+  at: string
+  text: string
+  reply: string
+}
+
 export type AppState = {
   onboarded: boolean
   profile: Profile
@@ -22,6 +28,7 @@ export type AppState = {
   waterOz: Record<string, number>
   sleepHours: Record<string, number>
   notes: Record<string, string>
+  chatLog: Record<string, ChatEntry[]>
   weights: WeightEntry[]
   kitChecked: Record<string, boolean>
 }
@@ -40,6 +47,7 @@ export const DEFAULT_APP_STATE: AppState = {
   waterOz: {},
   sleepHours: {},
   notes: {},
+  chatLog: {},
   weights: [],
   kitChecked: {},
 }
@@ -59,6 +67,7 @@ export function withAppStateDefaults(partial: Partial<AppState> | AppState): App
     waterOz: partial.waterOz ?? {},
     sleepHours: partial.sleepHours ?? {},
     notes: partial.notes ?? {},
+    chatLog: partial.chatLog ?? {},
     weights: partial.weights ?? [],
     kitChecked: partial.kitChecked ?? {},
   }
