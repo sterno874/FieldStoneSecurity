@@ -252,10 +252,10 @@ describe('year plan generator', () => {
       'Spinach scramble and toast',
     )
     expect(day1?.meals.find((meal) => meal.slot === 'lunch')?.options.cook.name).toBe(
-      'Chicken rice bowl with cucumber',
+      'Chicken rice bowl with spinach',
     )
     expect(day1?.meals.find((meal) => meal.slot === 'snack')?.options.cook.name).toBe(
-      'Small oats, milk, and chicken',
+      'Small oats and chicken',
     )
 
     const laterLambDays = plan.days.filter(
@@ -267,5 +267,86 @@ describe('year plan generator', () => {
     expect(plan.days[1]?.meals.find((meal) => meal.slot === 'dinner')?.options.cook.id).not.toBe(
       'cook-dn-lamb-rack',
     )
+  })
+
+  it('keeps cups of milk out of meals, cooking steps, smoothies, and groceries', () => {
+    const milkDrink = /\bmilk\b/i
+    for (const day of plan.days) {
+      for (const meal of day.meals) {
+        for (const source of MEAL_SOURCES) {
+          const option = meal.options[source]
+          const copy = [
+            option.name,
+            option.description,
+            option.orderScript ?? '',
+            ...(option.recipeSteps ?? []),
+            ...option.ingredients.map((item) => `${item.amount} ${item.name}`),
+          ].join(' ')
+          expect(copy, `${day.date} ${meal.slot} ${source}`).not.toMatch(milkDrink)
+        }
+      }
+    }
+
+    for (const list of plan.groceryLists) {
+      for (const item of list.items) {
+        expect(item.name).not.toMatch(milkDrink)
+      }
+    }
+  })
+
+  it('keeps cucumber off normal meals and only on rare Asian-style lunches', () => {
+    const cucumberDays = plan.days.filter((day) =>
+      day.meals.some((meal) =>
+        MEAL_SOURCES.some((source) =>
+          meal.options[source].ingredients.some((item) => /cucumber/i.test(item.name)) ||
+          /cucumber/i.test(
+            [
+              meal.options[source].name,
+              meal.options[source].description,
+              meal.options[source].orderScript ?? '',
+              ...(meal.options[source].recipeSteps ?? []),
+            ].join(' '),
+          ),
+        ),
+      ),
+    )
+
+    expect(cucumberDays.length).toBeGreaterThan(0)
+    expect(cucumberDays.length).toBeLessThan(20)
+    expect(plan.days[0]?.meals.some((meal) => /cucumber/i.test(meal.options.cook.name))).toBe(false)
+
+    for (const day of cucumberDays) {
+      expect(day.dayIndex).toBeGreaterThan(7)
+      expect(day.dayIndex % 21).toBe(0)
+      const lunch = day.meals.find((meal) => meal.slot === 'lunch')
+      expect(lunch?.options.cook.id).toBe('cook-ln-asian-cucumber')
+      expect(lunch?.options.cook.name).toMatch(/Asian-style/)
+      expect(lunch?.options.cook.ingredients.map((item) => item.name)).toContain('cucumber')
+      for (const meal of day.meals) {
+        if (meal.slot === 'lunch') continue
+        for (const source of MEAL_SOURCES) {
+          const option = meal.options[source]
+          const copy = [
+            option.name,
+            option.description,
+            option.orderScript ?? '',
+            ...(option.recipeSteps ?? []),
+            ...option.ingredients.map((item) => item.name),
+          ].join(' ')
+          expect(copy).not.toMatch(/cucumber/i)
+        }
+      }
+    }
+
+    const groceryCucumberLists = plan.groceryLists.filter((list) =>
+      list.items.some((item) => /cucumber/i.test(item.name)),
+    )
+    expect(groceryCucumberLists.length).toBeGreaterThan(0)
+    for (const list of groceryCucumberLists) {
+      const coversRareDay = cucumberDays.some(
+        (day) => day.date >= list.shoppingDate && day.date <= list.coversThrough,
+      )
+      expect(coversRareDay).toBe(true)
+    }
   })
 })

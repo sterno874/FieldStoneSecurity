@@ -4,12 +4,14 @@ export { generateDay, generateYearPlan } from './generate.ts'
 export { daysCoveredByList, groceryListForShoppingDay, groceryListsForDays, isShoppingDay } from './grocery.ts'
 export type { GroceryMealChoice } from './grocery.ts'
 export {
+  COOK_ASIAN_CUCUMBER_LUNCH,
   COOK_LAMB_DINNER,
   FLEXIBLE_COOK_DINNER,
   LAMB_USE_DATE,
   MEAL_LIBRARY,
   MEAL_SLOTS,
   MEAL_SOURCES,
+  isRareAsianCucumberDay,
   mealsFor,
 } from './meals.ts'
 export { computeTargets, mifflinStJeorBmr } from './nutrition.ts'

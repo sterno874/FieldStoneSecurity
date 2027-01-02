@@ -129,6 +129,8 @@ export function Onboarding({ state, setState }: Props) {
           <li>No beets</li>
           <li>No mayonnaise or mayo dressings such as ranch or aioli</li>
           <li>Peppers stay rare. Jalapeño is allowed</li>
+          <li>No cups of milk to drink</li>
+          <li>Cucumber stays rare, and only with Asian-style food</li>
         </ul>
       </section>
 

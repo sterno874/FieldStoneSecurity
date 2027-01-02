@@ -46,7 +46,8 @@ describe('today chat questions', () => {
     expect(reply).toMatch(/5 eggs/)
     expect(reply).not.toMatch(/rack of lamb/)
     expect(reply).toMatch(/wilt 2 cups spinach/)
-    expect(reply).toMatch(/Serve the scramble with the toast and 1 cup milk/)
+    expect(reply).toMatch(/serve the scramble with the toast and chicken/)
+    expect(reply).not.toMatch(/milk/)
   })
 
   it('answers dinner and lamb questions from the marinated rack of lamb', () => {
@@ -76,7 +77,8 @@ describe('today chat questions', () => {
 
     const lunch = answerDayQuestion(DEFAULT_APP_STATE, day, 'how do I cook lunch')
     expect(lunch).toMatch(/Cook or reheat rice/)
-    expect(lunch).toMatch(/cucumber, and 1 cup spinach/)
+    expect(lunch).toMatch(/carrots, and 1 cup spinach/)
+    expect(lunch).not.toMatch(/cucumber/)
   })
 
   it('keeps the lamb cook dinner visible when dinner is swapped', () => {
@@ -123,5 +125,11 @@ describe('today chat questions', () => {
   it('keeps locked food filters in answers', () => {
     const reply = answerDayQuestion(DEFAULT_APP_STATE, day, 'Can I add beans and tomato salsa?')
     expect(reply).toMatch(/locked Year One filters/)
+  })
+
+  it('does not mention milk or cucumber in day-1 cook answers', () => {
+    const reply = answerDayQuestion(DEFAULT_APP_STATE, day, 'what should I eat today')
+    expect(reply).not.toMatch(/\bmilk\b/i)
+    expect(reply).not.toMatch(/cucumber/i)
   })
 })

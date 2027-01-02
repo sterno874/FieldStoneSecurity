@@ -31,7 +31,7 @@ export const PLAN_DEFAULT_PLACES: Place[] = [
     name: 'Smoothie (home or shop)',
     kind: 'smoothie',
     neighborhood: 'unspecified',
-    notes: 'Protein + fruit + milk. No beet smoothies.',
+    notes: 'Protein + fruit + water or ice. No beet smoothies.',
     source: 'plan-default',
   },
   {
@@ -53,7 +53,7 @@ export const GREENPOINT_LOCAL_OPTIONS: Place[] = [
     neighborhood: 'Greenpoint',
     address: '224 McGuinness Blvd, Brooklyn, NY 11222',
     hours: 'Daily 7:00 AM–10:00 PM',
-    notes: 'Everyday full shop: eggs, milk, chicken, rice, potatoes, oats, frozen vegetables.',
+    notes: 'Everyday full shop: eggs, chicken, rice, potatoes, oats, frozen vegetables.',
     source: 'greenpoint',
   },
   {
@@ -113,7 +113,7 @@ export const GREENPOINT_LOCAL_OPTIONS: Place[] = [
     neighborhood: 'Greenpoint',
     address: '658 Manhattan Ave, Brooklyn, NY 11222',
     hours: 'Open 24/7',
-    notes: 'Produce and late milk-and-eggs top-up, not the only weekly shop.',
+    notes: 'Produce and late eggs top-up, not the only weekly shop.',
     source: 'greenpoint',
   },
   {
@@ -133,7 +133,7 @@ export const GREENPOINT_LOCAL_OPTIONS: Place[] = [
     neighborhood: 'Williamsburg',
     address: '200 Kent Ave, Brooklyn, NY 11249',
     hours: 'Typically 8:00 AM–9:00 PM',
-    notes: 'Short trip for eggs, milk, frozen chicken, rice, and oats.',
+    notes: 'Short trip for eggs, frozen chicken, rice, and oats.',
     source: 'greenpoint',
   },
   {
