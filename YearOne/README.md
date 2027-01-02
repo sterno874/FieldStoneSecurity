@@ -1,6 +1,6 @@
 # Year One
 
-365-day health plan app. Vite + React + TypeScript. Progress is saved to the app database when published, with a labeled local fallback.
+365-day health plan app. Vite + React + TypeScript. Progress is saved to the app database when published. The UI labels a local fallback only when that published database is not available.
 
 ## Install and run
 
@@ -31,7 +31,7 @@ npm test
 
 ## Persistence
 
-The browser still keeps `year-one:app` as a cache. The server stores the same progress in Postgres when published, or in local PGlite during development. If the published database is not available, the UI labels the local fallback.
+The browser still keeps `year-one:app` as a cache. The server stores the same progress in Postgres when published, or in local PGlite during development. If the published database is not available, the UI labels the local fallback. When the published database is available, no storage banner is shown.
 
 Today chat writes meals, check-offs, water, workout, notes, and the raw chat log through that same saved state. Speech uses the browser Speech Recognition API when it exists. On iPhone, type or use keyboard dictation if in-page speech is unavailable.
 

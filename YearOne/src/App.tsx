@@ -40,12 +40,15 @@ function App() {
     }
   }, [route.name, state.onboarded])
 
+  const fallbackBanner =
+    storageStatus.ready && storageStatus.mode === 'local-fallback' ? (
+      <p className="storage-banner fallback">{storageStatus.label}</p>
+    ) : null
+
   if (!state.onboarded || route.name === 'onboarding') {
     return (
       <div className="app">
-        <p className={storageStatus.mode === 'database' ? 'storage-banner' : 'storage-banner fallback'}>
-          {storageStatus.label}
-        </p>
+        {fallbackBanner}
         <Onboarding state={state} setState={setState} />
       </div>
     )
@@ -53,9 +56,7 @@ function App() {
 
   return (
     <div className="app">
-      <p className={storageStatus.mode === 'database' ? 'storage-banner' : 'storage-banner fallback'}>
-        {storageStatus.label}
-      </p>
+      {fallbackBanner}
       <Nav current={route.name} />
       {route.name === 'today' ? <Today plan={plan} state={state} setState={setState} /> : null}
       {route.name === 'year' ? <Year plan={plan} state={state} /> : null}
