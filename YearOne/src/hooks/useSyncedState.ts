@@ -24,7 +24,7 @@ export function useSyncedState(
   const [state, setState] = useState<AppState>(() => withAppStateDefaults(readJson(key, initial)))
   const [status, setStatus] = useState<StorageStatus>({
     mode: 'local-fallback',
-    label: 'Checking the progress database…',
+    label: '',
     ready: false,
   })
   const skipNextSave = useRef(false)
@@ -55,7 +55,7 @@ export function useSyncedState(
         setStatus({
           mode: published ? 'database' : 'local-fallback',
           label: published
-            ? 'Progress is saved to your Year One database and can follow you across devices.'
+            ? ''
             : 'Local fallback: the published database is not available yet. Progress is saved on this server for local use, and also kept in this browser.',
           ready: true,
         })

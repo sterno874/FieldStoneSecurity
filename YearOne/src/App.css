@@ -245,15 +245,10 @@ ol, ul {
   margin: 8px 0 0;
 }
 
-.storage-banner {
+.storage-banner.fallback {
   margin: 0 0 16px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #dce8d8;
-  color: #1c1915;
-}
-
-.storage-banner.fallback {
   background: #efe4c8;
   color: #3d3424;
 }
