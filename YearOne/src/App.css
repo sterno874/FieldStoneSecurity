@@ -160,11 +160,18 @@ textarea {
 }
 
 .check-inline,
-.checks label {
+.checks label,
+.grocery label {
   display: flex;
   gap: 8px;
   align-items: flex-start;
   color: var(--text-h);
+}
+
+.checks li.checked,
+.grocery li.checked {
+  text-decoration: line-through;
+  opacity: 0.72;
 }
 
 .script {

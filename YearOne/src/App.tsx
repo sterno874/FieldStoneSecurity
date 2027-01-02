@@ -63,7 +63,9 @@ function App() {
       {route.name === 'day' ? (
         <Day plan={plan} state={state} date={route.date} setState={setState} />
       ) : null}
-      {route.name === 'week' ? <Week plan={plan} state={state} week={route.week} /> : null}
+      {route.name === 'week' ? (
+        <Week plan={plan} state={state} week={route.week} setState={setState} />
+      ) : null}
       {route.name === 'progress' ? (
         <Progress plan={plan} state={state} setState={setState} />
       ) : null}
