@@ -1,0 +1,38 @@
+# Year One
+
+365-day health plan app. Vite + React + TypeScript. Progress is saved to the app database when published, with a labeled local fallback.
+
+## Install and run
+
+```bash
+cd /agent/YearOne
+npm install
+npm run dev
+```
+
+Then open the URL Vite prints (usually `http://127.0.0.1:5173`). The app uses hash routes:
+
+- `#/onboarding` — age, starting weight, target weight, clothes baseline, locked food filters
+- `#/today` — today’s plan, meal swaps, home/gym swap, per-date WFH mark, check-offs
+- `#/year` — 52-week calendar
+- `#/day/2027-01-02` — any plan date
+- `#/week` — shopping days, Greenpoint stores, grocery lists, eat-out spend
+- `#/progress` — dashboards for weight, waist, weekly completion, streak, and clothes fit
+- `#/kit` — starter spend list
+
+## Other scripts
+
+```bash
+npm run build
+npm run preview
+npm run lint
+npm test
+```
+
+## Persistence
+
+The browser still keeps `year-one:app` as a cache. The server stores the same progress in Postgres when published, or in local PGlite during development. If the published database is not available, the UI labels the local fallback.
+
+## Plan engine
+
+The generator lives in `src/engine/`. Chipotle at 885 Manhattan Ave: chicken, brown rice, cheese, lettuce, and Tabasco Chipotle sauce. Skip beans, corn salsa, jalapeños, fajita vegetables, and every salsa that lists tomato, including green and red tomatillo salsas. Sweetgreen at 723 Manhattan Ave defaults to the Chicken Caesar salad. Planned cook meals skip Greek yogurt, canned tuna, zucchini, and squash.

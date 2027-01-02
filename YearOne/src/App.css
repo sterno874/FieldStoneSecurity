@@ -1,0 +1,303 @@
+.app {
+  width: min(860px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 64px;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.nav a,
+.week-nav a,
+.week-nav span {
+  color: var(--text-h);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--card);
+}
+
+.nav a.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.banner {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #efe4c8;
+  color: #3d3424;
+}
+
+@media (prefers-color-scheme: dark) {
+  .banner {
+    background: #3a3224;
+    color: #f0e2c4;
+  }
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--text);
+}
+
+.meta {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.meta.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.meta.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.meta dt {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.meta dd {
+  margin: 0;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.checks,
+.grocery,
+.stores {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.row-between,
+.week-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.swap-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.chip,
+.primary {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-h);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip.active,
+.primary {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.primary {
+  justify-self: start;
+  padding: 10px 16px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  color: var(--text-h);
+}
+
+.field input,
+.field textarea,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.check-inline,
+.checks label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--text-h);
+}
+
+.script {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+.amount-grid {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.year-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.year-week {
+  display: grid;
+  grid-template-columns: 42px repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+
+.week-label {
+  font-size: 12px;
+}
+
+.heat {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text-h);
+  font-size: 12px;
+}
+
+.heat-0 { background: #ece4d6; }
+.heat-1 { background: #d5e4c8; }
+.heat-2 { background: #b7d3a4; }
+.heat-3 { background: #7eae6d; color: #fff; }
+.heat-4 { background: #3f6b4a; color: #fff; }
+
+h3 {
+  margin: 8px 0;
+  color: var(--text-h);
+  font-size: 18px;
+}
+
+ol, ul {
+  margin: 8px 0 0;
+}
+
+.storage-banner {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #dce8d8;
+  color: #1c1915;
+}
+
+.storage-banner.fallback {
+  background: #efe4c8;
+  color: #3d3424;
+}
+
+.dashboard-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.chart-dot {
+  fill: var(--accent);
+}
+
+.chart-goal {
+  stroke: #b4533a;
+  stroke-dasharray: 4 4;
+  stroke-width: 1.5;
+}
+
+.chart-label {
+  fill: var(--text);
+  font-size: 11px;
+}
+
+@media (min-width: 800px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .app {
+    width: min(860px, calc(100% - 20px));
+    padding: 16px 0 calc(48px + env(safe-area-inset-bottom));
+  }
+
+  h1 {
+    font-size: 30px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .nav a,
+  .chip,
+  .primary {
+    min-height: 40px;
+  }
+
+  .meta.three,
+  .meta.four {
+    grid-template-columns: 1fr;
+  }
+}
