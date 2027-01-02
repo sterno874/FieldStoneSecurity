@@ -13,7 +13,7 @@ npm run dev
 Then open the URL Vite prints (usually `http://127.0.0.1:5173`). The app uses hash routes:
 
 - `#/onboarding` — age, starting weight, target weight, clothes baseline, locked food filters
-- `#/today` — today’s plan, meal swaps, home/gym swap, per-date WFH mark, check-offs
+- `#/today` — today’s plan, meal swaps, home/gym swap, per-date WFH mark, check-offs, and a chat that can log the day or answer plan questions
 - `#/year` — 52-week calendar
 - `#/day/2027-01-02` — any plan date
 - `#/week` — shopping days, Greenpoint stores, grocery lists, eat-out spend
@@ -32,6 +32,8 @@ npm test
 ## Persistence
 
 The browser still keeps `year-one:app` as a cache. The server stores the same progress in Postgres when published, or in local PGlite during development. If the published database is not available, the UI labels the local fallback.
+
+Today chat writes meals, check-offs, water, workout, notes, and the raw chat log through that same saved state. Speech uses the browser Speech Recognition API when it exists. On iPhone, type or use keyboard dictation if in-page speech is unavailable.
 
 ## Plan engine
 

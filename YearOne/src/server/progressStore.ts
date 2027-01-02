@@ -22,6 +22,7 @@ function datesInState(state: AppState): string[] {
   for (const key of Object.keys(state.waterOz)) dates.add(key)
   for (const key of Object.keys(state.sleepHours)) dates.add(key)
   for (const key of Object.keys(state.notes)) dates.add(key)
+  for (const key of Object.keys(state.chatLog ?? {})) dates.add(key)
   for (const key of Object.keys(state.eatenMeals)) dates.add(key.split(':')[0] ?? key)
   for (const key of Object.keys(state.checkoffs)) dates.add(key.split(':')[0] ?? key)
   for (const key of Object.keys(state.workoutSetting)) dates.add(key)
