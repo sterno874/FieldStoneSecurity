@@ -59,7 +59,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Eggs and oats',
       description: 'Four eggs, oats, and milk. Protein breakfast, familiar food.',
       cookMinutes: 15,
-      recipeSteps: ['Cook oats with milk.', 'Scramble or fry 4 eggs in olive oil.', 'Serve with the oats.'],
+      recipeSteps: [
+        'Cook 1/2 cup rolled oats with 1 cup milk until thick, about 5 minutes.',
+        'Heat 1 tsp olive oil in a skillet and scramble or fry 4 eggs until the whites are set.',
+        'Serve the eggs with the oats.',
+      ],
       ingredients: [
         ing('eggs', '4', 'protein'),
         ing('rolled oats', '1/2 cup', 'pantry'),
@@ -79,9 +83,10 @@ const COOK: Record<MealSlot, MealOption[]> = {
       description: 'Oats, milk, and berries, with eggs and chicken on the side. Make the oats the night before.',
       cookMinutes: 15,
       recipeSteps: [
-        'Stir oats, milk, and berries.',
-        'Refrigerate overnight.',
-        'Boil or scramble 3 eggs and eat with chicken and the oats.',
+        'The night before, stir 1/2 cup rolled oats, 1.5 cups milk, and 1/2 cup berries.',
+        'Cover and refrigerate overnight.',
+        'In the morning, boil or scramble 3 eggs until the whites are set.',
+        'Cook or reheat 3 oz chicken breast, then eat the eggs and chicken with the oats.',
       ],
       ingredients: [
         ing('rolled oats', '1/2 cup', 'pantry'),
@@ -102,7 +107,12 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Spinach scramble and toast',
       description: 'Eggs, spinach, and toast. Simple skillet breakfast.',
       cookMinutes: 15,
-      recipeSteps: ['Wilt spinach in olive oil.', 'Add beaten eggs and scramble.', 'Serve with toast and a glass of milk.'],
+      recipeSteps: [
+        'Heat 1 tsp olive oil in a skillet and wilt 2 cups spinach.',
+        'Beat 5 eggs, add them to the skillet, and scramble until set.',
+        'Toast 1 slice of bread.',
+        'Serve the scramble with the toast and 1 cup milk.',
+      ],
       ingredients: [
         ing('eggs', '5', 'protein'),
         ing('spinach', '2 cups', 'produce'),
@@ -122,7 +132,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Eggs, berries, and oats',
       description: 'Hard-boiled eggs with berries and oats. No cooking beyond the eggs.',
       cookMinutes: 15,
-      recipeSteps: ['Boil 5 eggs 10–12 minutes.', 'Cool and peel.', 'Serve with berries and oats.'],
+      recipeSteps: [
+        'Boil 5 eggs for 10–12 minutes.',
+        'Cool the eggs in cold water and peel them.',
+        'Serve with 3/4 cup berries and 1/4 cup rolled oats. No other cooking is needed.',
+      ],
       ingredients: [
         ing('eggs', '5', 'protein'),
         ing('berries', '3/4 cup', 'produce'),
@@ -141,9 +155,9 @@ const COOK: Record<MealSlot, MealOption[]> = {
       description: 'Diced potatoes, eggs, chicken, and spinach. Week-1 friendly skillet meal.',
       cookMinutes: 25,
       recipeSteps: [
-        'Dice and pan-cook potatoes in olive oil until tender.',
-        'Add chicken, spinach, and eggs.',
-        'Cook until eggs are set.',
+        'Dice 1 medium potato and pan-cook it in 1 tsp olive oil until tender, about 12–15 minutes.',
+        'Add 3 oz chicken breast and 1 cup spinach and cook until the chicken is done.',
+        'Add 4 beaten eggs and cook until the eggs are set.',
       ],
       ingredients: [
         ing('potatoes', '1 medium', 'produce'),
@@ -166,7 +180,12 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken, rice, and broccoli',
       description: 'Classic plate: chicken breast, rice, and broccoli.',
       cookMinutes: 25,
-      recipeSteps: ['Cook rice.', 'Season and pan-cook chicken.', 'Steam broccoli and plate together.'],
+      recipeSteps: [
+        'Cook rice until you have 3/4 cup cooked, following the package timing.',
+        'Season 8 oz chicken breast and pan-cook it in 1 tsp olive oil until cooked through.',
+        'Steam 2 cups broccoli until tender, about 4–6 minutes.',
+        'Plate the chicken, rice, and broccoli together.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('rice', '3/4 cup cooked', 'pantry'),
@@ -185,7 +204,13 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken, potatoes, and spinach',
       description: 'Roasted chicken and potatoes with a spinach side.',
       cookMinutes: 30,
-      recipeSteps: ['Roast chicken and potato wedges at 425°F for 25 minutes.', 'Wilt spinach in olive oil.', 'Plate together.'],
+      recipeSteps: [
+        'Heat the oven to 425°F.',
+        'Cut 1 large potato into wedges. Toss 8 oz chicken breast and the potato wedges with 2 tsp olive oil.',
+        'Roast the chicken and potatoes at 425°F for 25 minutes, until the chicken is cooked through.',
+        'Wilt 2 cups spinach in a skillet.',
+        'Plate the chicken, potatoes, and spinach together.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('potatoes', '1 large', 'produce'),
@@ -204,7 +229,12 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken rice bowl with cucumber',
       description: 'Chicken, rice, cucumber, and spinach.',
       cookMinutes: 20,
-      recipeSteps: ['Cook or reheat rice.', 'Slice cooked chicken.', 'Add cucumber and spinach.'],
+      recipeSteps: [
+        'Cook or reheat rice until you have 3/4 cup cooked.',
+        'Cook 8 oz chicken breast until done, then slice it. If the chicken is already cooked, reheat and slice it.',
+        'Slice 1 cucumber.',
+        'Build the bowl with the chicken, rice, cucumber, and 1 cup spinach.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('rice', '3/4 cup cooked', 'pantry'),
@@ -223,7 +253,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken broccoli rice skillet',
       description: 'Chicken, broccoli, carrots, and rice in one pan.',
       cookMinutes: 25,
-      recipeSteps: ['Cook rice.', 'Saute chicken, broccoli, and carrots.', 'Serve over rice.'],
+      recipeSteps: [
+        'Cook rice until you have 2/3 cup cooked, following the package timing.',
+        'Heat 1 tsp olive oil and saute 8 oz chicken breast, 1.5 cups broccoli, and 1 cup carrots until the chicken is cooked and the vegetables are tender.',
+        'Serve the skillet over the rice.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('broccoli', '1.5 cups', 'produce'),
@@ -245,7 +279,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Sheet-pan chicken, potatoes, broccoli',
       description: 'One-pan dinner with chicken, potatoes, and broccoli.',
       cookMinutes: 30,
-      recipeSteps: ['Heat oven to 425°F.', 'Toss chicken, potatoes, and broccoli with olive oil, salt, and garlic.', 'Roast 25–30 minutes.'],
+      recipeSteps: [
+        'Heat the oven to 425°F.',
+        'Cut 1 large potato. Toss 8 oz chicken breast, the potatoes, and 2 cups broccoli with 2 tsp olive oil, salt, and 2 cloves garlic.',
+        'Roast 25–30 minutes, until the chicken is cooked through and the potatoes are tender.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('potatoes', '1 large', 'produce'),
@@ -265,7 +303,12 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken rice bowl with carrots',
       description: 'Chicken, rice, carrots, and broccoli.',
       cookMinutes: 25,
-      recipeSteps: ['Cook rice.', 'Pan-cook chicken.', 'Saute carrots and broccoli.', 'Build the bowl.'],
+      recipeSteps: [
+        'Cook rice until you have 3/4 cup cooked, following the package timing.',
+        'Pan-cook 8 oz chicken breast in 1 tsp olive oil until cooked through, then slice it.',
+        'Saute 1 cup carrots and 1.5 cups broccoli until tender.',
+        'Build the bowl with the chicken, rice, carrots, and broccoli.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('rice', '3/4 cup cooked', 'pantry'),
@@ -286,9 +329,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       description: 'Eggs, chicken, potatoes, and spinach. Easy weeknight tray.',
       cookMinutes: 30,
       recipeSteps: [
-        'Roast chicken and potato wedges 20 minutes.',
-        'Add spinach and crack eggs onto the tray.',
-        'Bake until whites set.',
+        'Heat the oven to 425°F.',
+        'Cut 1 large potato into wedges. Toss 4 oz chicken breast and the potato wedges with 2 tsp olive oil.',
+        'Roast the chicken and potatoes for 20 minutes.',
+        'Add 2 cups spinach and crack 4 eggs onto the tray.',
+        'Bake until the egg whites are set.',
       ],
       ingredients: [
         ing('eggs', '4', 'protein'),
@@ -309,7 +354,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken, broccoli, and potatoes',
       description: 'Skillet chicken with broccoli and potatoes.',
       cookMinutes: 30,
-      recipeSteps: ['Brown chicken in olive oil.', 'Add potatoes and broccoli.', 'Cover until potatoes are tender.'],
+      recipeSteps: [
+        'Dice 1 medium potato.',
+        'Brown 8 oz chicken breast in 2 tsp olive oil.',
+        'Add the potatoes and 2 cups broccoli, cover, and cook until the potatoes are tender.',
+      ],
       ingredients: [
         ing('chicken breast', '8 oz', 'protein'),
         ing('broccoli', '2 cups', 'produce'),
@@ -330,7 +379,12 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Hard-boiled eggs, chicken, and berries',
       description: 'Hard-boiled eggs and leftover chicken with berries.',
       cookMinutes: 15,
-      recipeSteps: ['Boil eggs 10–12 minutes.', 'Cool and peel.', 'Serve with sliced chicken and berries.'],
+      recipeSteps: [
+        'Boil 3 eggs for 10–12 minutes.',
+        'Cool the eggs in cold water and peel them.',
+        'Slice 3 oz leftover chicken breast.',
+        'Serve the eggs and chicken with 1/2 cup berries.',
+      ],
       ingredients: [
         ing('eggs', '3', 'protein'),
         ing('chicken breast', '3 oz', 'protein'),
@@ -348,7 +402,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Eggs and chicken',
       description: 'Hard-boiled eggs with leftover chicken.',
       cookMinutes: 15,
-      recipeSteps: ['Boil eggs 10–12 minutes.', 'Cool and peel.', 'Serve with sliced chicken.'],
+      recipeSteps: [
+        'Boil 3 eggs for 10–12 minutes.',
+        'Cool the eggs in cold water and peel them.',
+        'Slice 3 oz leftover chicken breast and serve with the eggs.',
+      ],
       ingredients: [
         ing('eggs', '3', 'protein'),
         ing('chicken breast', '3 oz', 'protein'),
@@ -365,7 +423,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Small oats, milk, and chicken',
       description: 'Half portion of oats with milk and leftover chicken.',
       cookMinutes: 10,
-      recipeSteps: ['Cook oats with milk.', 'Slice leftover chicken.', 'Eat together.'],
+      recipeSteps: [
+        'Cook 1/4 cup rolled oats with 3/4 cup milk until thick, about 5 minutes.',
+        'Slice 3 oz leftover chicken breast.',
+        'Eat the oats and chicken together.',
+      ],
       ingredients: [
         ing('rolled oats', '1/4 cup', 'pantry'),
         ing('milk', '3/4 cup', 'dairy'),
@@ -383,7 +445,11 @@ const COOK: Record<MealSlot, MealOption[]> = {
       name: 'Chicken and cucumber',
       description: 'Leftover chicken with cucumber. High protein, low cook time.',
       cookMinutes: 5,
-      recipeSteps: ['Slice leftover chicken.', 'Serve with cucumber.'],
+      recipeSteps: [
+        'Slice 5 oz leftover chicken breast.',
+        'Slice 1 cucumber.',
+        'Serve the chicken and cucumber together. No cooking is needed if the chicken is already cooked.',
+      ],
       ingredients: [
         ing('chicken breast', '5 oz', 'protein'),
         ing('cucumber', '1', 'produce'),
@@ -788,9 +854,10 @@ export const FLEXIBLE_COOK_DINNER: MealOption = meal({
   description: 'Planned flexible meal: chicken or eggs, potatoes, and a simple salad with olive oil. Still honors the food filters.',
   cookMinutes: 25,
   recipeSteps: [
-    'Cook chicken or eggs the way you like.',
-    'Add potatoes.',
-    'Dress greens with olive oil and vinegar, not ranch or mayo.',
+    'Cook 8 oz chicken breast, or eggs, the way you like, until done.',
+    'Cook 1 medium potato until tender.',
+    'Dress 2 cups salad greens with 1 tbsp olive oil and vinegar, not ranch or mayo.',
+    'Plate the protein, potatoes, and greens together. About 25 minutes.',
   ],
   ingredients: [
     ing('chicken breast', '8 oz', 'protein'),
@@ -816,10 +883,11 @@ export const COOK_LAMB_DINNER: MealOption = meal({
   cookMinutes: 35,
   recipeSteps: [
     'Heat the oven to 425°F.',
-    'The rack is already marinated in olive oil, lemon, thyme, garlic, and rosemary. Leave the marinade on.',
-    'Roast 20–25 minutes, until the center is about 130–135°F for medium.',
-    'Rest 10 minutes, then slice into chops.',
-    'Serve with roasted potatoes and broccoli.',
+    'The rack of lamb is already marinated in olive oil, lemon, thyme, garlic, and rosemary. Leave the marinade on.',
+    'Cut 1 medium potato into wedges. Put the potato wedges and 2 cups broccoli on a tray.',
+    'Roast the lamb 20–25 minutes, until the center is about 130–135°F for medium. Roast the potatoes and broccoli until the potatoes are tender, about 25 minutes.',
+    'Rest the lamb 10 minutes, then slice it into chops.',
+    'Serve the lamb with the roasted potatoes and broccoli. Total time is about 35 minutes.',
   ],
   ingredients: [
     ing('rack of lamb', '6 oz cooked', 'protein'),

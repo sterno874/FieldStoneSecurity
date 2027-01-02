@@ -277,7 +277,54 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
                 </button>
               ))}
             </div>
-            {source === 'cook' || loggedSource === 'cook' ? (
+            {source === 'cook' ? (
+              <div className="cook-instructions">
+                <h4>Cooking instructions</h4>
+                {option.cookMinutes ? <p className="muted">Time: {option.cookMinutes} min</p> : null}
+                <p className="cook-label">Ingredients</p>
+                <ul className="ingredient-list">
+                  {adjustedIngredients(cookOption, cookAmounts).map((item) => (
+                    <li key={item.name}>
+                      {item.amount} {item.name}
+                    </li>
+                  ))}
+                </ul>
+                {cookOption.ingredients.some(isAdjustableIngredient) ? (
+                  <div className="amount-grid">
+                    <p className="cook-label">Adjust amounts</p>
+                    {cookOption.ingredients.filter(isAdjustableIngredient).map((ingredient) => {
+                      const value = cookAmounts?.[ingredient.name] ?? plannedQuantity(ingredient)
+                      const unit = ingredient.name === 'chicken breast' ? 'oz' : ''
+                      return (
+                        <label className="field" key={ingredient.name}>
+                          {ingredient.name}
+                          {unit ? ` (${unit})` : ''}
+                          <input
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={value}
+                            onChange={(event) =>
+                              setMealAmount(meal.slot, ingredient.name, Number(event.target.value) || 0)
+                            }
+                          />
+                        </label>
+                      )
+                    })}
+                  </div>
+                ) : null}
+                {option.recipeSteps?.length ? (
+                  <>
+                    <p className="cook-label">Steps</p>
+                    <ol>
+                      {option.recipeSteps.map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
+                  </>
+                ) : null}
+              </div>
+            ) : loggedSource === 'cook' ? (
               <div className="amount-grid">
                 {cookOption.ingredients.filter(isAdjustableIngredient).map((ingredient) => {
                   const value = cookAmounts?.[ingredient.name] ?? plannedQuantity(ingredient)
@@ -307,7 +354,7 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
               </div>
             ) : null}
             {option.orderScript ? <p className="script">{option.orderScript}</p> : null}
-            {option.recipeSteps ? (
+            {source !== 'cook' && option.recipeSteps ? (
               <ol>
                 {option.recipeSteps.map((step) => (
                   <li key={step}>{step}</li>

@@ -179,6 +179,30 @@ textarea {
   margin: 8px 0 12px;
 }
 
+.cook-instructions {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.cook-instructions h4 {
+  margin: 0 0 8px;
+  color: var(--text-h);
+  font-size: 16px;
+}
+
+.cook-label {
+  margin: 12px 0 6px;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.ingredient-list {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
 .year-grid {
   display: grid;
   gap: 8px;
