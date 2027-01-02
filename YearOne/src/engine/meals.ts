@@ -804,6 +804,39 @@ export const FLEXIBLE_COOK_DINNER: MealOption = meal({
   higherProtein: true,
 })
 
+export const LAMB_USE_DATE = '2027-01-02'
+
+export const COOK_LAMB_DINNER: MealOption = meal({
+  id: 'cook-dn-lamb-rack',
+  slot: 'dinner',
+  source: 'cook',
+  name: 'Marinated rack of lamb',
+  description:
+    'Use the rack of lamb today. It is already marinated in olive oil, lemon, thyme, garlic, and rosemary. Roast it and serve with potatoes and broccoli. Macros are estimates.',
+  cookMinutes: 35,
+  recipeSteps: [
+    'Heat the oven to 425°F.',
+    'The rack is already marinated in olive oil, lemon, thyme, garlic, and rosemary. Leave the marinade on.',
+    'Roast 20–25 minutes, until the center is about 130–135°F for medium.',
+    'Rest 10 minutes, then slice into chops.',
+    'Serve with roasted potatoes and broccoli.',
+  ],
+  ingredients: [
+    ing('rack of lamb', '6 oz cooked', 'protein'),
+    ing('olive oil', '1 tsp', 'pantry'),
+    ing('lemon', '1/2', 'produce'),
+    ing('thyme', '1 tsp', 'produce'),
+    ing('garlic', '2 cloves', 'produce'),
+    ing('rosemary', '1 tsp', 'produce'),
+    ing('potatoes', '1 medium', 'produce'),
+    ing('broccoli', '2 cups', 'produce'),
+  ],
+  macros: macros(710, 42, 38, 44),
+  placeId: cookPlaceId(),
+  week1Friendly: true,
+  higherProtein: true,
+})
+
 export const MEAL_SOURCES: MealSource[] = ['cook', 'chipotle', 'sweetgreen', 'dig', 'smoothie', 'easy-out']
 export const MEAL_SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack']
 

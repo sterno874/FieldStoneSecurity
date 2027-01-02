@@ -192,4 +192,45 @@ describe('year plan generator', () => {
       expect(text).not.toMatch(/greek yogurt|\btuna\b|zucchini|squash/i)
     }
   })
+
+  it('uses the marinated rack of lamb for dinner on 2027-01-02 only', () => {
+    const day1 = plan.days[0]
+    expect(day1?.date).toBe('2027-01-02')
+    const dinner = day1?.meals.find((meal) => meal.slot === 'dinner')
+    expect(dinner?.defaultSource).toBe('cook')
+    expect(dinner?.options.cook.id).toBe('cook-dn-lamb-rack')
+    expect(dinner?.options.cook.name).toMatch(/rack of lamb/i)
+    const lambCopy = [
+      dinner?.options.cook.name,
+      dinner?.options.cook.description,
+      ...(dinner?.options.cook.recipeSteps ?? []),
+      ...(dinner?.options.cook.ingredients.map((item) => item.name) ?? []),
+    ].join(' ')
+    expect(lambCopy).toMatch(/olive oil/)
+    expect(lambCopy).toMatch(/lemon/)
+    expect(lambCopy).toMatch(/thyme/)
+    expect(lambCopy).toMatch(/garlic/)
+    expect(lambCopy).toMatch(/rosemary/)
+    expect(day1?.notes.join(' ')).toMatch(/olive oil, lemon, thyme, garlic, and rosemary/)
+
+    expect(day1?.meals.find((meal) => meal.slot === 'breakfast')?.options.cook.name).toBe(
+      'Spinach scramble and toast',
+    )
+    expect(day1?.meals.find((meal) => meal.slot === 'lunch')?.options.cook.name).toBe(
+      'Chicken rice bowl with cucumber',
+    )
+    expect(day1?.meals.find((meal) => meal.slot === 'snack')?.options.cook.name).toBe(
+      'Small oats, milk, and chicken',
+    )
+
+    const laterLambDays = plan.days.filter(
+      (day) =>
+        day.date !== '2027-01-02' &&
+        day.meals.some((meal) => meal.options.cook.id === 'cook-dn-lamb-rack'),
+    )
+    expect(laterLambDays).toHaveLength(0)
+    expect(plan.days[1]?.meals.find((meal) => meal.slot === 'dinner')?.options.cook.id).not.toBe(
+      'cook-dn-lamb-rack',
+    )
+  })
 })

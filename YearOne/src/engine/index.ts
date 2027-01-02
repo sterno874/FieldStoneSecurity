@@ -3,7 +3,15 @@ export { LOCKED_FOOD_FILTERS, ingredientAllowed, mealAllowed, textViolations } f
 export { generateDay, generateYearPlan } from './generate.ts'
 export { groceryListForShoppingDay, groceryListsForDays, isShoppingDay } from './grocery.ts'
 export type { GroceryMealChoice } from './grocery.ts'
-export { FLEXIBLE_COOK_DINNER, MEAL_LIBRARY, MEAL_SLOTS, MEAL_SOURCES, mealsFor } from './meals.ts'
+export {
+  COOK_LAMB_DINNER,
+  FLEXIBLE_COOK_DINNER,
+  LAMB_USE_DATE,
+  MEAL_LIBRARY,
+  MEAL_SLOTS,
+  MEAL_SOURCES,
+  mealsFor,
+} from './meals.ts'
 export { computeTargets, mifflinStJeorBmr } from './nutrition.ts'
 export { PHASES, phaseForDay } from './phases.ts'
 export {

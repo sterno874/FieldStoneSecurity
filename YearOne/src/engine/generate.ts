@@ -2,7 +2,9 @@ import { PLAN_DAY_COUNT, PLAN_END, PLAN_START, planDates, weekdayName, weekIndex
 import { mealAllowed } from './foodFilters.ts'
 import { groceryListsForDays, isShoppingDay } from './grocery.ts'
 import {
+  COOK_LAMB_DINNER,
   FLEXIBLE_COOK_DINNER,
+  LAMB_USE_DATE,
   MEAL_SLOTS,
   MEAL_SOURCES,
   mealsFor,
@@ -105,6 +107,15 @@ function optionsForSlot(
   return options
 }
 
+function applyDayMealOverrides(date: string, meals: PlannedMeal[]): PlannedMeal[] {
+  if (date !== LAMB_USE_DATE) return meals
+  return meals.map((meal) =>
+    meal.slot === 'dinner'
+      ? { ...meal, options: { ...meal.options, cook: COOK_LAMB_DINNER } }
+      : meal,
+  )
+}
+
 function isFlexibleMealDay(dayIndex: number): boolean {
   if (dayIndex <= 7) return false
   return (dayIndex - 7) % 14 === 0
@@ -121,13 +132,18 @@ function checklistFor(day: { week1: boolean; workoutTitle: string }): string[] {
   return items
 }
 
-function notesFor(phaseId: string, dayIndex: number): string[] {
+function notesFor(phaseId: string, dayIndex: number, date: string): string[] {
   const notes = [
     'Get a checkup before hard training if you have not had one recently.',
     'Stop and scale back for joint pain, chest pain, or dizziness.',
   ]
   if (dayIndex <= 7) {
     notes.push('Week 1 is easy wins. No purge and no restriction theater.')
+  }
+  if (date === LAMB_USE_DATE) {
+    notes.push(
+      'Use the rack of lamb today. It is already marinated in olive oil, lemon, thyme, garlic, and rosemary.',
+    )
   }
   if (phaseId === 'graduation') {
     notes.push('Default challenge is a strong 5K/10K plus strength benchmarks.')
@@ -143,12 +159,15 @@ export function generateDay(profile: Profile, date: string, dayIndex: number, we
   const flexibleMeal = isFlexibleMealDay(dayIndex)
   const workout = workoutForDay(phase.id, dayIndex, weekday)
 
-  const meals: PlannedMeal[] = MEAL_SLOTS.map((slot) => ({
-    slot,
-    defaultSource: 'cook',
-    flexible: flexibleMeal && slot === 'dinner',
-    options: optionsForSlot(slot, targets, dayIndex, week1, flexibleMeal && slot === 'dinner'),
-  }))
+  const meals: PlannedMeal[] = applyDayMealOverrides(
+    date,
+    MEAL_SLOTS.map((slot) => ({
+      slot,
+      defaultSource: 'cook',
+      flexible: flexibleMeal && slot === 'dinner',
+      options: optionsForSlot(slot, targets, dayIndex, week1, flexibleMeal && slot === 'dinner'),
+    })),
+  )
 
   return {
     date,
@@ -161,7 +180,7 @@ export function generateDay(profile: Profile, date: string, dayIndex: number, we
     meals,
     workout,
     checklist: checklistFor({ week1, workoutTitle: workout.home.title }),
-    notes: notesFor(phase.id, dayIndex),
+    notes: notesFor(phase.id, dayIndex, date),
     shoppingDay: isShoppingDay(date, dayIndex),
     flexibleMeal,
   }

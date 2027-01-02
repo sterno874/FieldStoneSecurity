@@ -16,7 +16,22 @@ describe('reactive grocery lists', () => {
     expect(plan.days[0]?.shoppingDay).toBe(true)
     expect(itemNames(list)).toContain('cucumber')
     expect(itemNames(list)).toContain('eggs')
+    expect(itemNames(list)).toContain('rack of lamb')
+    expect(itemNames(list)).toContain('lemon')
+    expect(itemNames(list)).toContain('thyme')
+    expect(itemNames(list)).toContain('rosemary')
     expect(list?.stores.length).toBeGreaterThan(0)
+  })
+
+  it('drops lamb dinner ingredients when dinner is swapped off Cook', () => {
+    const state = {
+      ...DEFAULT_APP_STATE,
+      mealSwaps: { [mealSwapKey('2027-01-02', 'dinner')]: 'chipotle' as const },
+    }
+    const list = shoppingListForDay(plan, state, '2027-01-02')
+    expect(itemNames(list)).not.toContain('rack of lamb')
+    expect(itemNames(list)).toContain('cucumber')
+    expect(itemNames(list)).toContain('eggs')
   })
 
   it('drops cook ingredients when a slot is swapped off Cook', () => {
