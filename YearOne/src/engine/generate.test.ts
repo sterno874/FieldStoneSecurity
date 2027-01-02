@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest'
+import { generateYearPlan } from './generate.ts'
+import { MEAL_SLOTS, MEAL_SOURCES } from './meals.ts'
+import type { MealOption, MealSource } from './types.ts'
+
+const EAT_OUT_SOURCES: MealSource[] = ['chipotle', 'sweetgreen', 'dig', 'smoothie', 'easy-out']
+
+const FORBIDDEN_FOOD =
+  /\btomato(?:es)?\b|\bbe(?:a|á)ns?\b|\bchickpeas?\b|\bhummus\b|\bbeets?\b|\bmayo(?:nnaise)?\b|\branch\b|\baioli\b|\bbell peppers?\b/i
+
+function plannedFoodText(meal: MealOption): string {
+  return [meal.name, ...meal.ingredients.map((item) => item.name)].join(' | ')
+}
+
+function dailyTotals(day: ReturnType<typeof generateYearPlan>['days'][number], source: MealSource) {
+  return day.meals.reduce(
+    (totals, meal) => ({
+      calories: totals.calories + meal.options[source].macros.calories,
+      proteinG: totals.proteinG + meal.options[source].macros.proteinG,
+    }),
+    { calories: 0, proteinG: 0 },
+  )
+}
+
+describe('year plan generator', () => {
+  const plan = generateYearPlan()
+
+  it('defaults to age 30 and keeps the starting calorie band', () => {
+    expect(plan.profile.age).toBe(30)
+    expect(plan.days[0]?.targets.calories).toBe(2000)
+    expect(plan.days[0]?.targets.proteinG).toBe(188)
+    expect(plan.days[0]?.targets.waterOz).toBe(118)
+    expect(plan.days[0]?.targets.bmr).toBe(2032)
+    expect(plan.profile.currentWaistMinIn).toBe(38)
+    expect(plan.profile.currentWaistMaxIn).toBe(40)
+    expect(plan.profile.currentShirtSize).toBe('L/XL')
+    expect(plan.profile.goalWaistIn).toBe(34)
+    expect(plan.profile.goalShirtSize).toBe('M/L')
+    expect(plan.profile.targetWeightLb).toBe(185)
+  })
+
+  it('returns 365 days starting 2027-01-02 and ending 2028-01-01', () => {
+    expect(plan.days).toHaveLength(365)
+    expect(plan.startDate).toBe('2027-01-02')
+    expect(plan.endDate).toBe('2028-01-01')
+    expect(plan.days[0]?.date).toBe('2027-01-02')
+    expect(plan.days[364]?.date).toBe('2028-01-01')
+  })
+
+  it('keeps week 1 workouts short', () => {
+    for (const day of plan.days.slice(0, 7)) {
+      expect(day.workout.home.durationMin).toBeLessThanOrEqual(30)
+      expect(day.workout.gym.durationMin).toBeLessThanOrEqual(30)
+      expect(day.workout.home.durationMin).toBeGreaterThanOrEqual(15)
+    }
+  })
+
+  it('gives every meal slot cook and eat-out options', () => {
+    for (const day of plan.days) {
+      expect(day.meals.map((meal) => meal.slot)).toEqual(MEAL_SLOTS)
+      for (const meal of day.meals) {
+        expect(meal.options.cook).toBeTruthy()
+        for (const source of EAT_OUT_SOURCES) {
+          expect(meal.options[source], `${day.date} ${meal.slot} ${source}`).toBeTruthy()
+        }
+        for (const source of MEAL_SOURCES) {
+          expect(meal.options[source].slot).toBe(meal.slot)
+          expect(meal.options[source].source).toBe(source)
+        }
+      }
+    }
+  })
+
+  it('keeps workouts knee-friendly with glute and hamstring work', () => {
+    const highImpact = /\bjump(?:ing)?\b|\bhop(?:ping)?\b|\bburpee|\bbox jump|\bjog(?:ging)?\b|\brun(?:ning)?\b/i
+    for (const day of plan.days) {
+      for (const version of [day.workout.home, day.workout.gym]) {
+        const text = [version.title, version.intent, ...version.moves.map((move) => `${move.name} ${move.detail}`), ...version.notes].join(' ')
+        expect(text).not.toMatch(highImpact)
+        expect(text).toMatch(/gym is by work|home by 6|Weekend|knee/i)
+      }
+    }
+    const strengthDays = plan.days.filter((day) => day.workout.kind === 'strength')
+    expect(strengthDays.length).toBeGreaterThan(0)
+    for (const day of strengthDays) {
+      const homeMoves = day.workout.home.moves.map((move) => move.name).join(' ')
+      const gymMoves = day.workout.gym.moves.map((move) => move.name).join(' ')
+      expect(homeMoves).toMatch(/bridge|hinge|sit-to-stand|step-back|squat/i)
+      expect(gymMoves).toMatch(/bridge|thrust|deadlift|sit-to-stand|step-back|squat/i)
+    }
+  })
+
+  it('gives every workout a home version and a gym version', () => {
+    for (const day of plan.days) {
+      expect(day.workout.home.setting).toBe('home')
+      expect(day.workout.gym.setting).toBe('gym')
+      expect(day.workout.home.title.length).toBeGreaterThan(0)
+      expect(day.workout.gym.title.length).toBeGreaterThan(0)
+      expect(day.workout.home.moves.length).toBeGreaterThan(0)
+      expect(day.workout.gym.moves.length).toBeGreaterThan(0)
+    }
+  })
+
+  it('keeps default cook-day calories and protein near target', () => {
+    for (const day of plan.days) {
+      const totals = dailyTotals(day, 'cook')
+      expect(Math.abs(totals.calories - day.targets.calories)).toBeLessThanOrEqual(250)
+      expect(totals.proteinG).toBeGreaterThanOrEqual(day.targets.proteinG - 20)
+      expect(totals.proteinG).toBeLessThanOrEqual(day.targets.proteinG + 25)
+    }
+  })
+
+  it('keeps planned meals and grocery items free of forbidden foods', () => {
+    for (const day of plan.days) {
+      for (const meal of day.meals) {
+        for (const source of MEAL_SOURCES) {
+          expect(plannedFoodText(meal.options[source])).not.toMatch(FORBIDDEN_FOOD)
+        }
+      }
+    }
+
+    for (const list of plan.groceryLists) {
+      for (const item of list.items) {
+        expect(item.name).not.toMatch(FORBIDDEN_FOOD)
+      }
+    }
+  })
+
+  it('creates shopping days and grocery lists for cooked meals', () => {
+    const shoppingDays = plan.days.filter((day) => day.shoppingDay)
+    expect(shoppingDays.length).toBeGreaterThan(0)
+    expect(plan.days[0]?.shoppingDay).toBe(true)
+    expect(plan.groceryLists.length).toBe(shoppingDays.length)
+
+    for (const list of plan.groceryLists) {
+      expect(list.items.length).toBeGreaterThan(0)
+      expect(list.stores.length).toBeGreaterThan(0)
+      expect(list.shoppingDate <= list.coversThrough).toBe(true)
+    }
+
+    const groceryNames = new Set(
+      plan.groceryLists.flatMap((list) => list.items.map((item) => item.name.toLowerCase())),
+    )
+    expect(groceryNames.has('eggs') || groceryNames.has('chicken breast')).toBe(true)
+  })
+
+  it('uses the locked Chipotle build, Chicken Caesar, and skips rejected groceries', () => {
+    for (const day of plan.days) {
+      for (const meal of day.meals) {
+        const chipotle = meal.options.chipotle
+        expect(chipotle.orderScript).toMatch(/885 Manhattan Ave/)
+        expect(chipotle.orderScript).toMatch(/brown rice/)
+        expect(chipotle.orderScript).toMatch(/Tabasco Chipotle sauce/)
+        expect(chipotle.ingredients.map((item) => item.name).join(' ')).toMatch(/brown rice/)
+        expect(chipotle.ingredients.map((item) => item.name).join(' ')).not.toMatch(
+          /corn salsa|jalapeño|beans|fajita/i,
+        )
+        expect(chipotle.macros.estimated).toBe(true)
+
+        const sweetgreen = meal.options.sweetgreen
+        expect(sweetgreen.name).toMatch(/Chicken Caesar salad/)
+        expect(sweetgreen.orderScript).toMatch(/723 Manhattan Ave/)
+        expect(sweetgreen.orderScript).toMatch(/Chicken Caesar salad/)
+        expect(sweetgreen.name).not.toMatch(/Harvest Bowl|custom chicken bowl/i)
+        expect(sweetgreen.macros.estimated).toBe(true)
+
+        const dig = meal.options.dig
+        expect(dig.orderScript).toMatch(/166 N 4th St/)
+        expect(dig.orderScript).toMatch(/herb roasted chicken/)
+        expect(dig.orderScript).toMatch(/brown rice/)
+        expect(dig.orderScript).toMatch(/charred broccoli/)
+        expect(dig.orderScript).toMatch(/sheet-tray carrots/)
+        expect(dig.orderScript).toMatch(/Skip garlic aioli, chickpea salad, beets, Caesar, tomato, and beans/)
+        expect(dig.macros.estimated).toBe(true)
+      }
+    }
+
+    const groceryNames = plan.groceryLists.flatMap((list) => list.items.map((item) => item.name.toLowerCase()))
+    for (const name of groceryNames) {
+      expect(name).not.toMatch(/greek yogurt|yogurt|tuna|zucchini|squash/)
+    }
+
+    const plannedCopy = plan.days.flatMap((day) =>
+      day.meals.flatMap((meal) =>
+        MEAL_SOURCES.flatMap((source) => {
+          const option = meal.options[source]
+          return [option.name, option.description, option.orderScript ?? '', ...(option.recipeSteps ?? [])]
+        }),
+      ),
+    )
+    for (const text of plannedCopy) {
+      expect(text).not.toMatch(/greek yogurt|\btuna\b|zucchini|squash/i)
+    }
+  })
+})
