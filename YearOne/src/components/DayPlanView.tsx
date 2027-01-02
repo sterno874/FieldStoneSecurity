@@ -26,6 +26,11 @@ import {
   plannedQuantity,
 } from '../lib/mealLog.ts'
 import { formatWaterGoal } from '../lib/water.ts'
+import {
+  exerciseCheckItem,
+  isChecked,
+  toggleCheckoff,
+} from '../lib/checklists.ts'
 import { GroceryListCard } from './GroceryListCard.tsx'
 import { checkoffKey, mealSwapKey, type AppState, type WorkoutSetting } from '../state/appState.ts'
 
@@ -53,11 +58,7 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
   const note = state.notes[day.date] ?? ''
 
   function toggle(item: string) {
-    const key = checkoffKey(day.date, item)
-    setState((prev) => ({
-      ...prev,
-      checkoffs: { ...prev.checkoffs, [key]: !prev.checkoffs[key] },
-    }))
+    setState((prev) => toggleCheckoff(prev, day.date, item))
   }
 
   function swapMeal(slot: MealSlot, source: MealSource) {
@@ -173,7 +174,7 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
               {shoppingList.shoppingDate} through {shoppingList.coversThrough}.
             </p>
           </section>
-          <GroceryListCard list={shoppingList} />
+          <GroceryListCard list={shoppingList} state={state} setState={setState} />
         </>
       ) : null}
 
@@ -405,12 +406,53 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
         <p>{workout.intent}</p>
         <p className="muted">{workoutScheduleNote(state, day.date)}</p>
         <p className="muted">{workout.durationMin} min</p>
-        <ul>
-          {workout.moves.map((move) => (
-            <li key={move.name}>
-              <strong>{move.name}.</strong> {move.detail}
-            </li>
-          ))}
+        <p className="muted">Check each warm-up, exercise, and cool-down as you finish it.</p>
+        <p className="cook-label">Warm-up</p>
+        <ul className="checks">
+          {workout.warmup.map((item) => {
+            const key = exerciseCheckItem(workoutSetting, 'warmup', item)
+            const checked = isChecked(state, day.date, key)
+            return (
+              <li key={key} className={checked ? 'checked' : undefined}>
+                <label>
+                  <input type="checkbox" checked={checked} onChange={() => toggle(key)} />
+                  {item}
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="cook-label">Exercises</p>
+        <ul className="checks">
+          {workout.moves.map((move) => {
+            const key = exerciseCheckItem(workoutSetting, 'move', move.name)
+            const checked = isChecked(state, day.date, key)
+            return (
+              <li key={key} className={checked ? 'checked' : undefined}>
+                <label>
+                  <input type="checkbox" checked={checked} onChange={() => toggle(key)} />
+                  <span>
+                    <strong>{move.name}.</strong> {move.detail}
+                  </span>
+                </label>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="cook-label">Cool-down</p>
+        <ul className="checks">
+          {workout.cooldown.map((item) => {
+            const key = exerciseCheckItem(workoutSetting, 'cooldown', item)
+            const checked = isChecked(state, day.date, key)
+            return (
+              <li key={key} className={checked ? 'checked' : undefined}>
+                <label>
+                  <input type="checkbox" checked={checked} onChange={() => toggle(key)} />
+                  {item}
+                </label>
+              </li>
+            )
+          })}
         </ul>
         {workout.notes.map((item) => (
           <p className="muted" key={item}>

@@ -16,6 +16,7 @@ import {
   selectedWorkoutSetting,
 } from './planView.ts'
 import { formatWaterGoal, RED_SOLO_CUP_OZ } from './water.ts'
+import { setWorkoutExercises } from './checklists.ts'
 import { checkoffKey, mealSwapKey, type AppState } from '../state/appState.ts'
 
 export type ChatIntent = 'question' | 'log' | 'mixed' | 'note'
@@ -441,6 +442,8 @@ export function applyDayLog(state: AppState, day: DayPlan, raw: string): { state
         (item) => item === day.workout.home.title || item === day.workout.gym.title,
       )
       if (workoutItem) next = setCheckoff(next, day.date, `check:${workoutItem}`, !skipped)
+      const setting = selectedWorkoutSetting(next, day.date)
+      next = setWorkoutExercises(next, day.date, setting, day.workout[setting], !skipped)
       updates.push(skipped ? 'Marked the workout as skipped.' : 'Marked the workout done.')
     }
 

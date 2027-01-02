@@ -12,9 +12,10 @@ type Props = {
   plan: YearPlan
   state: AppState
   week?: number
+  setState: (value: AppState | ((prev: AppState) => AppState)) => void
 }
 
-export function Week({ plan, state, week }: Props) {
+export function Week({ plan, state, week, setState }: Props) {
   const today = clampPlanDate(localIsoDate(), plan.startDate, plan.endDate)
   const currentWeek = plan.days.find((day) => day.date === today)?.weekIndex ?? 1
   const weekIndex = Math.min(53, Math.max(1, week ?? currentWeek))
@@ -67,7 +68,12 @@ export function Week({ plan, state, week }: Props) {
       </section>
 
       {lists.map((list) => (
-        <GroceryListCard key={`${list.shoppingDate}-${list.coversThrough}`} list={list} />
+        <GroceryListCard
+          key={`${list.shoppingDate}-${list.coversThrough}`}
+          list={list}
+          state={state}
+          setState={setState}
+        />
       ))}
     </div>
   )
