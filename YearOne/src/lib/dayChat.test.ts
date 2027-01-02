@@ -45,6 +45,8 @@ describe('today chat questions', () => {
     expect(reply).toMatch(/Breakfast/)
     expect(reply).toMatch(/5 eggs/)
     expect(reply).not.toMatch(/rack of lamb/)
+    expect(reply).toMatch(/Wilt spinach in olive oil/)
+    expect(reply).toMatch(/Serve with toast and a glass of milk/)
   })
 
   it('answers dinner and lamb questions from the marinated rack of lamb', () => {
@@ -63,6 +65,18 @@ describe('today chat questions', () => {
     expect(lamb).toMatch(/425/)
     expect(lamb).toMatch(/already marinated/)
     expect(lamb).toMatch(/rack of lamb/)
+    expect(dinner).toMatch(/Leave the marinade on/)
+  })
+
+  it('includes existing cook recipe steps for breakfast and lunch', () => {
+    const breakfast = answerDayQuestion(DEFAULT_APP_STATE, day, 'what is for breakfast')
+    expect(breakfast).toMatch(/Spinach scramble and toast/)
+    expect(breakfast).toMatch(/Wilt spinach in olive oil/)
+    expect(breakfast).toMatch(/Add beaten eggs and scramble/)
+
+    const lunch = answerDayQuestion(DEFAULT_APP_STATE, day, 'how do I cook lunch')
+    expect(lunch).toMatch(/Cook or reheat rice/)
+    expect(lunch).toMatch(/Add cucumber and spinach/)
   })
 
   it('keeps the lamb cook dinner visible when dinner is swapped', () => {
@@ -88,6 +102,7 @@ describe('today chat questions', () => {
     expect(reply).toMatch(/does not name a bread type/)
     expect(reply).not.toMatch(/5 eggs/)
     expect(reply).not.toMatch(/sourdough|whole wheat|rye/i)
+    expect(reply).toMatch(/Wilt spinach in olive oil/)
   })
 
   it('says what the meal lists when breakfast is swapped off toast', () => {

@@ -174,6 +174,11 @@ function findIngredientMeals(
   return hits
 }
 
+function cookRecipeCopy(option: MealOption): string {
+  if (option.source !== 'cook' || !option.recipeSteps?.length) return ''
+  return ` Steps: ${option.recipeSteps.join(' ')}`
+}
+
 function listedFoods(day: DayPlan, state: AppState, slot?: MealSlot): string {
   const slots = slot ? [slot] : MEAL_SLOTS
   return slots
@@ -181,10 +186,10 @@ function listedFoods(day: DayPlan, state: AppState, slot?: MealSlot): string {
       const option = activeMealOption(day, state, item)
       if (!option) return ''
       const amounts = mealAmountsFor(state, day.date, item)
-      return `${SLOT_LABELS[item]} (${option.name}): ${ingredientLines(option, amounts).join(', ')}`
+      return `${SLOT_LABELS[item]} (${option.name}): ${ingredientLines(option, amounts).join(', ')}.${cookRecipeCopy(option)}`
     })
     .filter(Boolean)
-    .join('. ')
+    .join(' ')
 }
 
 function workoutCopy(day: DayPlan, state: AppState): string {
@@ -202,9 +207,8 @@ function filterWarning(text: string): string | undefined {
 
 function describeOption(slot: MealSlot, option: MealOption, amounts: Record<string, number> | undefined): string {
   const place = placeById(option.placeId)
-  const steps = option.recipeSteps?.length ? ` Steps: ${option.recipeSteps.join(' ')}` : ''
   const order = option.orderScript ? ` Order: ${option.orderScript}` : ''
-  return `${SLOT_LABELS[slot]} is ${option.name} (${MEAL_SOURCE_LABELS[option.source]} at ${place.name}). ${option.description} Ingredients: ${ingredientLines(option, amounts).join(', ')}.${steps}${order}`
+  return `${SLOT_LABELS[slot]} is ${option.name} (${MEAL_SOURCE_LABELS[option.source]} at ${place.name}). ${option.description} Ingredients: ${ingredientLines(option, amounts).join(', ')}.${cookRecipeCopy(option)}${order}`
 }
 
 function describeSlot(day: DayPlan, state: AppState, slot: MealSlot): string {
@@ -238,7 +242,7 @@ export function answerDayQuestion(state: AppState, day: DayPlan, raw: string): s
       return `Today's selected or logged meals do not list eggs${slot ? ` for ${SLOT_LABELS[slot].toLowerCase()}` : ''}. ${listedFoods(day, state, slot)}`
     }
     return hits
-      .map((hit) => `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} eggs.`)
+      .map((hit) => `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} eggs.${cookRecipeCopy(hit.option)}`)
       .join(' ')
   }
 
@@ -256,7 +260,7 @@ export function answerDayQuestion(state: AppState, day: DayPlan, raw: string): s
           .map((item) => {
             const option = item.option!
             const amounts = mealAmountsFor(state, day.date, item.slot)
-            return `${SLOT_LABELS[item.slot]} (${option.name}) mentions toast, but the ingredient list is: ${ingredientLines(option, amounts).join(', ')}. The plan does not name a bread type.`
+            return `${SLOT_LABELS[item.slot]} (${option.name}) mentions toast, but the ingredient list is: ${ingredientLines(option, amounts).join(', ')}. The plan does not name a bread type.${cookRecipeCopy(option)}`
           })
           .join(' ')
       }
@@ -266,9 +270,9 @@ export function answerDayQuestion(state: AppState, day: DayPlan, raw: string): s
       .map((hit) => {
         const namedType = `${hit.option.name} ${hit.option.description} ${hit.name}`.match(BREAD_TYPES)
         if (namedType) {
-          return `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} ${hit.name} (${namedType[1]}).`
+          return `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} ${hit.name} (${namedType[1]}).${cookRecipeCopy(hit.option)}`
         }
-        return `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} ${hit.name}. The plan does not name a bread type.`
+        return `${SLOT_LABELS[hit.slot]} (${hit.option.name}) lists ${hit.amount} ${hit.name}. The plan does not name a bread type.${cookRecipeCopy(hit.option)}`
       })
       .join(' ')
   }
@@ -290,7 +294,7 @@ export function answerDayQuestion(state: AppState, day: DayPlan, raw: string): s
       .map((item) => {
         const option = activeMealOption(day, state, item)
         if (!option) return ''
-        if (option.recipeSteps?.length) {
+        if (option.source === 'cook' && option.recipeSteps?.length) {
           return `${SLOT_LABELS[item]} (${option.name}): ${option.recipeSteps.join(' ')}`
         }
         if (option.orderScript) {
@@ -313,7 +317,7 @@ export function answerDayQuestion(state: AppState, day: DayPlan, raw: string): s
       const option = activeMealOption(day, state, slot)
       if (!option) return `No ${SLOT_LABELS[slot].toLowerCase()} is planned today.`
       const mealMacros = macrosForAmounts(option, mealAmountsFor(state, day.date, slot))
-      return `${SLOT_LABELS[slot]} (${option.name}) is estimated at ${mealMacros.calories} kcal and ${mealMacros.proteinG} g protein.`
+      return `${SLOT_LABELS[slot]} (${option.name}) is estimated at ${mealMacros.calories} kcal and ${mealMacros.proteinG} g protein.${cookRecipeCopy(option)}`
     }
     return `Today's estimate from selected or logged meals is ${macros.calories} / ${day.targets.calories} kcal and ${macros.proteinG} / ${day.targets.proteinG} g protein.`
   }
