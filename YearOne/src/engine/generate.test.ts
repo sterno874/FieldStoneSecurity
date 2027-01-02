@@ -211,6 +211,11 @@ describe('year plan generator', () => {
     expect(lambCopy).toMatch(/thyme/)
     expect(lambCopy).toMatch(/garlic/)
     expect(lambCopy).toMatch(/rosemary/)
+    expect(lambCopy).toMatch(/potatoes/)
+    expect(lambCopy).toMatch(/broccoli/)
+    expect(dinner?.options.cook.cookMinutes).toBe(35)
+    expect(dinner?.options.cook.recipeSteps?.length).toBeGreaterThanOrEqual(5)
+    expect(dinner?.options.cook.ingredients.every((item) => item.amount.trim().length > 0)).toBe(true)
     expect(day1?.notes.join(' ')).toMatch(/olive oil, lemon, thyme, garlic, and rosemary/)
 
     expect(day1?.meals.find((meal) => meal.slot === 'breakfast')?.options.cook.name).toBe(
