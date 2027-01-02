@@ -1,6 +1,6 @@
 import { ingredientAllowed } from './foodFilters.ts'
 import { groceryPlace, shoppingStopsFor } from './places.ts'
-import { addDays, weekdayIndex } from './dates.ts'
+import { addDays, PLAN_DAY_COUNT, weekdayIndex } from './dates.ts'
 import type { DayPlan, GroceryItem, GroceryList, Ingredient, PlannedMeal } from './types.ts'
 
 export type GroceryMealChoice = {
@@ -9,9 +9,21 @@ export type GroceryMealChoice = {
 }
 
 export function isShoppingDay(date: string, dayIndex: number): boolean {
+  const remainingDays = PLAN_DAY_COUNT - dayIndex + 1
+  if (dayIndex !== 1 && remainingDays < 2) return false
   if (dayIndex === 1) return true
   const weekday = weekdayIndex(date)
-  return weekday === 0 || weekday === 3
+  return weekday === 6 || weekday === 3
+}
+
+export function daysCoveredByList(list: GroceryList): number {
+  let count = 0
+  let date = list.shoppingDate
+  while (date <= list.coversThrough) {
+    count += 1
+    date = addDays(date, 1)
+  }
+  return count
 }
 
 function addIngredient(bucket: Map<string, GroceryItem>, ingredient: Ingredient): void {

@@ -20,6 +20,7 @@ describe('reactive grocery lists', () => {
     expect(itemNames(list)).toContain('lemon')
     expect(itemNames(list)).toContain('thyme')
     expect(itemNames(list)).toContain('rosemary')
+    expect(list?.coversThrough).toBe('2027-01-05')
     expect(list?.stores.length).toBeGreaterThan(0)
   })
 
@@ -35,45 +36,63 @@ describe('reactive grocery lists', () => {
   })
 
   it('drops cook ingredients when a slot is swapped off Cook', () => {
+    const lunch = plan.days[0]?.meals.find((meal) => meal.slot === 'lunch')
+    const cucumberAmounts = lunch?.options.cook.ingredients.find((item) => item.name === 'cucumber')?.amount
+    const before = shoppingListForDay(plan, DEFAULT_APP_STATE, '2027-01-02')
     const state = {
       ...DEFAULT_APP_STATE,
       mealSwaps: { [mealSwapKey('2027-01-02', 'lunch')]: 'chipotle' as const },
     }
     const list = shoppingListForDay(plan, state, '2027-01-02')
-    expect(itemNames(list)).not.toContain('cucumber')
-    expect(itemNames(list)).not.toContain('rice')
+    const cucumberBefore = before?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    const cucumberAfter = list?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    expect(cucumberAmounts).toBeTruthy()
+    expect(cucumberAfter.length).toBe(cucumberBefore.length - 1)
     expect(itemNames(list)).toContain('eggs')
+    expect(itemNames(list)).toContain('rack of lamb')
   })
 
   it('drops cook ingredients when a slot is swapped to Dig', () => {
+    const before = shoppingListForDay(plan, DEFAULT_APP_STATE, '2027-01-02')
     const state = {
       ...DEFAULT_APP_STATE,
       mealSwaps: { [mealSwapKey('2027-01-02', 'lunch')]: 'dig' as const },
     }
     const list = shoppingListForDay(plan, state, '2027-01-02')
-    expect(itemNames(list)).not.toContain('cucumber')
-    expect(itemNames(list)).not.toContain('rice')
+    const cucumberBefore = before?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    const cucumberAfter = list?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    expect(cucumberAfter.length).toBe(cucumberBefore.length - 1)
     expect(itemNames(list)).toContain('eggs')
   })
 
   it('uses a recorded eat-out choice over a planned Cook swap', () => {
+    const before = shoppingListForDay(plan, DEFAULT_APP_STATE, '2027-01-02')
     const state = {
       ...DEFAULT_APP_STATE,
       eatenMeals: { [mealSwapKey('2027-01-02', 'lunch')]: 'sweetgreen' as const },
     }
     const list = shoppingListForDay(plan, state, '2027-01-02')
-    expect(itemNames(list)).not.toContain('cucumber')
+    const cucumberBefore = before?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    const cucumberAfter = list?.items.find((item) => item.name === 'cucumber')?.amounts ?? []
+    expect(cucumberAfter.length).toBe(cucumberBefore.length - 1)
   })
 
   it('uses custom egg amounts on the shopping list', () => {
+    const breakfast = plan.days[0]?.meals.find((meal) => meal.slot === 'breakfast')
+    const defaultEggs = breakfast?.options.cook.ingredients.find((item) => item.name === 'eggs')?.amount
+    const before = shoppingListForDay(plan, DEFAULT_APP_STATE, '2027-01-02')
     const state = {
       ...DEFAULT_APP_STATE,
       mealAmounts: { [mealSwapKey('2027-01-02', 'breakfast')]: { eggs: 6 } },
     }
     const list = shoppingListForDay(plan, state, '2027-01-02')
+    const eggsBefore = before?.items.find((item) => item.name === 'eggs')?.amounts ?? []
     const eggs = list?.items.find((item) => item.name === 'eggs')
     expect(eggs?.amounts).toContain('6')
-    expect(eggs?.amounts).not.toContain('5')
+    expect(eggsBefore).toContain(defaultEggs)
+    expect(eggs?.amounts.filter((amount) => amount === defaultEggs).length).toBe(
+      eggsBefore.filter((amount) => amount === defaultEggs).length - 1,
+    )
   })
 
   it('keeps week lists aligned with the same reactive rules', () => {
