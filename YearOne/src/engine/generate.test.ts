@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateYearPlan } from './generate.ts'
+import { daysCoveredByList } from './grocery.ts'
 import { MEAL_SLOTS, MEAL_SOURCES } from './meals.ts'
 import type { MealOption, MealSource } from './types.ts'
 
@@ -142,6 +143,35 @@ describe('year plan generator', () => {
       plan.groceryLists.flatMap((list) => list.items.map((item) => item.name.toLowerCase())),
     )
     expect(groceryNames.has('eggs') || groceryNames.has('chicken breast')).toBe(true)
+  })
+
+  it('shops on weekends plus a midweek top-up, covering 2-4 days each trip', () => {
+    const shoppingDays = plan.days.filter((day) => day.shoppingDay)
+    expect(plan.days[0]?.date).toBe('2027-01-02')
+    expect(plan.days[0]?.shoppingDay).toBe(true)
+    expect(plan.days[1]?.shoppingDay).toBe(false)
+
+    for (let i = 1; i < shoppingDays.length; i += 1) {
+      expect(shoppingDays[i]!.dayIndex - shoppingDays[i - 1]!.dayIndex).toBeGreaterThan(1)
+    }
+
+    for (const day of shoppingDays) {
+      expect(['Saturday', 'Wednesday']).toContain(day.weekday)
+    }
+
+    const firstList = plan.groceryLists[0]
+    expect(firstList?.shoppingDate).toBe('2027-01-02')
+    expect(firstList?.coversThrough).toBe('2027-01-05')
+    expect(daysCoveredByList(firstList!)).toBe(4)
+
+    for (const list of plan.groceryLists) {
+      const covered = daysCoveredByList(list)
+      expect(covered).toBeGreaterThanOrEqual(2)
+      expect(covered).toBeLessThanOrEqual(4)
+    }
+
+    const saturdayShops = shoppingDays.filter((day) => day.weekday === 'Saturday')
+    expect(saturdayShops.length).toBeGreaterThan(40)
   })
 
   it('uses the locked Chipotle build, Chicken Caesar, and skips rejected groceries', () => {

@@ -16,7 +16,7 @@ Then open the URL Vite prints (usually `http://127.0.0.1:5173`). The app uses ha
 - `#/today` — today’s plan, meal swaps, home/gym swap, per-date WFH mark, check-offs, and a chat that can log the day or answer plan questions
 - `#/year` — 52-week calendar
 - `#/day/2027-01-02` — any plan date
-- `#/week` — shopping days, Greenpoint stores, grocery lists, eat-out spend
+- `#/week` — weekend and Wednesday shopping days, Greenpoint stores, grocery lists covering the next 2-4 days, eat-out spend
 - `#/progress` — dashboards for weight, waist, weekly completion, streak, and clothes fit
 - `#/kit` — starter spend list
 
@@ -37,4 +37,4 @@ Today chat writes meals, check-offs, water, workout, notes, and the raw chat log
 
 ## Plan engine
 
-The generator lives in `src/engine/`. Chipotle at 885 Manhattan Ave: chicken, brown rice, cheese, lettuce, and Tabasco Chipotle sauce. Skip beans, corn salsa, jalapeños, fajita vegetables, and every salsa that lists tomato, including green and red tomatillo salsas. Sweetgreen at 723 Manhattan Ave defaults to the Chicken Caesar salad. Planned cook meals skip Greek yogurt, canned tuna, zucchini, and squash.
+The generator lives in `src/engine/`. Grocery shops fall on Saturday and Wednesday so each trip covers the next 2-4 days of meals. Chipotle at 885 Manhattan Ave: chicken, brown rice, cheese, lettuce, and Tabasco Chipotle sauce. Skip beans, corn salsa, jalapeños, fajita vegetables, and every salsa that lists tomato, including green and red tomatillo salsas. Sweetgreen at 723 Manhattan Ave defaults to the Chicken Caesar salad. Planned cook meals skip Greek yogurt, canned tuna, zucchini, and squash.

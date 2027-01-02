@@ -30,8 +30,9 @@ export function Week({ plan, state, week }: Props) {
         <p className="eyebrow">Week</p>
         <h1>Week {weekIndex} grocery</h1>
         <p>
-          {days[0]?.date} through {days[days.length - 1]?.date}. Lists follow selected
-          or recorded meals and the locked food filters.
+          {days[0]?.date} through {days[days.length - 1]?.date}. Weekend shops and the
+          Wednesday top-up each cover the next 2-4 days. Lists follow selected or
+          recorded meals and the locked food filters.
         </p>
         <p className="week-nav">
           {prev ? <a href={`#/week/${prev}`}>Previous week</a> : <span>Previous week</span>}

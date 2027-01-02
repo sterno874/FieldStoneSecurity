@@ -169,8 +169,8 @@ export function DayPlanView({ day, plan, state, setState }: Props) {
           <section className="card">
             <h2>Shopping day</h2>
             <p>
-              This is a planned shopping day. Buy the groceries below for meals covered by this
-              shop.
+              This is a planned shopping day. Buy the groceries below for meals from{' '}
+              {shoppingList.shoppingDate} through {shoppingList.coversThrough}.
             </p>
           </section>
           <GroceryListCard list={shoppingList} />

@@ -300,6 +300,12 @@ export function shoppingStopsFor(date: string, dayIndex: number): GroceryStop[] 
       { placeId: 'jubilee', role: 'Produce and rotisserie chicken' },
     ]
   }
+  if (weekday === 6) {
+    return [
+      { placeId: 'key-food', role: 'Weekend full shop' },
+      { placeId: 'jubilee', role: 'Produce and rotisserie chicken' },
+    ]
+  }
   if (weekday === 0) {
     return [
       { placeId: 'mcgolrick-market', role: 'Sunday produce, eggs, and bread' },

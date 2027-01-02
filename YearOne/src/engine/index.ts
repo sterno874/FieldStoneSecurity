@@ -1,7 +1,7 @@
 export { PLAN_DAY_COUNT, PLAN_END, PLAN_START, addDays, planDates, weekdayIndex, weekdayName } from './dates.ts'
 export { LOCKED_FOOD_FILTERS, ingredientAllowed, mealAllowed, textViolations } from './foodFilters.ts'
 export { generateDay, generateYearPlan } from './generate.ts'
-export { groceryListForShoppingDay, groceryListsForDays, isShoppingDay } from './grocery.ts'
+export { daysCoveredByList, groceryListForShoppingDay, groceryListsForDays, isShoppingDay } from './grocery.ts'
 export type { GroceryMealChoice } from './grocery.ts'
 export {
   COOK_LAMB_DINNER,
